@@ -3365,9 +3365,11 @@ async function testParques(viewport, puerto) {
   // vuelve a mostrar. EGPAIS es la que se restauró el 2026-10-20.
   await page.locator('#empresasList .emp-tile', { hasText: 'EGPAIS' }).first().click();
   await page.locator('#btnDeleteViewEmp').click();
+  // La baja espera a que venza el toast «Deshacer» (6 s) antes de salir: por eso
+  // la espera es de 8 s y no de 5 s.
   const bajaDeclarada = await (async () => {
     const t0 = Date.now();
-    while (Date.now() - t0 < 5000) {
+    while (Date.now() - t0 < 8000) {
       if (ultimoPost?.eliminados?.empresas?.includes('E014-2')) return true;
       await new Promise((r) => setTimeout(r, 100));
     }
