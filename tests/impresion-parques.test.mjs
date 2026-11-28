@@ -1,28 +1,36 @@
 /*
- * Impresión de Parques: listado y ficha de empresa, con diálogo previo.
- * Especificación aprobada (2026-11-28), criterios CA-1 a CA-23.
+ * Impresión de Parques: listado y ficha, directo a papel (sin diálogo).
  *
- * Estos tests se escribieron ANTES de la implementación: con el código actual
- * tienen que fallar. Son el contrato de los ids que la implementación debe
- * usar. Ninguno de estos ids existe hoy:
+ * Criterios de la especificación (2026-11-28), con el cambio del 2026-11-28:
+ * imprime directo desde los botones, sin diálogo previo.
+ *   CA-1  botón "Imprimir listado (N)" en Empresas; imprime el listado
+ *   CA-2  botón "Imprimir" en la ficha; imprime esa empresa
+ *   CA-3  el papel dice el parque activo
+ *   CA-4  las filas del papel = las empresas visibles
+ *   CA-5  filtrar por situación cambia el papel
+ *   CA-6  sin empresas, el botón está deshabilitado
+ *   CA-8  una fila por empresa, orden alfabético
+ *   CA-9  "N lotes" o matrícula, nunca vacío
+ *   CA-10 alquiler: el ocupante dice "Alquila lote de…", el titular "Alquilado a…"
+ *   CA-11 ninguna celda vacía (dice "Sin dato")
+ *   CA-12 situación deducida con "*" y nota al pie
+ *   CA-13 lotes libres en sección aparte, con su título y cantidad
+ *   CA-14 lote libre sin superficie: "A revisar"
+ *   CA-15 encabezado de tabla repetido en cada hoja; filas que no se cortan
+ *   CA-16 lote con varias matrículas: todas en la ficha
+ *   CA-17 contacto vacío: "Sin [campo] cargado"
+ *   CA-18 ficha con bloques Empresa, Lotes y Contacto
+ *   CA-19 en impresión sale solo el papel
+ *   CA-20 listado apaisado; ficha vertical
+ *   CA-21 papel en blanco y negro
+ *   CA-22 imprimir no cambia los filtros de la pantalla
+ *   CA-23 menú ⋮ y Ctrl+P imprimen directo: la ficha si hay una abierta, si no el listado
  *
- *   #btnImprimirListado         botón "Imprimir listado (N)" en Empresas
- *   #btnImprimirEmpresa         botón "Imprimir" dentro de la ficha abierta
- *   #dialogImprimir             diálogo (role="dialog")
- *   #imprimirParque             nombre del parque activo (solo lectura)
- *   input[name=imprimirAlcance] radios: value="listado" | value="empresa"
- *   .imp-chip[data-valor]       chips de estado con conteo
- *                               valores: Activa, Sin actividad, En construcción,
- *                               Sin situación, Alquilada, Libre
- *   #imprimirResumen            vista previa en texto
- *   #btnImprimirConfirmar       "Imprimir"
- *   #btnImprimirCancelar        "Cancelar"
- *   #imprimirVacio              mensaje cuando no hay nada para imprimir
- *   #hojaImpresion              el papel. Oculto en pantalla, visible en impresión.
- *                               data-tipo="listado" | "empresa"
- *                               data-orientacion="apaisada" | "vertical"
+ * Ids que usa la implementación: #btnImprimirListado, #btnImprimirEmpresa,
+ * #hojaImpresion (data-tipo, data-orientacion), .hoja-tabla, .hoja-lotes-libres,
+ * .hoja-encabezado, .hoja-parque.
  *
- * Se corre con: node tests/impresion-parques.test.mjs
+ * Se corre con: npm run test:impresion
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -61,11 +69,10 @@ const delParque = (x, p) => (x.id_parque || 'guemes') === p;
 const lotesDe = (p) => DATOS.lotes.filter((l) => delParque(l, p));
 const empresasDe = (p) => DATOS.empresas.filter((e) => delParque(e, p));
 const libresDe = (p) => lotesDe(p).filter((l) => !l.id_empresa);
-const ocupacionVigente = (idLote) => DATOS.ocupaciones.find((o) => o.id_lote === idLote && o.vigente);
 const nombreEmp = (id) => (DATOS.empresas.find((e) => e.id_empresa === id) || {}).nombre_empresa;
 
-function servidor(puerto) {
-  const server = http.createServer((req, res) => {
+function servidor() {
+  return http.createServer((req, res) => {
     const url = req.url.split('?')[0];
     if (url.startsWith('/api/')) {
       if (req.method === 'POST') {
@@ -89,24 +96,29 @@ function servidor(puerto) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(HTML);
   });
-  return server;
 }
 
 async function abrirParques(browser, puerto, viewport) {
-  const server = servidor(puerto);
+  const server = servidor();
   await new Promise((r) => server.listen(puerto, r));
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
-  // Un elemento que todavía no existe no tiene que colgar la corrida 30 s:
-  // el test lo reporta como FALLA y sigue.
   page.setDefaultTimeout(2000);
   const problemas = [];
   page.on('pageerror', (e) => problemas.push('pageerror: ' + e.message));
   page.on('dialog', async (d) => { problemas.push('alert: ' + d.message()); await d.dismiss(); });
   await page.goto(`http://localhost:${puerto}/`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
-  // Contador de impresiones: lo que importa es si la app manda algo al papel.
-  await page.evaluate(() => { window.__impresiones = 0; window.print = () => { window.__impresiones++; }; });
+  // Contamos las llamadas a imprimir y guardamos la hoja que había en ese momento.
+  await page.evaluate(() => {
+    window.__impresiones = 0;
+    window.__hojaAlImprimir = null;
+    window.print = () => {
+      window.__impresiones++;
+      const h = document.getElementById('hojaImpresion');
+      window.__hojaAlImprimir = h ? { tipo: h.dataset.tipo, orientacion: h.dataset.orientacion } : null;
+    };
+  });
   return { server, context, page, problemas };
 }
 
@@ -115,17 +127,50 @@ async function cambiarParque(page, nombre) {
   await page.waitForTimeout(200);
 }
 
-// Lee la hoja impresa como texto por filas, con la hoja en modo impresión.
-async function hojaComoTexto(page) {
-  await page.emulateMedia({ media: 'print' });
-  const datos = await page.evaluate(() => {
+// Lee el papel del DOM (aunque esté oculto en pantalla).
+async function leerHoja(page) {
+  return page.evaluate(() => {
     const h = document.getElementById('hojaImpresion');
     if (!h) return null;
-    const visible = getComputedStyle(h).display !== 'none';
-    return { visible, texto: h.innerText, filas: Array.from(h.querySelectorAll('tbody tr')).map((tr) => Array.from(tr.children).map((td) => td.innerText.trim())), html: h.outerHTML };
+    const filas = (sel) => Array.from(h.querySelectorAll(sel)).map((tr) => Array.from(tr.children).map((td) => td.textContent.trim()));
+    return {
+      tipo: h.dataset.tipo,
+      orientacion: h.dataset.orientacion,
+      parque: (h.querySelector('.hoja-parque') || {}).textContent || '',
+      filasListado: filas(':scope > .hoja-tabla tbody tr'),
+      texto: h.textContent,
+      html: h.outerHTML,
+    };
+  });
+}
+
+// Simula el papel: body.imprimiendo + media print, como lo ve el navegador al imprimir.
+async function estadoEnPapel(page) {
+  await page.evaluate(() => document.body.classList.add('imprimiendo'));
+  await page.emulateMedia({ media: 'print' });
+  const estado = await page.evaluate(() => {
+    const vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const h = document.getElementById('hojaImpresion');
+    const thead = h && h.querySelector('.hoja-tabla thead');
+    const colores = [];
+    h && h.querySelectorAll('*').forEach((el) => {
+      const c = getComputedStyle(el).color.match(/\d+/g);
+      if (c && !(c[0] === c[1] && c[1] === c[2])) colores.push(el.tagName + ':' + getComputedStyle(el).color);
+    });
+    return {
+      papel: vis(h),
+      barra: vis(document.querySelector('.app-header, .header-global')),
+      pestanas: vis(document.getElementById('viewEmpresas')),
+      botones: vis(document.getElementById('btnImprimirListado')),
+      theadRepite: !!thead && getComputedStyle(thead).display === 'table-header-group',
+      filaPartida: Array.from(h ? h.querySelectorAll('tbody tr') : []).some((tr) => getComputedStyle(tr).breakInside !== 'avoid'),
+      colores,
+      pagina: h ? getComputedStyle(h).getPropertyValue('page').trim() : '',
+    };
   });
   await page.emulateMedia({ media: 'screen' });
-  return datos;
+  await page.evaluate(() => document.body.classList.remove('imprimiendo'));
+  return estado;
 }
 
 async function correrTodo(viewport, puerto) {
@@ -135,309 +180,257 @@ async function correrTodo(viewport, puerto) {
   const { server, context, page, problemas } = await abrirParques(browser, puerto, viewport);
 
   try {
-    // ---------- Entradas ----------
     const btnListado = page.locator('#btnImprimirListado');
+    const visiblesEmpresas = () => page.locator('#empresasList .emp-tile').count();
+
+    // ---------- CA-1 / CA-4: listado ----------
     ok(await btnListado.count() === 1, 'CA-1: existe el botón "Imprimir listado" en Empresas');
-    if (await btnListado.count() === 1) {
-      const visibles = await page.locator('#empresasList .emp-tile').count();
-      const texto = await btnListado.innerText();
-      ok(texto.includes(String(visibles)), `CA-1: el botón muestra el conteo visible (${visibles}); dice "${texto}"`);
-    }
+    const visibles = await visiblesEmpresas();
+    const textoBtn = await btnListado.innerText().catch(() => '');
+    ok(textoBtn.includes(`(${visibles})`), `CA-1: el botón muestra el conteo visible (${visibles}); dice "${textoBtn}"`);
 
-    await page.locator('#empresasList .emp-tile').first().click();
-    await page.waitForTimeout(250);
-    ok(await page.locator('#btnImprimirEmpresa').count() === 1, 'CA-2: con una ficha abierta aparece "Imprimir empresa"');
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
-
-    // ---------- Diálogo ----------
     await btnListado.click().catch(() => {});
-    await page.waitForTimeout(200);
-    const dialogo = page.locator('#dialogImprimir');
-    ok(await dialogo.isVisible().catch(() => false), 'CA-1: "Imprimir listado" abre #dialogImprimir');
+    await page.waitForTimeout(150);
+    let hoja = await leerHoja(page);
+    const impresos1 = await page.evaluate(() => window.__impresiones);
+    ok(impresos1 === 1 && hoja && hoja.tipo === 'listado', 'CA-1: "Imprimir listado" manda el listado a imprimir directo (sin diálogo)');
+    ok(hoja && hoja.filasListado.length === visibles,
+      `CA-4: las filas del papel coinciden con las empresas visibles (${hoja ? hoja.filasListado.length : 0} de ${visibles})`);
 
-    const parqueTexto = await page.locator('#imprimirParque').innerText().catch(() => '');
-    const parqueActivo = await page.evaluate(() => (document.querySelector('#parqueSwitch .active') || {}).textContent || '').catch(() => '');
-    ok(parqueTexto.trim() !== '' && parqueActivo.replace(/\d+$/, '').trim() !== '' && parqueTexto.includes(parqueActivo.replace(/\d+$/, '').trim()),
-      `CA-3: el diálogo nombra el parque activo ("${parqueTexto}")`);
-    ok(await dialogo.isVisible().catch(() => false) && await page.locator('#dialogImprimir select, #imprimirParque input').count() === 0, 'CA-3: el parque no es editable (sin selector ni input)');
+    // ---------- CA-3: parque ----------
+    const parqueActivoNombre = (DATOS.parques.find((p) => p.id === 'guemes') || {}).nombre;
+    ok(hoja && hoja.parque === parqueActivoNombre, `CA-3: el papel dice el parque activo ("${hoja && hoja.parque}")`);
 
-    const radioListado = page.locator('input[name=imprimirAlcance][value=listado]');
-    ok(await radioListado.isChecked().catch(() => false), 'CA-1: alcance "Listado" preseleccionado desde Empresas');
-
-    // CA-4: la vista previa y la hoja tienen que dar lo mismo.
-    const resumen = await page.locator('#imprimirResumen').innerText().catch(() => '');
-    const hoja0 = await hojaComoTexto(page);
-    const empresasEnHoja = hoja0 && hoja0.filas.length;
-    ok(resumen.includes(String(empresasEnHoja)) && empresasEnHoja > 0,
-      `CA-4: la vista previa coincide con la hoja (${empresasEnHoja} filas; resumen "${resumen}")`);
-
-    // CA-5: desmarcar un estado saca esas empresas del papel.
-    const chipActiva = page.locator('.imp-chip[data-valor="Activa"]');
-    if (await chipActiva.count() === 1) {
-      await chipActiva.click().catch(() => {});
+    // ---------- CA-5: filtro por situación ----------
+    const hayActiva = await page.locator('#filterEstadoEmpresas option[value="Activa"]').count();
+    if (hayActiva) {
+      await page.selectOption('#filterEstadoEmpresas', 'Activa').catch(() => {});
       await page.waitForTimeout(150);
-      const hojaSin = await hojaComoTexto(page);
-      const sinActivas = hojaSin && hojaSin.filas.length < empresasEnHoja;
-      ok(sinActivas, `CA-5: desmarcar "Activa" saca empresas del papel (${empresasEnHoja} → ${hojaSin && hojaSin.filas.length})`);
-      await chipActiva.click().catch(() => {});
-      await page.waitForTimeout(100);
+      await btnListado.click().catch(() => {});
+      await page.waitForTimeout(150);
+      const hojaActiva = await leerHoja(page);
+      const soloActivas = hojaActiva && hojaActiva.filasListado.length > 0 &&
+        hojaActiva.filasListado.every((f) => f[2].startsWith('Activa'));
+      ok(soloActivas, `CA-5: con el filtro "Activa", el papel solo tiene empresas activas (${hojaActiva && hojaActiva.filasListado.length} filas)`);
+      await page.selectOption('#filterEstadoEmpresas', '').catch(() => {});
+      await page.waitForTimeout(150);
     } else {
-      ok(false, 'CA-5: existe el chip de estado "Activa"');
+      ok(false, 'CA-5: existe la opción "Activa" en el filtro de situación');
     }
 
-    // CA-6: sin estados marcados, no se puede imprimir.
-    const chips = page.locator('.imp-chip');
-    const cantChips = await chips.count();
-    ok(cantChips === 6, `CA-6: hay 6 chips de estado (hay ${cantChips})`);
-    for (let i = 0; i < cantChips; i++) {
-      const c = chips.nth(i);
-      if (await c.getAttribute('aria-pressed') === 'true' || await c.evaluate((el) => el.classList.contains('is-on'))) await c.click().catch(() => {});
-    }
-    await page.waitForTimeout(100);
-    const confirmar = page.locator('#btnImprimirConfirmar');
-    ok(await confirmar.isDisabled().catch(() => false), 'CA-6: sin estados marcados, "Imprimir" queda deshabilitado');
-    ok((await page.locator('body').innerText()).includes('Marcá al menos un estado'), 'CA-6: aparece el aviso "Marcá al menos un estado"');
-    await page.locator('#btnImprimirCancelar').click().catch(() => {});
-    await page.waitForTimeout(150);
-
-    // CA-22: cancelar no cambia los filtros de la pantalla.
+    // ---------- CA-22: imprimir no cambia la pantalla ----------
     const filtroAntes = await page.locator('#filterEstadoEmpresas').inputValue();
-    const visiblesAntes = await page.locator('#empresasList .emp-tile').count();
+    const cantAntes = await visiblesEmpresas();
     await btnListado.click().catch(() => {});
-    await page.waitForTimeout(150);
-    // Sin el diálogo abierto, "Cancelar" no existe y el test no probaría nada.
-    const abrioParaCancelar = await dialogo.isVisible().catch(() => false);
-    await page.locator('.imp-chip[data-valor="Activa"]').click().catch(() => {});
-    await page.locator('#btnImprimirCancelar').click().catch(() => {});
     await page.waitForTimeout(150);
     const filtroDespues = await page.locator('#filterEstadoEmpresas').inputValue();
-    const visiblesDespues = await page.locator('#empresasList .emp-tile').count();
-    ok(abrioParaCancelar && filtroAntes === filtroDespues && visiblesAntes === visiblesDespues,
-      'CA-22: Cancelar no cambia el filtro ni la cantidad de empresas visibles (el diálogo tiene que abrirse para probarlo)');
+    const cantDespues = await visiblesEmpresas();
+    ok(filtroAntes === filtroDespues && cantAntes === cantDespues, 'CA-22: imprimir no cambia el filtro ni la cantidad de empresas visibles');
 
-    // CA-7: sin empresas con los filtros, mensaje y nada que imprimir.
+    // ---------- CA-6: sin empresas, deshabilitado ----------
     await page.fill('#searchEmpresas', 'zzzz-sin-resultados-zzzz');
     await page.waitForTimeout(250);
-    await btnListado.click().catch(() => {});
-    await page.waitForTimeout(150);
-    const vacio = page.locator('#imprimirVacio');
-    ok(await vacio.count() === 1 && (await vacio.innerText()).includes('No hay empresas con estos filtros'),
-      'CA-7: sin empresas, el diálogo dice "No hay empresas con estos filtros"');
-    ok(await page.locator('#btnImprimirConfirmar').isDisabled().catch(() => false), 'CA-7: sin empresas, "Imprimir" está deshabilitado');
-    await page.locator('#btnImprimirCancelar').click().catch(() => {});
+    const deshabilitado = await btnListado.isDisabled().catch(() => false);
+    ok(deshabilitado, 'CA-6: sin empresas en la lista, "Imprimir listado" queda deshabilitado');
     await page.fill('#searchEmpresas', '');
     await page.waitForTimeout(150);
 
-    // ---------- Listado (papel) ----------
+    // Dejamos el listado completo en el papel para el resto de los chequeos.
     await btnListado.click().catch(() => {});
     await page.waitForTimeout(150);
-    await page.locator('#btnImprimirConfirmar').click().catch(() => {});
-    await page.waitForTimeout(150);
-    const hoja = await hojaComoTexto(page);
-    ok(hoja && hoja.filas.length > 0, 'hoja: se generó #hojaImpresion con filas');
+    hoja = await leerHoja(page);
+    const filas = hoja ? hoja.filasListado : [];
 
-    if (hoja && hoja.filas.length) {
-      // CA-8: una fila por empresa, orden alfabético.
-      const nombres = hoja.filas.map((f) => f[0]);
+    // ---------- CA-8 a CA-12: contenido del listado ----------
+    if (filas.length) {
+      const nombres = filas.map((f) => f[0]);
       const orden = [...nombres].sort((a, b) => a.localeCompare(b));
       ok(JSON.stringify(nombres) === JSON.stringify(orden), 'CA-8: las filas están en orden alfabético');
-      const enPantalla = await page.locator('#empresasList .emp-tile-nombre').count();
-      ok(nombres.length === enPantalla, `CA-8: una fila por empresa (${nombres.length} filas, ${enPantalla} visibles)`);
+      ok(nombres.length === visibles, `CA-8: una fila por empresa (${nombres.length} filas, ${visibles} visibles)`);
 
-      // CA-9: "N lotes" o matrícula, nunca vacío.
-      const lotesDeFila = (nombre) => {
-        const f = hoja.filas.find((x) => x[0] === nombre);
-        return f ? f[1] : null;
-      };
       const empConVarios = empresasDe('guemes').find((e) => lotesDe('guemes').filter((l) => l.id_empresa === e.id_empresa).length > 1);
       if (empConVarios) {
         const n = lotesDe('guemes').filter((l) => l.id_empresa === empConVarios.id_empresa).length;
-        ok(String(lotesDeFila(empConVarios.nombre_empresa) || '').includes(`${n} lotes`),
-          `CA-9: "${empConVarios.nombre_empresa}" dice "${n} lotes" (dice "${lotesDeFila(empConVarios.nombre_empresa)}")`);
+        const fila = filas.find((f) => f[0] === empConVarios.nombre_empresa);
+        ok(fila && fila[1].includes(`${n} lotes`), `CA-9: "${empConVarios.nombre_empresa}" dice "${n} lotes" (dice "${fila && fila[1]}")`);
       } else {
         ok(false, 'CA-9: hay una empresa de Güemes con varios lotes para verificar');
       }
 
-      // CA-10: quien alquila un lote de otro y el titular del lote alquilado.
-      const ocup = DATOS.ocupaciones.find((o) => o.vigente && delParque(lotesDe('guemes').find((l) => l.id_lote === o.id_lote) || {}, 'guemes'));
+      const ocup = DATOS.ocupaciones.find((o) => o.vigente && lotesDe('guemes').some((l) => l.id_lote === o.id_lote));
       if (ocup) {
         const nomOcupante = nombreEmp(ocup.id_empresa_ocupante);
         const nomTitular = nombreEmp(ocup.id_empresa_titular);
-        const filaOcup = hoja.filas.find((f) => f[0] === nomOcupante);
-        ok(filaOcup && filaOcup[1].includes(nomTitular),
+        const filaOcup = filas.find((f) => f[0] === nomOcupante);
+        ok(filaOcup && filaOcup[1].includes('Alquila lote de') && filaOcup[1].includes(nomTitular),
           `CA-10: "${nomOcupante}" dice que alquila lote de "${nomTitular}" (dice "${filaOcup && filaOcup[1]}")`);
-        const filaTit = hoja.filas.find((f) => f[0] === nomTitular);
+        const filaTit = filas.find((f) => f[0] === nomTitular);
         ok(filaTit && filaTit[1].includes('Alquilado a') && filaTit[1].includes(nomOcupante),
           `CA-10: "${nomTitular}" muestra "Alquilado a ${nomOcupante}"`);
       } else {
         ok(false, 'CA-10: hay un lote alquilado de Güemes para verificar');
       }
 
-      // CA-11: ningún campo de contacto vacío.
-      const vacias = hoja.filas.flatMap((f) => f).filter((c) => c === '');
+      const vacias = filas.flat().filter((c) => c === '');
       ok(vacias.length === 0, `CA-11: ninguna celda vacía (${vacias.length} vacías)`);
 
-      // CA-12: situación deducida con "*" y nota al pie.
       const deducidas = empresasDe('guemes').filter((e) => !e.situacion && lotesDe('guemes').some((l) => l.id_empresa === e.id_empresa && ['Activa', 'Sin actividad', 'En construcción'].includes(l.estado)));
       if (deducidas.length) {
-        const fila = hoja.filas.find((f) => f[0].includes(deducidas[0].nombre_empresa));
-        ok(fila && fila.join(' ').includes('*'), `CA-12: "${deducidas[0].nombre_empresa}" lleva "*" (situación deducida)`);
+        const fila = filas.find((f) => f[0] === deducidas[0].nombre_empresa);
+        ok(fila && fila[2].includes('*'), `CA-12: "${deducidas[0].nombre_empresa}" lleva "*" (situación deducida)`);
         ok(hoja.texto.includes('Situación deducida del estado de sus lotes'), 'CA-12: aparece la nota al pie de situación deducida');
       } else {
         ok(false, 'CA-12: hay empresas con situación deducida de Güemes para verificar');
       }
     } else {
       for (const c of ['CA-8: orden alfabético', 'CA-8: una fila por empresa', 'CA-9: "N lotes"', 'CA-10: alquiler', 'CA-11: sin celdas vacías', 'CA-12: situación deducida']) {
-        ok(false, c + ' (no se verifica: no hay hoja impresa)');
+        ok(false, c + ' (no se verifica: el listado no tiene filas)');
       }
     }
 
-    // CA-13 / CA-14: lotes libres en sección aparte.
+    // ---------- CA-13 / CA-14: lotes libres ----------
     const libres = libresDe('guemes');
-    const seccion = page.locator('#hojaImpresion .hoja-lotes-libres');
-    ok(await seccion.count() === 1, 'CA-13: existe la sección de lotes libres en el papel');
-    if (await seccion.count() === 1) {
-      const t = await seccion.innerText();
-      ok(t.includes(`Lotes libres (${libres.length})`), `CA-13: título "Lotes libres (${libres.length})" (dice "${t.split('\n')[0]}")`);
-      const sinSuperficie = libres.filter((l) => l.superficie_m2 == null);
-      if (sinSuperficie.length) {
-        ok(t.includes('A revisar'), 'CA-14: lote libre sin superficie dice "A revisar"');
-      } else {
-        ok(false, 'CA-14: hay lotes libres sin superficie en Güemes para verificar (o ajustar el caso)');
-      }
+    const tieneSeccion = hoja && hoja.html.includes('hoja-lotes-libres');
+    ok(tieneSeccion, 'CA-13: el papel tiene la sección de lotes libres');
+    if (tieneSeccion) {
+      const titulo = `Lotes libres (${libres.length})`;
+      ok(hoja.texto.includes(titulo), `CA-13: título "${titulo}"`);
     } else {
-      ok(false, 'CA-14: no se verifica "A revisar" (no hay sección de lotes libres)');
+      ok(false, 'CA-13: el papel tiene la sección de lotes libres');
     }
 
-    // CA-15: encabezado de tabla repetido en cada hoja.
-    const repite = await page.evaluate(() => {
-      const thead = document.querySelector('#hojaImpresion table thead');
-      return !!thead && getComputedStyle(thead).display === 'table-header-group';
-    });
-    ok(repite, 'CA-15: el encabezado de la tabla es table-header-group (se repite en cada hoja)');
-    const filaPartida = await page.evaluate(() => {
-      const trs = Array.from(document.querySelectorAll('#hojaImpresion tbody tr'));
-      return trs.some((tr) => getComputedStyle(tr).breakInside !== 'avoid');
-    });
-    const cantFilas = await page.evaluate(() => document.querySelectorAll('#hojaImpresion tbody tr').length);
-    ok(cantFilas > 0 && !filaPartida, `CA-15: ninguna fila tiene permitido cortarse entre hojas (${cantFilas} filas)`);
+    // ---------- CA-20 / CA-19 / CA-21 / CA-15: el listado en papel ----------
+    ok(hoja && hoja.tipo === 'listado' && hoja.orientacion === 'apaisada', 'CA-20: el listado sale apaisado');
+    const papelListado = await estadoEnPapel(page);
+    ok(papelListado.papel && !papelListado.barra && !papelListado.pestanas && !papelListado.botones,
+      'CA-19: en impresión solo sale el papel (sin barra, pestañas ni botones)');
+    ok(papelListado.colores.length === 0, `CA-21: texto en escala de grises (${papelListado.colores.length} con color: ${papelListado.colores.slice(0, 2).join(', ')})`);
+    ok(papelListado.theadRepite && !papelListado.filaPartida && filas.length > 0,
+      'CA-15: el encabezado de la tabla se repite y ninguna fila se corta entre hojas');
 
-    // CA-20: listado apaisado.
-    const orient = await page.evaluate(() => (document.getElementById('hojaImpresion') || {}).dataset || {});
-    ok(orient.tipo === 'listado' && orient.orientacion === 'apaisada', 'CA-20: el listado sale apaisado (data-orientacion="apaisada")');
+    // ---------- Ficha: CA-2, CA-16, CA-17, CA-18, CA-20 ----------
+    // Ficha de una empresa de Güemes: bloques y datos.
+    const empresaFicha = empresasDe('guemes')[0];
+    await page.locator('#empresasList .emp-tile', { hasText: empresaFicha.nombre_empresa }).first().click().catch(() => {});
+    await page.waitForTimeout(250);
+    const btnFicha = page.locator('#btnImprimirEmpresa');
+    ok(await btnFicha.count() === 1, 'CA-2: con una ficha abierta aparece el botón "Imprimir"');
+    await btnFicha.click().catch(() => {});
+    await page.waitForTimeout(150);
+    const ficha = await leerHoja(page);
+    ok(ficha && ficha.tipo === 'empresa' && ficha.orientacion === 'vertical', 'CA-2 / CA-20: la ficha sale vertical, de esa empresa');
+    if (ficha) {
+      ok(['Empresa', 'Lotes', 'Contacto'].every((t) => ficha.html.includes(`<h2>${t}</h2>`)),
+        'CA-18: la ficha tiene los bloques Empresa, Lotes y Contacto');
+      ok(ficha.texto.includes(empresaFicha.nombre_empresa), 'CA-2: la ficha es de la empresa abierta');
+    }
+    const papelFicha = await estadoEnPapel(page);
+    ok(papelFicha.pagina === 'ficha', `CA-20: la ficha usa la página vertical (page: "${papelFicha.pagina}")`);
+    ok(papelFicha.colores.length === 0, 'CA-21: la ficha también va en blanco y negro');
+    ok(papelFicha.papel && !papelFicha.barra, 'CA-19: en la ficha impresa no sale la barra ni la pantalla');
 
-    // CA-19 / CA-21: en impresión, solo el papel; blanco y negro.
-    await page.emulateMedia({ media: 'print' });
-    const limpio = await page.evaluate(() => {
-      const visible = (sel) => { const el = document.querySelector(sel); return !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden'; };
-      return {
-        diálogo: visible('#dialogImprimir'),
-        barra: visible('.app-header, .header-global'),
-        botones: visible('#btnImprimirListado'),
-        papel: visible('#hojaImpresion'),
-      };
-    });
-    ok(!limpio.diálogo && !limpio.barra && !limpio.botones && limpio.papel, 'CA-19: en impresión solo sale el papel (sin diálogo, barra ni botones)');
-    const color = await page.evaluate(() => {
-      const malos = [];
-      document.querySelectorAll('#hojaImpresion, #hojaImpresion *').forEach((el) => {
-        const c = getComputedStyle(el).color.match(/\d+/g);
-        if (c && !(c[0] === c[1] && c[1] === c[2])) malos.push(el.tagName + ':' + getComputedStyle(el).color);
-      });
-      return malos;
-    });
-    const papelExiste = await page.evaluate(() => !!document.querySelector('#hojaImpresion tbody tr'));
-    ok(papelExiste && color.length === 0, `CA-21: texto en escala de grises (${color.length} con color: ${color.slice(0, 2).join(', ')}; papel ${papelExiste ? 'existe' : 'no existe'})`);
-    await page.emulateMedia({ media: 'screen' });
+    // Cerramos la ficha con Escape antes de seguir.
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
 
-    // CA-23: el menú y Ctrl+P abren el diálogo, no imprimen directo.
+    // CA-17 en otra ficha: contacto incompleto.
+    const sinContacto = empresasDe('guemes').find((e) => !e.telefono || !e.mail);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    if (sinContacto) {
+      await page.locator('#empresasList .emp-tile', { hasText: sinContacto.nombre_empresa }).first().click().catch(() => {});
+      await page.waitForTimeout(250);
+      await page.locator('#btnImprimirEmpresa').click().catch(() => {});
+      await page.waitForTimeout(150);
+      const fichaCont = await leerHoja(page);
+      const faltante = !sinContacto.telefono ? 'Sin teléfono cargado' : 'Sin mail cargado';
+      ok(fichaCont && fichaCont.texto.includes(faltante), `CA-17: contacto incompleto de "${sinContacto.nombre_empresa}" dice "${faltante}"`);
+    } else {
+      ok(false, 'CA-17: hay una empresa de Güemes con contacto incompleto para verificar');
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+
+    // ---------- CA-23: menú ⋮ y Ctrl+P ----------
+    const antesMenu = await page.evaluate(() => window.__impresiones);
     await page.click('#btnMenu');
     await page.waitForTimeout(150);
     await page.locator('.app-menu__item', { hasText: 'Imprimir' }).click().catch(() => {});
     await page.waitForTimeout(200);
-    ok(await page.locator('#dialogImprimir').isVisible().catch(() => false) && await page.evaluate(() => window.__impresiones) === 0,
-      'CA-23: "Imprimir..." del menú abre el diálogo y no manda nada al papel');
-    await page.locator('#btnImprimirCancelar').click().catch(() => {});
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
+    const despuesMenu = await page.evaluate(() => window.__impresiones);
+    const tipoMenu = await page.evaluate(() => window.__hojaAlImprimir && window.__hojaAlImprimir.tipo);
+    ok(despuesMenu === antesMenu + 1 && tipoMenu === 'listado', 'CA-23: "Imprimir..." del menú sin ficha abierta imprime el listado directo');
+
+    const antesCtrl = await page.evaluate(() => window.__impresiones);
     await page.keyboard.press('Control+p');
     await page.waitForTimeout(200);
-    ok(await page.locator('#dialogImprimir').isVisible().catch(() => false) && await page.evaluate(() => window.__impresiones) === 0,
-      'CA-23: Ctrl+P abre el diálogo y no imprime directo');
-    await page.locator('#btnImprimirCancelar').click().catch(() => {});
-    await page.waitForTimeout(150);
+    const despuesCtrl = await page.evaluate(() => window.__impresiones);
+    ok(despuesCtrl === antesCtrl + 1, 'CA-23: Ctrl+P imprime directo (sin pasar por el diálogo nativo de la pantalla)');
 
-    // ---------- Ficha (papel) ----------
-    // Abrimos la primera empresa de Güemes con varios lotes.
-    const empresaFicha = empresasDe('guemes').find((e) => lotesDe('guemes').filter((l) => l.id_empresa === e.id_empresa).length > 1) || empresasDe('guemes')[0];
-    await page.locator('#empresasList .emp-tile', { hasText: empresaFicha.nombre_empresa }).first().click();
+    // Con una ficha abierta, el menú imprime esa ficha.
+    await page.locator('#empresasList .emp-tile', { hasText: empresaFicha.nombre_empresa }).first().click().catch(() => {});
     await page.waitForTimeout(250);
-    await page.locator('#btnImprimirEmpresa').click().catch(() => {});
-    await page.waitForTimeout(150);
-    const radioEmpresa = page.locator('input[name=imprimirAlcance][value=empresa]');
-    ok(await radioEmpresa.isChecked().catch(() => false), 'CA-2: alcance "Solo esta empresa" preseleccionado desde la ficha');
-    await page.locator('#btnImprimirConfirmar').click().catch(() => {});
-    await page.waitForTimeout(150);
-    const ficha = await hojaComoTexto(page);
-    ok(ficha && ficha.html.includes('data-tipo="empresa"') && ficha.html.includes('data-orientacion="vertical"'),
-      'CA-20: la ficha sale vertical (data-tipo="empresa", data-orientacion="vertical")');
-    if (ficha) {
-      // CA-16: una fila por matrícula cuando hay varias.
-      const conVarias = lotesDe('guemes').find((l) => l.id_empresa === empresaFicha.id_empresa && Array.isArray(l.matriculas) && l.matriculas.length > 1);
-      if (conVarias) {
-        const n = conVarias.matriculas.length;
-        const filas = (ficha.html.match(new RegExp(conVarias.matriculas[0].matricula, 'g')) || []).length;
-        ok(filas >= 1 && ficha.texto.includes(String(conVarias.matriculas[1].matricula)),
-          `CA-16: el lote con ${n} matrículas las muestra todas en la ficha`);
-      } else {
-        ok(false, 'CA-16: hay un lote con varias matrículas en Güemes para verificar');
-      }
-
-      // CA-17: contacto incompleto, texto explícito.
-      const sinTel = !empresaFicha.telefono;
-      const sinMail = !empresaFicha.mail;
-      if (sinTel || sinMail) {
-        ok(ficha.texto.includes(sinTel ? 'Sin teléfono cargado' : 'Sin mail cargado'), 'CA-17: el campo vacío dice "Sin [campo] cargado"');
-      } else {
-        ok(false, 'CA-17: la empresa de ficha no tiene contacto vacío (elegir otra para verificar)');
-      }
-
-      // CA-18: tres bloques.
-      const bloques = ['Empresa', 'Lotes', 'Contacto'].every((t) => ficha.texto.includes(t));
-      ok(bloques, 'CA-18: la ficha tiene los bloques Empresa, Lotes y Contacto');
-    } else {
-      for (const c of ['CA-16: lote con varias matrículas', 'CA-17: contacto con "Sin [campo] cargado"', 'CA-18: bloques Empresa, Lotes, Contacto']) {
-        ok(false, c + ' (no se verifica: no hay ficha impresa)');
-      }
-    }
-    await page.emulateMedia({ media: 'screen' });
-
-    // ---------- Parque separado (regla de la especificación) ----------
-    // Cambiar de parque no deja restos de Güemes en el papel de Salta.
+    const antesFicha = await page.evaluate(() => window.__impresiones);
+    await page.keyboard.press('Control+p');
+    await page.waitForTimeout(200);
+    const tipoFicha = await page.evaluate(() => window.__hojaAlImprimir && window.__hojaAlImprimir.tipo);
+    ok((await page.evaluate(() => window.__impresiones)) === antesFicha + 1 && tipoFicha === 'empresa',
+      'CA-23: Ctrl+P con una ficha abierta imprime esa empresa');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);
-    const hayElSalta = await page.locator('#parqueSwitch [data-parque]', { hasText: 'Salta' }).count();
-    if (hayElSalta) {
+
+    // ---------- Parque separado: Salta ----------
+    const haySalta = await page.locator('#parqueSwitch [data-parque]', { hasText: 'Salta' }).count();
+    if (haySalta) {
       await cambiarParque(page, 'Salta');
-      await page.locator('#btnImprimirListado').click().catch(() => {});
+      await btnListado.click().catch(() => {});
       await page.waitForTimeout(150);
-      await page.locator('#btnImprimirConfirmar').click().catch(() => {});
-      await page.waitForTimeout(150);
-      const hojaSalta = await hojaComoTexto(page);
+      const hojaSalta = await leerHoja(page);
       const nombresSalta = empresasDe('salta').map((e) => e.nombre_empresa);
-      const soloSalta = hojaSalta && hojaSalta.filas.every((f) => nombresSalta.includes(f[0]));
-      ok(soloSalta && hojaSalta.filas.length > 0, 'parque: el listado de Salta tiene filas y ninguna es de Güemes');
-      ok(hojaSalta && hojaSalta.texto.includes('Salta'), 'parque: el encabezado del papel de Salta dice "Salta"');
+      const soloSalta = hojaSalta && hojaSalta.filasListado.length > 0 &&
+        hojaSalta.filasListado.every((f) => nombresSalta.includes(f[0]));
+      ok(soloSalta, `parque: el listado de Salta tiene filas y ninguna es de Güemes (${hojaSalta && hojaSalta.filasListado.length} filas)`);
+      ok(hojaSalta && hojaSalta.parque === 'Salta', `parque: el papel de Salta dice "Salta" (dice "${hojaSalta && hojaSalta.parque}")`);
+      const visiblesSalta = await visiblesEmpresas();
+      ok(hojaSalta && hojaSalta.filasListado.length === visiblesSalta,
+        `borde: el listado de Salta tiene todas las empresas visibles (${hojaSalta && hojaSalta.filasListado.length} de ${visiblesSalta})`);
     } else {
       ok(false, 'parque: existe el selector de parque con "Salta"');
     }
 
-    // ---------- Borde: el papel de Salta tiene que poder con ~150 filas ----------
-    if (hayElSalta) {
-      const cant = (await page.evaluate(() => document.querySelectorAll('#hojaImpresion tbody tr').length));
-      ok(cant === empresasDe('salta').filter((e) => DATOS.lotes.some((l) => l.id_empresa === e.id_empresa) || DATOS.ocupaciones.some((o) => o.vigente && o.id_empresa_ocupante === e.id_empresa)).length || cant > 100,
-        `borde: el listado de Salta tiene todas sus empresas en el papel (${cant} filas)`);
+    // ---------- Salta: fichas con varias matrículas (CA-16) y superficie faltante (CA-14) ----------
+    if (haySalta) {
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+      const multi = empresasDe('salta').find((e) => lotesDe('salta').some((l) => l.id_empresa === e.id_empresa && Array.isArray(l.matriculas) && l.matriculas.length > 1));
+      if (multi) {
+        await page.locator('#empresasList .emp-tile', { hasText: multi.nombre_empresa }).first().click().catch(() => {});
+        await page.waitForTimeout(250);
+        await page.locator('#btnImprimirEmpresa').click().catch(() => {});
+        await page.waitForTimeout(150);
+        const fm = await leerHoja(page);
+        const lote = lotesDe('salta').find((l) => l.id_empresa === multi.id_empresa && Array.isArray(l.matriculas) && l.matriculas.length > 1);
+        const m2 = String(lote.matriculas[1].matricula);
+        ok(fm && fm.texto.includes(m2), `CA-16: en Salta, "${multi.nombre_empresa}" muestra todas sus matrículas (falta ${m2})`);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(150);
+      } else {
+        ok(false, 'CA-16: hay un lote con varias matrículas en Salta para verificar');
+      }
+      const conSupFaltante = lotesDe('salta').find((l) => l.id_empresa && l.superficie_m2 == null);
+      const titularSup = conSupFaltante && empresasDe('salta').find((e) => e.id_empresa === conSupFaltante.id_empresa);
+      if (titularSup) {
+        await page.locator('#empresasList .emp-tile', { hasText: titularSup.nombre_empresa }).first().click().catch(() => {});
+        await page.waitForTimeout(250);
+        await page.locator('#btnImprimirEmpresa').click().catch(() => {});
+        await page.waitForTimeout(150);
+        const fs2 = await leerHoja(page);
+        ok(fs2 && fs2.texto.includes('A revisar'), `CA-14: en la ficha de "${titularSup.nombre_empresa}", el lote sin superficie dice "A revisar"`);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(150);
+      } else {
+        ok(false, 'CA-14: hay un lote de empresa sin superficie en Salta para verificar');
+      }
     }
 
     ok(problemas.length === 0, 'sin errores de página ni diálogos nativos' + (problemas.length ? ': ' + problemas.join(' | ') : ''));

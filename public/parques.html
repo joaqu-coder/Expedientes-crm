@@ -218,22 +218,32 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .barra-fill{height:100%;border-radius:4px}
 .barra-val{flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--muted)}
 
-/* Imprimir (menú ⋮ o Ctrl+P): sale solo la pantalla con su contenido, sin
-   navegación, buscador ni el botón de alta. */
+/* Impresión: el papel es #hojaImpresion. En pantalla no se ve; al imprimir
+   se oculta todo lo demás (body.imprimiendo) y sale solo el papel. */
+#hojaImpresion{display:none}
+@page{size:A4 landscape;margin:12mm}
+@page ficha{size:A4 portrait;margin:14mm}
 @media print{
-  body *{visibility:hidden}
-  #viewEmpresas, #viewComercial, #viewEmpresas *, #viewComercial *{visibility:visible}
-  #viewEmpresas[hidden], #viewComercial[hidden]{display:none !important}
-  #viewEmpresas, #viewComercial{position:absolute;left:0;top:0;width:100%;padding:0;margin:0}
-  .app-tabs,.parque-switch,[data-buscador],.bottom-nav,.veil,#fabNuevo,.app-header,.header-global{display:none !important}
-  .emp-card,.lote-card,tr{break-inside:avoid}
-  /* Ficha de empresa abierta: sale empresa + lotes + contacto, nada más. */
-  body.imprimiendo-empresa > *:not(#printEmpresa){display:none !important}
-  body.imprimiendo-empresa #printEmpresa{display:block !important}
-  body.imprimiendo-empresa #printEmpresa, body.imprimiendo-empresa #printEmpresa *{visibility:visible}
-  #printEmpresa h2{font-size:14pt;margin:14pt 0 6pt;border-bottom:1px solid #999}
+  body.imprimiendo > *:not(#hojaImpresion){display:none !important}
+  body.imprimiendo #hojaImpresion{display:block !important;color:#000;background:#fff;font-size:9.5pt}
+  #hojaImpresion *{color:#000 !important;background:transparent !important;box-shadow:none !important;text-shadow:none !important}
+  #hojaImpresion.hoja-empresa{page:ficha}
+  #hojaImpresion .hoja-encabezado{border-bottom:1.5px solid #000;margin-bottom:8pt;padding-bottom:4pt}
+  #hojaImpresion .hoja-parque{font-size:13pt;font-weight:700}
+  #hojaImpresion .hoja-titulo{font-size:11pt;font-weight:700}
+  #hojaImpresion .hoja-meta{font-size:8.5pt}
+  #hojaImpresion .hoja-tabla{width:100%;border-collapse:collapse}
+  #hojaImpresion .hoja-tabla th,#hojaImpresion .hoja-tabla td{border:0.5pt solid #000;padding:3pt 5pt;text-align:left;vertical-align:top}
+  #hojaImpresion .hoja-tabla thead{display:table-header-group}
+  #hojaImpresion .hoja-tabla tr{break-inside:avoid}
+  #hojaImpresion h2{font-size:10.5pt;margin:10pt 0 4pt;border-bottom:0.5pt solid #000}
+  #hojaImpresion .hoja-bloque{break-inside:avoid}
+  #hojaImpresion .hoja-nota{font-size:8.5pt;margin-top:6pt}
+  #hojaImpresion .hoja-falta{font-style:italic}
+  #hojaImpresion .hoja-datos{display:grid;grid-template-columns:max-content 1fr;gap:2pt 10pt}
+  #hojaImpresion .hoja-datos dt{font-weight:700}
+  #hojaImpresion .hoja-datos dd{margin:0}
 }
-#printEmpresa{display:none}
 </style>
 </head>
 <body>
@@ -275,6 +285,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
            hasta el 2026-10-18, cuando el dato llegó con el Sistema Salta. -->
       <select id="filterEstadoEmpresas"><option value="">Todos los estados</option></select>
     </div>
+    <button type="button" class="btn btn-outline" id="btnImprimirListado" disabled>Imprimir listado</button>
   </div>
   <div class="tarjeta-count" id="empresasCount"></div>
   <div class="lista" id="empresasList"></div>
@@ -315,7 +326,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   </div>
 </section>
 
-<div id="printEmpresa" aria-hidden="true"></div>
+<div id="hojaImpresion" aria-hidden="true"></div>
 <div class="veil" id="veil" hidden><div class="modal" id="modal"></div></div>
 
 <script src="/header.js"></script>
@@ -1446,6 +1457,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     // Contador en el chip de la pestaña (no en "Análisis": no es un listado,
     // no tiene una cantidad de ítems que mostrar).
     tabEmpresas.innerHTML = 'Empresas <span class="count">'+total+'</span>';
+    var btnImp = document.getElementById("btnImprimirListado");
+    btnImp.innerHTML = HeaderGlobal.icono("imprimir")+"Imprimir listado ("+filtradas.length+")";
+    btnImp.disabled = !filtradas.length;
     if(!filtradas.length){
       cont.innerHTML = '<div class="empty-state">'+
         (total ? 'Sin empresas que coincidan con el filtro.' : 'Todavía no hay empresas cargadas.')+
@@ -1993,10 +2007,12 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       '<div id="empSubpanel">'+panelHtml+'</div>'+
       '<div class="view-actions">'+
         '<button type="button" class="btn btn-outline btn-grow" id="btnEditEmp">'+HeaderGlobal.icono("editar")+'Editar</button>'+
+        '<button type="button" class="btn btn-outline btn-grow" id="btnImprimirEmpresa">'+HeaderGlobal.icono("imprimir")+'Imprimir</button>'+
         '<button type="button" class="btn btn-danger btn-grow" id="btnDeleteViewEmp">'+HeaderGlobal.icono("eliminar")+'Eliminar</button>'+
       '</div>';
 
     document.getElementById("xCloseViewEmp").addEventListener("click", closeModal);
+    document.getElementById("btnImprimirEmpresa").addEventListener("click", function(){ imprimirEmpresa(e); });
     document.getElementById("btnEditEmp").addEventListener("click", function(){ state.modalMode="edit"; renderModal(); });
     document.getElementById("btnDeleteViewEmp").addEventListener("click", onDeleteEmpresa);
     modal.querySelectorAll("[data-subtab]").forEach(function(btn){
@@ -2013,40 +2029,157 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     });
   }
 
-  // Imprimir con una empresa abierta (vista): empresa, lotes y contacto,
-  // las tres pestañas, sin importar cuál esté activa. Sin empresa abierta
-  // imprime la pantalla tal como está.
-  function imprimirFicha(){
+  // ---- Impresión: listado o ficha, directo a papel (sin diálogo) ----
+  // El papel se arma con los mismos datos que muestra la pantalla y queda
+  // oculto hasta imprimir. Desde el menú ⋮ y Ctrl+P: con una ficha abierta
+  // sale esa empresa; si no, el listado del parque activo con sus filtros.
+  function sinDato(){ return '<span class="hoja-falta">Sin dato</span>'; }
+  function celda(v){ var t = (v==null ? "" : String(v)).trim(); return t ? esc(t) : sinDato(); }
+  function campoFicha(label, valor){
+    var t = (valor==null ? "" : String(valor)).trim();
+    return '<dt>'+esc(label)+'</dt><dd>'+(t ? esc(t) : '<span class="hoja-falta">Sin '+esc(label.toLowerCase())+' cargado</span>')+'</dd>';
+  }
+  function cabeceraHoja(titulo, detalle){
+    var ahora = new Date().toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+    return '<header class="hoja-encabezado"><div class="hoja-parque">'+esc(nombreParqueActivo())+'</div>'+
+      '<div class="hoja-titulo">'+esc(titulo)+'</div>'+
+      '<div class="hoja-meta">'+esc(detalle)+' · Impreso el '+esc(ahora)+'</div></header>';
+  }
+  function descLote(l){
+    var mats = matriculasDe(l);
+    var txt = "Mz "+(l.manzana||"—")+" · Parc. "+(l.parcela||"—")+" · Mat. "+(mats.length>1 ? mats.length+" matrículas" : (l.matricula||"—"));
+    var oc = ocupacionDeLote(l.id_lote);
+    if(oc) txt += " · Alquilado a "+(nombreEmpresa(oc.id_empresa_ocupante)||"—");
+    return txt;
+  }
+  // Columna Lotes del listado: lo propio, o lo que la empresa alquila de otra.
+  // Una empresa puede tener lote propio y además alquilar otro: se dicen los dos.
+  function textoLotesListado(e){
+    var propios = lotesDeEmpresa(e.id_empresa);
+    var alquila = lotesOcupadosPor(e.id_empresa);
+    var txt = propios.length===1 ? descLote(propios[0])
+      : (propios.length>1 ? propios.length+" lotes" : "Sin lote propio");
+    if(alquila.length) txt += " · Alquila lote de "+alquila.map(function(l){ return nombreEmpresa(l.id_empresa)||"—"; }).join(", ");
+    return txt;
+  }
+  function filaListado(e){
+    var situ = situacionDe(e);
+    var rep = [e.contacto_nombre, e.cargo].filter(Boolean).join(" · ");
+    return '<tr>'+
+      '<td><strong>'+celda(e.nombre_empresa)+'</strong></td>'+
+      '<td>'+esc(textoLotesListado(e))+'</td>'+
+      '<td>'+(situ ? esc(situ)+(situacionEsDerivada(e) ? "*" : "") : sinDato())+'</td>'+
+      '<td>'+celda(rep)+'</td>'+
+      '<td>'+celda(e.telefono)+'</td>'+
+      '<td>'+celda(e.mail)+'</td>'+
+    '</tr>';
+  }
+  // Superficie vacía = falta el dato: se dice "A revisar", no "—".
+  function superficieCelda(v){
+    return v==null ? '<span class="hoja-falta">A revisar</span>' : esc(fmtM2(v));
+  }
+  function filaLibre(l){
+    var mats = matriculasDe(l);
+    var sup = superficieCelda(l.superficie_m2);
+    return '<tr><td>'+celda(l.id_lote)+'</td><td>'+celda(l.manzana)+'</td>'+
+      '<td>'+celda(mats.length>1 ? mats.length+" matrículas" : l.matricula)+'</td>'+
+      '<td>'+sup+'</td><td>'+celda(l.estado)+'</td></tr>';
+  }
+  function hojaListado(){
+    var lista = empresasFiltradas().slice().sort(function(a,b){
+      return String(a.nombre_empresa||"").localeCompare(String(b.nombre_empresa||""));
+    });
+    var libres = lotesSinEmpresa();
+    var tabla = '<table class="hoja-tabla"><thead><tr><th>Empresa</th><th>Lotes</th><th>Situación</th>'+
+      '<th>Representante</th><th>Teléfono</th><th>Mail</th></tr></thead><tbody>'+
+      lista.map(filaListado).join("")+'</tbody></table>';
+    var nota = lista.some(situacionEsDerivada) ? '<p class="hoja-nota">* Situación deducida del estado de sus lotes.</p>' : '';
+    var libresHtml = libres.length ? '<section class="hoja-lotes-libres"><h2>Lotes libres ('+libres.length+')</h2>'+
+      '<table class="hoja-tabla"><thead><tr><th>Lote</th><th>Manzana</th><th>Matrícula</th><th>Superficie</th><th>Estado</th></tr></thead>'+
+      '<tbody>'+libres.map(filaLibre).join("")+'</tbody></table></section>' : '';
+    return cabeceraHoja("Listado de empresas", lista.length+" empresas · "+libres.length+" lotes libres") + tabla + nota + libresHtml;
+  }
+  function filasLoteFicha(l){
+    var mats = matriculasDe(l);
+    var filas = mats.length>1
+      ? mats.map(function(m){
+          return '<tr><td>'+celda(l.id_lote)+'</td><td>'+celda(l.manzana)+'</td><td>'+celda(l.parcela)+'</td>'+
+            '<td>'+celda(m.matricula)+'</td><td>'+superficieCelda(m.superficie_m2)+'</td><td>'+celda(l.estado)+'</td>'+
+            '<td>'+celda(escrituraTexto(m.escritura))+'</td><td>'+celda((m.titulares||[]).join(" · "))+'</td></tr>';
+        })
+      : [ '<tr><td>'+celda(l.id_lote)+'</td><td>'+celda(l.manzana)+'</td><td>'+celda(l.parcela)+'</td>'+
+          '<td>'+celda(l.matricula)+'</td><td>'+superficieCelda(l.superficie_m2)+'</td><td>'+celda(l.estado)+'</td>'+
+          '<td>'+celda(escrituraTexto(l.escritura))+'</td><td>'+celda(l.propietario_matricula)+'</td></tr>' ];
+    var oc = ocupacionDeLote(l.id_lote);
+    if(oc) filas.push('<tr><td colspan="8"><em>Alquilado a '+esc(nombreEmpresa(oc.id_empresa_ocupante)||"—")+'</em></td></tr>');
+    return filas.join("");
+  }
+  function hojaEmpresa(e){
+    var propios = lotesDeEmpresa(e.id_empresa);
+    var alquila = lotesOcupadosPor(e.id_empresa);
+    var situ = situacionDe(e);
+    var nota = situacionEsDerivada(e) ? '<p class="hoja-nota">* Situación deducida del estado de sus lotes.</p>' : '';
+    var bloqueEmpresa = '<section class="hoja-bloque"><h2>Empresa</h2><dl class="hoja-datos">'+
+      campoFicha("Nombre", e.nombre_empresa)+
+      campoFicha("Situación", situ ? situ+(situacionEsDerivada(e) ? "*" : "") : "")+
+      campoFicha("Rubro", e.rubro)+
+      campoFicha("Domicilio", e.ubicacion)+
+      '</dl>'+nota+'</section>';
+    var lotesHtml = propios.map(filasLoteFicha).join("") +
+      alquila.map(function(l){
+        return '<tr><td colspan="8"><em>Alquila lote '+esc(l.id_lote)+' de '+esc(nombreEmpresa(l.id_empresa)||"—")+'</em></td></tr>';
+      }).join("");
+    var bloqueLotes = '<section class="hoja-bloque"><h2>Lotes</h2>'+
+      (lotesHtml
+        ? '<table class="hoja-tabla"><thead><tr><th>Lote</th><th>Manzana</th><th>Parcela</th><th>Matrícula</th>'+
+          '<th>Superficie</th><th>Estado</th><th>Escritura</th><th>Titular registral</th></tr></thead><tbody>'+lotesHtml+'</tbody></table>'
+        : '<p>Esta empresa no tiene lotes registrados.</p>')+
+      '</section>';
+    var bloqueContacto = '<section class="hoja-bloque"><h2>Contacto</h2><dl class="hoja-datos">'+
+      campoFicha("Representante", e.contacto_nombre)+
+      campoFicha("Cargo", e.cargo)+
+      campoFicha("Teléfono", e.telefono)+
+      campoFicha("Mail", e.mail)+
+      campoFicha("Web", e.pagweb)+
+      '</dl></section>';
+    return cabeceraHoja("Ficha de empresa", e.nombre_empresa||"") + bloqueEmpresa + bloqueLotes + bloqueContacto;
+  }
+  // Pone el papel en su hoja, llama a imprimir y lo deja oculto de nuevo.
+  function imprimirHoja(tipo, html, orientacion){
+    var hoja = document.getElementById("hojaImpresion");
+    hoja.innerHTML = html;
+    hoja.className = "hoja-"+tipo;
+    hoja.setAttribute("data-tipo", tipo);
+    hoja.setAttribute("data-orientacion", orientacion);
+    document.body.classList.add("imprimiendo");
+    var limpiar = function(){
+      document.body.classList.remove("imprimiendo");
+      window.removeEventListener("afterprint", limpiar);
+    };
+    window.addEventListener("afterprint", limpiar);
+    window.print();
+    // Si el navegador no dispara afterprint, la clase no puede quedar puesta.
+    limpiar();
+  }
+  function imprimirListado(){
+    if(!empresasFiltradas().length) return;
+    imprimirHoja("listado", hojaListado(), "apaisada");
+  }
+  function imprimirEmpresa(e){
+    if(!e) return;
+    imprimirHoja("empresa", hojaEmpresa(e), "vertical");
+  }
+  function imprimirContextual(){
     var abierta = state.editingTipo==="empresa" && state.modalMode==="view" && !veil.hidden;
     var e = abierta ? empresaPorId(state.editingId) : null;
-    if(!e){ window.print(); return; }
-    var tabOriginal = state.empresaSubTab;
-    var secciones = ["empresa","lote","contacto"].map(function(t){
-      state.empresaSubTab = t;
-      renderEmpresaView(e);
-      var titulo = t==="empresa" ? "Empresa" : (t==="lote" ? "Lotes" : "Contacto");
-      return '<section><h2>'+titulo+'</h2>'+document.getElementById("empSubpanel").innerHTML+'</section>';
-    });
-    var cabecera = modal.querySelector(".view-head").innerHTML;
-    state.empresaSubTab = tabOriginal;
-    renderEmpresaView(e);
-    document.getElementById("printEmpresa").innerHTML = '<div class="view-head">'+cabecera+'</div>'+secciones.join("");
-    document.body.classList.add("imprimiendo-empresa");
-    window.addEventListener("afterprint", function limpiar(){
-      document.body.classList.remove("imprimiendo-empresa");
-      window.removeEventListener("afterprint", limpiar);
-    });
-    window.print();
-    // window.print() vuelve cuando cierra el diálogo; si el navegador no
-    // dispara afterprint, la clase no debe quedar puesta.
-    document.body.classList.remove("imprimiendo-empresa");
+    if(e) imprimirEmpresa(e); else imprimirListado();
   }
   // Ctrl+P / ⌘P hacen lo mismo que el menú ⋮ (si no, el navegador imprime
   // la pantalla entera, con la ficha tapada).
   document.addEventListener("keydown", function(ev){
     if((ev.ctrlKey||ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.key==="p"||ev.key==="P")){
       ev.preventDefault();
-      imprimirFicha();
+      imprimirContextual();
     }
   });
 
@@ -2274,10 +2407,12 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     titulo: "Parques",
     accion: { etiqueta: "Nuevo lote", onClick: function(){ openModal("lote", null); } },
     menu: [
-      { etiqueta: "Imprimir...", icono: "imprimir", atajo: "Ctrl+P", onClick: imprimirFicha },
+      { etiqueta: "Imprimir...", icono: "imprimir", atajo: "Ctrl+P", onClick: imprimirContextual },
       { etiqueta: "Actualizar datos", onClick: function(){ bajarCambiosIniciales(); } }
     ]
   });
+
+  document.getElementById("btnImprimirListado").addEventListener("click", imprimirListado);
 
   renderParqueSwitch();
   renderFiltros();
