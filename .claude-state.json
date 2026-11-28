@@ -1,5 +1,5 @@
 {
-  "sesion_fecha": "2026-11-27",
+  "sesion_fecha": "2026-11-28",
   "ultimo_commit": "2b39a55 Biblioteca: la ficha solo descarga; tarjetas con título centrado (en main)",
   "estado": "2026-11-15: logos y íconos entre dispositivos corregidos y mergeados a main (4e3b5c0, fc04d74). Caché de service worker: /logos/* e /icon-*.png network-first. Suite completa en verde (973 OK, 0 fallas). | 2026-11-16 (Parques): filtro «Alquilada» en Empresas (titular de lote alquilado; no es situación). Test en testParques, rojo antes del cambio.",
   "resuelto": [
@@ -122,6 +122,7 @@
     "/api/sync-parques": "Parques (parques.json: parques/empresas/lotes/ocupaciones/reservas de Güemes y Salta). Protocolo simple, como /api/sync y /api/sync-resoluciones — GET devuelve el JSON, POST lo reescribe entero."
   },
   "pendiente": [
+    "Parques: impresión (listado y ficha, diálogo previo). Especificación aprobada 2026-11-28. Tests escritos ANTES del código en tests/impresion-parques.test.mjs (script test:impresion, fuera de npm test hasta que pase): 76 chequeos en rojo sobre CA-1 a CA-23 en desktop y 390px. Implementar: ids del contrato en el encabezado del test. Hallazgo: Parques ya tiene «Imprimir…» (menú ⋮ y Ctrl+P) que imprime directo; debe pasar a abrir el diálogo (CA-23). Corrección a la especificación: en la fila de un ocupante dice «Alquila lote de [titular]», no «Alquilado a [titular]».",
     "Biblioteca: decidir si las plantillas y la normativa son públicas (quedan en public/, sin clave) o internas (hay que servirlas por el Worker detrás de X-Clave). Antes de subir notas con nombres de personas o expedientes.",
     "Biblioteca: la fila de pestañas de Proyectos (cuatro pestañas) no entra en 390px y se desplaza en horizontal (comportamiento del kit compartido). Ver si conviene acortar rótulos o reducir el padding.",
     "Merge a main pendiente de decisión del usuario (main deploya solo) para el commit 59ade59 (logo Foodery). Hasta entonces el logo no está en producción.",
