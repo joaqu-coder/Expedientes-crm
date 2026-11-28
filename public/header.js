@@ -48,7 +48,7 @@
        el botón, que debe quedar SIEMPRE en la misma posición respecto del
        borde derecho, en las cuatro pantallas. */
     ".app-header__titulo{flex:1 1 auto;min-width:0;margin:0;font-size:clamp(22px,6vw,28px);" +
-      "font-weight:600;letter-spacing:-.02em;color:var(--fg);" +
+      "font-weight:600;letter-spacing:-.02em;line-height:1.2;color:var(--fg);" +
       "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
 
     /* 48x48 de objetivo táctil (guía de Android), con el ícono de 24px
@@ -349,7 +349,7 @@
     header.style.marginLeft = -padL + "px";
     header.style.marginRight = -padR + "px";
     header.style.marginTop = -padT + "px";
-    header.style.padding = "20px 16px 14px";
+    header.style.padding = "20px 16px 0";
 
     ancla.insertBefore(avisoEl, ancla.firstChild);
     ancla.insertBefore(header, ancla.firstChild);

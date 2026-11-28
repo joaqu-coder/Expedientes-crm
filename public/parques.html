@@ -50,9 +50,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .nav-item.active{color:var(--accent)}
 .nav-item.active .nav-icon{background:color-mix(in srgb, var(--accent) 16%, transparent)}
 
-.sticky-top{position:sticky;top:0;background:var(--bg);z-index:10;padding-top:2px;border-bottom:1px solid var(--border)}
-.sticky-top-search{padding:12px 0 8px}
-.sticky-top-search[hidden]{display:none}
+.sticky-top{position:sticky;top:0;background:var(--bg);z-index:10;border-bottom:1px solid var(--border)}
 .sticky-top .app-tabs{padding-bottom:8px}
 
 /* Selector de parque. No es un filtro más del listado: cambia el alcance de
@@ -257,13 +255,11 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      El alta de lotes vive ahora en el botón flotante (+), como en Seguimiento. -->
 
 <div class="sticky-top">
-  <div class="sticky-top-search">
-    <div class="toolbar-search" data-buscador="empresas">
-      <div class="search-bar"><input type="search" id="searchEmpresas" placeholder="Buscar por empresa, rubro o contacto…"></div>
-    </div>
-    <div class="toolbar-search" data-buscador="comercial" hidden>
-      <div class="search-bar"><input type="search" id="searchComercial" placeholder="Buscar por lote, manzana, parcela o matrícula…"></div>
-    </div>
+  <div class="app-search" data-buscador="empresas">
+    <div class="search-bar"><input type="search" id="searchEmpresas" placeholder="Buscar por empresa, rubro o contacto…"></div>
+  </div>
+  <div class="app-search" data-buscador="comercial" hidden>
+    <div class="search-bar"><input type="search" id="searchComercial" placeholder="Buscar por lote, manzana, parcela o matrícula…"></div>
   </div>
   <div class="app-tabs" role="tablist" aria-label="Vistas">
     <button class="app-tab tab" id="tabEmpresas" role="tab" aria-selected="true" aria-controls="viewEmpresas">Empresas</button>

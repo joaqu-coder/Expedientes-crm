@@ -189,6 +189,13 @@
  * la misma especificación, que sí son medidas reales, en los dos anchos —
  * "mantener consistencia visual entre móvil y escritorio".
  */
+/* Bloque de búsqueda debajo del título: el mismo en las cuatro apps. Es la
+   única fuente de la separación header → búsqueda (2px, 0,5 mm, desde el
+   borde inferior del ⋮) y búsqueda → pestañas. El header no lleva padding
+   inferior (lo fija header.js). Se usa con la clase .app-search. */
+.app-search { padding: 2px 0 8px; }
+.app-search[hidden] { display: none; }
+
 .search-bar {
   display: flex;
   align-items: center;

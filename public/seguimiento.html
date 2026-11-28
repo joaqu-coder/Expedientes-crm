@@ -142,13 +142,12 @@
        que monta header.js (título → búsqueda → pestañas → contenido). Va
        sticky para que las pestañas sigan a la vista al desplazar la lista,
        como antes. */
-    /* Sube la barra 12px: el padding inferior del header (14px, lo fija
-       header.js) más el de .search-box dejaban 26px hasta el ⋮. Ahora 2px
-       (0,5 mm a 96 dpi). */
+    /* Sin margen negativo: la separación título → búsqueda es la misma en las
+       cuatro apps (.app-search de ui-kit.css). Antes Seguimiento subía la barra
+       12px y quedaba pegada al título, mientras Proyectos la dejaba 34px abajo. */
     .sticky-top {
       background: var(--surface);
       border-bottom: 1px solid var(--gray-300);
-      margin-top: -12px;
     }
     .sticky-top-inner {
       width: 100%;
@@ -317,11 +316,6 @@
       background: color-mix(in srgb, var(--primary) 16%, transparent);
       color: var(--primary);
       border: none;
-    }
-
-    /* Búsqueda: el campo lo dibuja ui-kit.css. Acá solo el espaciado. */
-    .search-box {
-      padding: 0 0 8px;
     }
 
     /* El campo de búsqueda (pastilla, lupa, foco y botón de limpiar) vive en
@@ -1026,7 +1020,7 @@
       <div class="sticky-top-inner">
         <!-- La lupa la dibuja header.js como SVG: el emoji 🔍 del placeholder
              se veía distinto en cada sistema y no es un icono del juego. -->
-        <div class="search-box">
+        <div class="app-search">
           <div class="search-bar">
             <input type="search" class="search-input" id="searchInput" placeholder="Buscar expedientes" aria-label="Buscar expedientes" oninput="filtrarBusqueda()">
           </div>
