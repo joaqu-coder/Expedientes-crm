@@ -2814,9 +2814,9 @@ async function testParques(viewport, puerto) {
      'MIKUY S.R.L figura una sola vez en los datos (el registro duplicado E042 se borró)');
   ok(datos.eliminados.empresas.includes('E042') && !datos.empresas.some((e) => e.id_empresa === 'E042'),
      'E042 quedó como baja (lápida) y no vuelve a subir en una fusión');
-  ok((await page.locator('#parqueSwitch .parque-chip').count()) === 2,
+  ok((await page.locator('[data-parque-switch]:visible .parque-chip').count()) === 2,
      'el selector de parque ofrece los dos parques');
-  ok((await page.locator('#parqueSwitch .parque-chip.active').textContent()).includes('Güemes'),
+  ok((await page.locator('[data-parque-switch]:visible .parque-chip.active').textContent()).includes('Güemes'),
      'arranca en Güemes, con el chip activo marcado');
   ok(await page.locator('#filterEstadoEmpresas option', { hasText: 'Todos los estados' }).count() === 1,
      'el listado de Empresas tiene el filtro "Todos los estados"');
@@ -2852,17 +2852,15 @@ async function testParques(viewport, puerto) {
     ? empresasDel.filter((e) => datos.lotes.some((l) => l.id_empresa === e.id_empresa && loteEscrituradoAEmpresa(l))).length
     : empresasDel.filter((e) => situacionEsperada(e) === valor).length;
   for (const [parque, empresasDel] of [['guemes', vinculadasGuemes], ['salta', vinculadasSalta]]) {
-    await page.locator(`#parqueSwitch [data-parque="${parque}"]`).click();
+    await page.locator(`[data-parque-switch]:visible [data-parque="${parque}"]`).click();
     await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
     const opciones = await page.locator('#filterEstadoEmpresas option').evaluateAll((os) =>
       os.map((o) => o.value).filter(Boolean));
-    const tieneEscriturada = (e) => datos.lotes.some((l) => l.id_empresa === e.id_empresa && loteEscrituradoAEmpresa(l));
-    const presentes = ['Activa', 'Sin actividad', 'En construcción', 'Alquilada', 'Escrituradas']
-      .filter((x) => x === 'Alquilada' ? empresasDel.some(alquilada)
-        : x === 'Escrituradas' ? empresasDel.some(tieneEscriturada)
-        : empresasDel.some((e) => situacionEsperada(e) === x));
+    // Pedido 2026-11-28: el desplegable ofrece siempre todos los estados, en
+    // cualquier parque (un estado sin empresas da un listado vacío).
+    const presentes = ['Activa', 'Sin actividad', 'En construcción', 'Alquilada', 'Escrituradas'];
     ok(opciones.join('|') === presentes.join('|'),
-       `${parque}: el filtro ofrece las situaciones que el parque realmente tiene (${presentes.join(', ') || 'ninguna'}); se obtuvo ${opciones.join(', ') || 'ninguna'}`);
+       `${parque}: el filtro ofrece todos los estados (${presentes.join(', ')}); se obtuvo ${opciones.join(', ') || 'ninguna'}`);
     ok(!(await page.locator('#filterEstadoEmpresas').isDisabled()),
        `${parque}: el filtro de situación está habilitado`);
     for (const valor of presentes) {
@@ -2883,7 +2881,7 @@ async function testParques(viewport, puerto) {
   // Muestra SOLO las empresas que tienen al menos un lote cuyo
   // propietario_matricula NO es Egpais (ya inscripto a nombre de la empresa).
   // ======================================================================
-  await page.locator('#parqueSwitch [data-parque="guemes"]').click();
+  await page.locator('[data-parque-switch]:visible [data-parque="guemes"]').click();
   await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
   const escrituradasEsperadas = vinculadasGuemes.filter((e) =>
     datos.lotes.some((l) => l.id_empresa === e.id_empresa && loteEscrituradoAEmpresa(l))
@@ -2921,7 +2919,7 @@ async function testParques(viewport, puerto) {
 
   // El chip es una etiqueta corta al lado de "Güemes" (pedido del usuario
   // 2026-10-19): el nombre largo ocupaba la fila entera.
-  ok((await page.locator('#parqueSwitch [data-parque="salta"]').textContent()).replace(/\d+/g, '').trim() === 'Salta',
+  ok((await page.locator('[data-parque-switch]:visible [data-parque="salta"]').textContent()).replace(/\d+/g, '').trim() === 'Salta',
      'el chip del segundo parque dice "Salta", no el nombre largo');
 
   // Elegir parque es estado de pantalla. Si marca cambio pendiente, cada
@@ -2929,9 +2927,9 @@ async function testParques(viewport, puerto) {
   // daban seis commits y 1,4 MB subidos sin que nadie hubiera editado nada.
   const postsAntes = posts;
   for (let i = 0; i < 2; i++) {
-    await page.locator('#parqueSwitch [data-parque="salta"]').click();
+    await page.locator('[data-parque-switch]:visible [data-parque="salta"]').click();
     await page.waitForTimeout(250);
-    await page.locator('#parqueSwitch [data-parque="guemes"]').click();
+    await page.locator('[data-parque-switch]:visible [data-parque="guemes"]').click();
     await page.waitForTimeout(250);
   }
   await page.waitForTimeout(400);
@@ -3153,7 +3151,7 @@ async function testParques(viewport, puerto) {
   // (matrícula 100312, escriturada) y lo ocupa TRADELOG. En la planilla de
   // origen los mails de tradelog.com.ar estaban cargados sobre la fila del
   // titular, que es exactamente la confusión que hay que no repetir.
-  await page.locator('#parqueSwitch [data-parque="salta"]').click();
+  await page.locator('[data-parque-switch]:visible [data-parque="salta"]').click();
   await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
   ok((await page.locator('#empresasCount').textContent()).includes(String(vinculadasSalta.length)),
      'al cambiar de parque el listado pasa a las empresas de Salta');
@@ -3347,7 +3345,7 @@ async function testParques(viewport, puerto) {
      `la superficie de cada lote es la suma de sus matrículas${sumasMal.length ? ': falla en ' + sumasMal.map((l) => l.id_lote).join(', ') : ''}`);
 
   // Vuelta a Güemes: el cambio de parque no deja estado del otro colgado.
-  await page.locator('#parqueSwitch [data-parque="guemes"]').click();
+  await page.locator('[data-parque-switch]:visible [data-parque="guemes"]').click();
   await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
   ok((await page.locator('#empresasCount').textContent()).includes(String(vinculadasGuemes.length)),
      'al volver a Güemes el listado vuelve a sus empresas');
@@ -4295,7 +4293,9 @@ async function testEspaciadoYAncho(puerto) {
     }, espacios[p]);
     // Seguimiento va a 16px (los chips se apretaban contra las tarjetas); las
     // demás siguen a 8px. Cada una se mide contra su propio valor pedido.
-    const esperado = p === 'seguimiento' ? 16 : 8;
+    // Parques: el selector de parque vive dentro de la barra de filtros, así que
+    // su espacio es el del card (12px), no el de una fila suelta.
+    const esperado = p === 'seguimiento' ? 16 : p === 'parques' ? 12 : 8;
     for (const gap of medidas) {
       ok(Math.abs(gap - esperado) < 0.6, `${p} (390px): la fila de chips queda a ${esperado}px de lo que sigue (${gap}px)`);
     }
