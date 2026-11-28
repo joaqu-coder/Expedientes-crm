@@ -123,7 +123,7 @@ async function abrirParques(browser, puerto, viewport) {
 }
 
 async function cambiarParque(page, nombre) {
-  await page.locator('#parqueSwitch [data-parque]', { hasText: nombre }).click();
+  await page.locator('[data-parque-switch]:visible [data-parque]', { hasText: nombre }).click();
   await page.waitForTimeout(200);
 }
 
@@ -161,7 +161,7 @@ async function estadoEnPapel(page) {
       papel: vis(h),
       barra: vis(document.querySelector('.app-header, .header-global')),
       pestanas: vis(document.getElementById('viewEmpresas')),
-      botones: vis(document.getElementById('btnImprimirListado')),
+      botones: vis(document.getElementById('btnMenu')),
       theadRepite: !!thead && getComputedStyle(thead).display === 'table-header-group',
       filaPartida: Array.from(h ? h.querySelectorAll('tbody tr') : []).some((tr) => getComputedStyle(tr).breakInside !== 'avoid'),
       colores,
@@ -180,16 +180,20 @@ async function correrTodo(viewport, puerto) {
   const { server, context, page, problemas } = await abrirParques(browser, puerto, viewport);
 
   try {
-    const btnListado = page.locator('#btnImprimirListado');
     const visiblesEmpresas = () => page.locator('#empresasList .emp-tile').count();
 
     // ---------- CA-1 / CA-4: listado ----------
-    ok(await btnListado.count() === 1, 'CA-1: existe el botón "Imprimir listado" en Empresas');
+    // Ya no hay botón en la barra de filtros (2026-11-28): el listado sale del
+    // menú ⋮ («Imprimir...» sin ficha abierta).
+    ok(await page.locator('#btnImprimirListado').count() === 0, 'CA-1: no hay botón "Imprimir listado" en la barra de filtros');
     const visibles = await visiblesEmpresas();
-    const textoBtn = await btnListado.innerText().catch(() => '');
-    ok(textoBtn.includes(`(${visibles})`), `CA-1: el botón muestra el conteo visible (${visibles}); dice "${textoBtn}"`);
-
-    await btnListado.click().catch(() => {});
+    const btnListado = {
+      click: async () => {
+        await page.locator('#btnMenu').click();
+        await page.locator('.app-menu__item', { hasText: 'Imprimir' }).click().catch(() => {});
+      },
+    };
+    await btnListado.click();
     await page.waitForTimeout(150);
     let hoja = await leerHoja(page);
     const impresos1 = await page.evaluate(() => window.__impresiones);
@@ -230,8 +234,11 @@ async function correrTodo(viewport, puerto) {
     // ---------- CA-6: sin empresas, deshabilitado ----------
     await page.fill('#searchEmpresas', 'zzzz-sin-resultados-zzzz');
     await page.waitForTimeout(250);
-    const deshabilitado = await btnListado.isDisabled().catch(() => false);
-    ok(deshabilitado, 'CA-6: sin empresas en la lista, "Imprimir listado" queda deshabilitado');
+    const antes = await page.evaluate(() => window.__impresiones);
+    await btnListado.click();
+    await page.waitForTimeout(150);
+    const despues = await page.evaluate(() => window.__impresiones);
+    ok(antes === despues, 'CA-6: sin empresas en la lista, imprimir desde el menú no manda nada al papel');
     await page.fill('#searchEmpresas', '');
     await page.waitForTimeout(150);
 
@@ -380,7 +387,7 @@ async function correrTodo(viewport, puerto) {
     await page.waitForTimeout(150);
 
     // ---------- Parque separado: Salta ----------
-    const haySalta = await page.locator('#parqueSwitch [data-parque]', { hasText: 'Salta' }).count();
+    const haySalta = await page.locator('[data-parque-switch]:visible [data-parque]', { hasText: 'Salta' }).count();
     if (haySalta) {
       await cambiarParque(page, 'Salta');
       await btnListado.click().catch(() => {});

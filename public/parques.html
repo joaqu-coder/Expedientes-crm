@@ -59,6 +59,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
    debajo de las pestañas, al principio del contenido, y con dos parques cada
    chip ocupa la mitad del ancho. Si solo hay un parque, la fila no se dibuja. */
 .parque-switch{margin-bottom:8px}
+/* Dentro de la barra de filtros el selector ya tiene el espacio del card (gap 12px). */
+.toolbar-card .parque-switch{margin:0}
 .parque-switch[hidden]{display:none}
 .parque-chip{flex:1 1 0;min-width:0;justify-content:center}
 .parque-chip .count{font-weight:400;margin-left:4px}
@@ -271,7 +273,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   </div>
 </div>
 
-<div class="app-tabs parque-switch" id="parqueSwitch" role="tablist" aria-label="Parque industrial" hidden></div>
 
 <!-- ===== VISTA EMPRESAS ===== -->
 <!-- Lo operativo por lote (estado, filtros de manzana, etc.) vive dentro
@@ -279,6 +280,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      pestaña "Lotes" suelta a este nivel. -->
 <section class="view" id="viewEmpresas" role="tabpanel" aria-labelledby="tabEmpresas">
   <div class="toolbar-card">
+    <div class="app-tabs parque-switch" data-parque-switch role="tablist" aria-label="Parque industrial" hidden></div>
     <div class="toolbar-filters">
       <!-- Filtra por la situación de la EMPRESA (`situacion`: Activa / Sin
            actividad / En construcción), que es distinta del estado del lote:
@@ -286,7 +288,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
            hasta el 2026-10-18, cuando el dato llegó con el Sistema Salta. -->
       <select id="filterEstadoEmpresas"><option value="">Todos los estados</option></select>
     </div>
-    <button type="button" class="btn btn-outline" id="btnImprimirListado" disabled>Imprimir listado</button>
   </div>
   <div class="tarjeta-count" id="empresasCount"></div>
   <div class="lista" id="empresasList"></div>
@@ -296,6 +297,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      (ex "LIBRE: ...") y los pendientes de revisión ===== -->
 <section class="view" id="viewComercial" role="tabpanel" aria-labelledby="tabComercial" hidden>
   <div class="toolbar-card">
+    <div class="app-tabs parque-switch" data-parque-switch role="tablist" aria-label="Parque industrial" hidden></div>
     <div class="toolbar-filters">
       <select id="filterEstadoComercial"><option value="">Todos los estados</option></select>
       <select id="filterManzanaComercial"><option value="">Todas las manzanas</option></select>
@@ -1154,20 +1156,22 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   // pantalla, así que al elegir uno se redibuja todo y se cierra cualquier
   // ficha abierta: una ficha de Güemes sobre el listado de Salta mostraría
   // un lote que no está en la lista de atrás.
-  var parqueSwitch = document.getElementById("parqueSwitch");
+  // El selector vive dentro de la barra de filtros de Empresas y de Comercial
+  // (data-parque-switch). Con un solo parque no se dibuja.
   function renderParqueSwitch(){
     resolverParqueActivo();
-    // Con un solo parque la fila no aporta nada y ocupa alto: no se dibuja.
-    if(state.parques.length < 2){ parqueSwitch.hidden = true; parqueSwitch.innerHTML = ""; return; }
-    parqueSwitch.hidden = false;
-    parqueSwitch.innerHTML = state.parques.map(function(p){
+    var conParques = state.parques.length >= 2;
+    var html = !conParques ? "" : state.parques.map(function(p){
       var activo = p.id===state.parqueActivo;
       var cuantos = state.lotes.filter(function(l){ return parqueDe(l)===p.id; }).length;
       return '<button type="button" class="app-tab parque-chip'+(activo?" active":"")+'" role="tab" '+
         'aria-selected="'+activo+'" data-parque="'+esc(p.id)+'">'+esc(p.nombre)+
         '<span class="count">'+cuantos+'</span></button>';
     }).join("");
-    parqueSwitch.querySelectorAll("[data-parque]").forEach(function(btn){
+    document.querySelectorAll("[data-parque-switch]").forEach(function(sw){
+    sw.hidden = !conParques;
+    sw.innerHTML = html;
+    sw.querySelectorAll("[data-parque]").forEach(function(btn){
       btn.addEventListener("click", function(){
         var id = btn.getAttribute("data-parque");
         if(id===state.parqueActivo) return;
@@ -1188,6 +1192,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
         renderEmpresas();
         if(!viewDash.hidden) renderDashboard();
       });
+    });
     });
   }
 
@@ -1319,11 +1324,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     // Situaciones realmente presentes en las empresas de este parque: las de
     // Güemes vinieron sin el dato, así que ahí el desplegable queda con la
     // única opción "Todos" en vez de ofrecer filtros que no filtran nada.
-    var sits = SITUACIONES.filter(function(s){
-      return empresasDelParque().some(function(e){ return situacionDe(e)===s; });
-    });
-    if(empresasDelParque().some(empresaTieneLoteAlquilado)) sits.push(FILTRO_ALQUILADA);
-    if(empresasDelParque().some(empresaEscriturada)) sits.push(FILTRO_ESCRITURADAS);
+    // Siempre todos los estados (pedido 2026-11-28): una opción sin empresas
+    // en el parque muestra el listado vacío, no un desplegable incompleto.
+    var sits = SITUACIONES.concat([FILTRO_ALQUILADA, FILTRO_ESCRITURADAS]);
     // El filtro elegido sobrevive en localStorage. Si al volver no está
     // entre las opciones de este parque, `select.value = ...` no prende
     // nada y el desplegable dice "Todos los estados" mientras la lista
@@ -1335,7 +1338,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     selSituacionEmpresas.innerHTML = '<option value="">Todos los estados</option>'+
       sits.map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'</option>'; }).join("");
     selSituacionEmpresas.value = state.filterSituacionEmpresas || "";
-    selSituacionEmpresas.disabled = !sits.length;
+    selSituacionEmpresas.disabled = false;
   }
   function esEgpaisSinEsc(l){ return !l.escritura && l.propietario_matricula === "Egpais"; }
   function empresaTieneEgpaisSinEsc(e){
@@ -1458,9 +1461,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     // Contador en el chip de la pestaña (no en "Análisis": no es un listado,
     // no tiene una cantidad de ítems que mostrar).
     tabEmpresas.innerHTML = 'Empresas <span class="count">'+total+'</span>';
-    var btnImp = document.getElementById("btnImprimirListado");
-    btnImp.innerHTML = HeaderGlobal.icono("imprimir")+"Imprimir listado ("+filtradas.length+")";
-    btnImp.disabled = !filtradas.length;
     if(!filtradas.length){
       cont.innerHTML = '<div class="empty-state">'+
         (total ? 'Sin empresas que coincidan con el filtro.' : 'Todavía no hay empresas cargadas.')+
@@ -2410,8 +2410,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       { etiqueta: "Actualizar datos", onClick: function(){ bajarCambiosIniciales(); } }
     ]
   });
-
-  document.getElementById("btnImprimirListado").addEventListener("click", imprimirListado);
 
   renderParqueSwitch();
   renderFiltros();
