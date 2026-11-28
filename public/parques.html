@@ -1340,10 +1340,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     selSituacionEmpresas.value = state.filterSituacionEmpresas || "";
     selSituacionEmpresas.disabled = false;
   }
-  function esEgpaisSinEsc(l){ return !l.escritura && l.propietario_matricula === "Egpais"; }
-  function empresaTieneEgpaisSinEsc(e){
-    return lotesDeEmpresa(e.id_empresa).some(esEgpaisSinEsc);
-  }
   // «Escrituradas»: la empresa es titular de al menos un lote cuyo
   // propietario_matricula no es Egpais (ya inscripto a nombre de la empresa).
   function loteEscrituradoAEmpresa(l){
