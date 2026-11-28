@@ -77,7 +77,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
 /* ---- Listado de tarjetas ---- */
 .lista{display:flex;flex-direction:column;gap:8px}
-.tarjeta-row{display:flex;align-items:center;gap:10px;min-width:0}
+.tarjeta-row{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.tarjeta-row > div:not(.avatar){flex:1 1 0;min-width:0}
 
 /* Avatar con iniciales: es el respaldo cuando la empresa no tiene logo. Si
    tiene (mapa LOGOS, en parques.html), se dibuja la imagen en una caja
@@ -134,6 +135,10 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 /* ---- Modal: vista de lectura ---- */
 .view-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .view-title{font-size:var(--ds-text-title);line-height:var(--ds-text-title-lh);font-weight:700;color:var(--text)}
+/* Nombre de la empresa: 21px. Medido con los nombres reales de parques.json
+   (ancho de la columna 298px a 390 y 268px a 360): es el tamaño más grande
+   con el que ningún nombre ocupa más de 3 líneas en ninguno de los dos. */
+.view-title-empresa{font-size:21px;line-height:26px}
 .view-sub{font-family:var(--font-mono);font-size:var(--ds-text-info);line-height:var(--ds-text-info-lh);color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .view-section{margin-top:14px;padding-top:13px;border-top:1px solid var(--border)}
 .view-section h3{font-size:var(--ds-text-subtitle);line-height:var(--ds-text-subtitle-lh);letter-spacing:.04em;text-transform:uppercase;color:var(--text);margin-bottom:9px;font-weight:700}
@@ -1993,10 +1998,10 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     modal.innerHTML =
       '<div class="modal-head"><button class="x-close" id="xCloseViewEmp">&times;</button></div>'+
       '<div class="view-head"><div class="tarjeta-row">'+
-        (logoDe(e)
-          ? '<img class="logo-empresa" src="'+esc(logoDe(e))+'" alt="Logo de '+esc(e.nombre_empresa)+'">'
-          : '<div class="avatar lg">'+esc(iniciales(e.nombre_empresa))+'</div>')+
-        '<div><div class="view-title">'+esc(e.nombre_empresa)+'</div>'+
+        // Sin logo en la ficha: el nombre es lo que se lee primero. El avatar
+        // de iniciales queda como única marca, igual para todas las empresas.
+        '<div class="avatar lg">'+esc(iniciales(e.nombre_empresa))+'</div>'+
+        '<div><div class="view-title view-title-empresa">'+esc(e.nombre_empresa)+'</div>'+
         // La superficie es de los lotes a su nombre. Una empresa que solo
         // ocupa por alquiler no tiene superficie propia, así que decir
         // "0 m² totales" sería leerse como un registro vacío en vez de como

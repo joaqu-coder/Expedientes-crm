@@ -2512,6 +2512,8 @@ async function testProyectosEscalaFicha(viewport) {
    existe, el test falla: no hay forma de "pasar" una ficha que no se abrió. */
 const ESCALA_NIVELES = {
   titulo:    { size: '18px', weight: '700', color: 'text' },
+  // Nombre de la empresa en Parques: más grande que el resto de la escala (ver view-title-empresa).
+  'titulo-empresa': { size: '21px', weight: '700', color: 'text' },
   subtitulo: { size: '14px', weight: '700', color: 'text' },
   rotulo:    { size: '13px', weight: '700', color: 'text' },
   respuesta: { size: '13px', weight: '400', color: 'muted' },
@@ -2535,7 +2537,7 @@ async function verificarEscala(page, pantalla, chequeos, zonas) {
     for (const z of zonas) {
       document.querySelectorAll(z + ' *, ' + z).forEach((el) => {
         // El avatar (iniciales) es un componente con su propio tamaño, como los badges.
-        if (el.closest('.btn, .badge, .urg, .view-actions, .expediente-actions, .modal-head, .avatar')) return;
+        if (el.closest('.btn, .badge, .urg, .view-actions, .expediente-actions, .modal-head, .avatar, .view-title-empresa')) return;
         if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
         const fs = getComputedStyle(el).fontSize;
         tamanos.add(fs);
@@ -2611,10 +2613,20 @@ async function testEscalaOtrasFichas() {
     await page.locator('#empresasList .emp-tile', { hasText: 'AGSOF S.A' }).first().click();
     await page.waitForSelector('#btnEditEmp');
     await verificarEscala(page, 'Parques (empresa)', [
-      { nombre: 'título (nombre de la empresa)', sel: '#modal .view-title', nivel: 'titulo' },
+      { nombre: 'título (nombre de la empresa)', sel: '#modal .view-title-empresa', nivel: 'titulo-empresa' },
       { nombre: 'rótulo (Representante)', sel: '#modal .info-row dt', nivel: 'rotulo' },
       { nombre: 'respuesta (dato de la empresa)', sel: '#modal .info-row dd', nivel: 'respuesta' },
     ], ['#modal .view-head', '#modal .info-list']);
+    // La ficha de empresa no lleva logo: el nombre va con el avatar de iniciales.
+    // Y el nombre no ocupa más de 3 líneas en el celular (21px / 26px de alto).
+    {
+      const m = await page.evaluate(() => ({
+        logos: document.querySelectorAll('#modal img.logo-empresa').length,
+        alto: document.querySelector('#modal .view-title-empresa').getBoundingClientRect().height,
+      }));
+      ok(m.logos === 0, `Parques (empresa): la ficha no muestra el logo (${m.logos} encontrados)`);
+      ok(m.alto <= 3 * 26 + 1, `Parques (empresa): el nombre no pasa de 3 líneas en 390px (alto ${m.alto}px)`);
+    }
     await page.click('#xCloseViewEmp');
     await page.waitForTimeout(200);
 
