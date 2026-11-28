@@ -1997,10 +1997,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
     modal.innerHTML =
       '<div class="modal-head"><button class="x-close" id="xCloseViewEmp">&times;</button></div>'+
+      // Sin logo ni avatar: el nombre ocupa todo el ancho de la ficha.
       '<div class="view-head"><div class="tarjeta-row">'+
-        // Sin logo en la ficha: el nombre es lo que se lee primero. El avatar
-        // de iniciales queda como única marca, igual para todas las empresas.
-        '<div class="avatar lg">'+esc(iniciales(e.nombre_empresa))+'</div>'+
         '<div><div class="view-title view-title-empresa">'+esc(e.nombre_empresa)+'</div>'+
         // La superficie es de los lotes a su nombre. Una empresa que solo
         // ocupa por alquiler no tiene superficie propia, así que decir

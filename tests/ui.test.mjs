@@ -2617,14 +2617,16 @@ async function testEscalaOtrasFichas() {
       { nombre: 'rótulo (Representante)', sel: '#modal .info-row dt', nivel: 'rotulo' },
       { nombre: 'respuesta (dato de la empresa)', sel: '#modal .info-row dd', nivel: 'respuesta' },
     ], ['#modal .view-head', '#modal .info-list']);
-    // La ficha de empresa no lleva logo: el nombre va con el avatar de iniciales.
+    // La ficha de empresa no lleva logo ni avatar: el nombre ocupa todo el encabezado.
     // Y el nombre no ocupa más de 3 líneas en el celular (21px / 26px de alto).
     {
       const m = await page.evaluate(() => ({
         logos: document.querySelectorAll('#modal img.logo-empresa').length,
+        avatares: document.querySelectorAll('#modal .view-head .avatar').length,
         alto: document.querySelector('#modal .view-title-empresa').getBoundingClientRect().height,
       }));
       ok(m.logos === 0, `Parques (empresa): la ficha no muestra el logo (${m.logos} encontrados)`);
+      ok(m.avatares === 0, `Parques (empresa): la ficha no muestra el avatar de iniciales (${m.avatares} encontrados)`);
       ok(m.alto <= 3 * 26 + 1, `Parques (empresa): el nombre no pasa de 3 líneas en 390px (alto ${m.alto}px)`);
     }
     await page.click('#xCloseViewEmp');
