@@ -323,11 +323,23 @@
 
     /* Lista de Expedientes */
     /* Gutter de 16px igual que Proyectos: la tarjeta mide lo mismo en las dos apps. */
+    /* Grid como Proyectos: 2 tarjetas por fila en celular y, en escritorio,
+       tantas como entren a 280px. Al abrir una tarjeta (.abierta) ocupa la fila
+       completa para leerla a todo el ancho. */
     .expedientes-list {
       flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-content: start;
       padding: 0 16px 88px; /* deja lugar al FAB para que no tape la última tarjeta */
       overflow-y: auto;
     }
+    @media (min-width: 860px) {
+      .expedientes-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    }
+    .expedientes-list .expediente-card-new { margin-bottom: 0; min-width: 0; }
+    .expedientes-list .expediente-card-new.abierta { grid-column: 1 / -1; }
 
     .expediente-card {
       position: relative;
@@ -2380,7 +2392,7 @@
         const abierto = expandidos.has(exp.id);
 
         return `
-          <div class="expediente-card-new ${clase}" data-id="${esc(exp.id)}">
+          <div class="expediente-card-new ${clase}${abierto ? ' abierta' : ''}" data-id="${esc(exp.id)}">
             <button type="button" class="expediente-header-urgencia ${clase}" data-target="${esc(expandId)}" aria-expanded="${abierto}" aria-controls="${esc(expandId)}" onclick="alternarExpediente(this)">
               <span class="expediente-urgencia-title">
                 <span class="expediente-urgencia-tema" style="display:block">${esc(exp.tema)}</span>
@@ -2507,8 +2519,10 @@
 
     function alternarExpediente(btn) {
       const abierto = btn.getAttribute('aria-expanded') === 'true';
-      const id = btn.closest('.expediente-card-new').dataset.id;
+      const card = btn.closest('.expediente-card-new');
+      const id = card.dataset.id;
       if (abierto) expandidos.delete(id); else expandidos.add(id);
+      card.classList.toggle('abierta', !abierto);
       btn.setAttribute('aria-expanded', String(!abierto));
       const panel = document.getElementById(btn.dataset.target);
       if (!abierto && !panel.innerHTML.trim()) {
