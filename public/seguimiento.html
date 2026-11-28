@@ -340,6 +340,9 @@
     }
     .expedientes-list .expediente-card-new { margin-bottom: 0; min-width: 0; }
     .expedientes-list .expediente-card-new.abierta { grid-column: 1 / -1; }
+    /* Con una tarjeta abierta, el listado no muestra nada más: se lee esa
+       tarjeta sola, a todo el ancho. Cerrarla vuelve a la grilla. */
+    .expedientes-list.hay-abierta > .expediente-card-new:not(.abierta) { display: none; }
 
     .expediente-card {
       position: relative;
@@ -2411,7 +2414,9 @@
         `;
       }).join('');
 
-      document.getElementById('expedientesList').innerHTML = html || `<p style="padding: 16px; text-align: center; color: var(--text-muted);">${esc(mensajeVacio())}</p>`;
+      const lista = document.getElementById('expedientesList');
+      lista.innerHTML = html || `<p style="padding: 16px; text-align: center; color: var(--text-muted);">${esc(mensajeVacio())}</p>`;
+      lista.classList.toggle('hay-abierta', !!lista.querySelector('.expediente-card-new.abierta'));
     }
 
     // ===== IMPRIMIR =====
@@ -2521,8 +2526,22 @@
       const abierto = btn.getAttribute('aria-expanded') === 'true';
       const card = btn.closest('.expediente-card-new');
       const id = card.dataset.id;
+      const lista = document.getElementById('expedientesList');
+      // Una sola tarjeta abierta: al abrir otra, la anterior se cierra.
+      if (!abierto) {
+        expandidos.clear();
+        lista.querySelectorAll('.expediente-card-new.abierta').forEach(c => {
+          if (c === card) return;
+          c.classList.remove('abierta');
+          const b = c.querySelector('.expediente-header-urgencia');
+          if (b) b.setAttribute('aria-expanded', 'false');
+          const p = c.querySelector('.expediente-expanded-content');
+          if (p) p.classList.remove('expanded');
+        });
+      }
       if (abierto) expandidos.delete(id); else expandidos.add(id);
       card.classList.toggle('abierta', !abierto);
+      lista.classList.toggle('hay-abierta', !abierto);
       btn.setAttribute('aria-expanded', String(!abierto));
       const panel = document.getElementById(btn.dataset.target);
       if (!abierto && !panel.innerHTML.trim()) {
