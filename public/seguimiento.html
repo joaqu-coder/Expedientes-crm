@@ -451,6 +451,10 @@
       border-radius: 10px;
       margin-bottom: 8px; /* igual que .exp-list de Proyectos */
       overflow: hidden;
+      /* En la grilla la tarjeta se estira a la altura de su fila; el encabezado
+         la llena para que el color no se corte donde terminan las líneas de texto. */
+      display: flex;
+      flex-direction: column;
       box-shadow: 0 1px 3px rgba(0,0,0,0.1);
       transition: box-shadow 0.2s;
     }
@@ -462,6 +466,7 @@
     /* Header Urgencia (rojo) */
     .expediente-header-urgencia {
       width: 100%;
+      flex: 1 0 auto;
       border: 0;
       font: inherit;
       text-align: left;
