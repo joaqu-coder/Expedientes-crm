@@ -330,9 +330,10 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 </section>
 
 <div id="hojaImpresion" aria-hidden="true"></div>
-<div class="veil" id="veil" hidden><div class="modal" id="modal"></div></div>
+<div class="veil" id="veil" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
 
 <script src="/header.js"></script>
+<script src="/modal-foco.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1051,6 +1052,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   }
 
   async function subirCambios(){
+    // Una baja se puede deshacer unos segundos (toast): hasta que venza, no sale
+    // a GitHub. Una vez subida, la lápida del servidor no se deshace sola.
+    if(bajaEnVentana) return;
     if(syncEnProgreso || !haySyncPendiente() || errorPermanente) return;
     syncEnProgreso = true;
     setSyncStatus("subiendo");
@@ -1497,6 +1501,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
   // ---- Modal ----
   var veil = document.getElementById("veil"), modal = document.getElementById("modal");
+  // Foco del modal: entra al diálogo, Tab no sale de él y al cerrar vuelve donde estaba.
+  var foco = ModalFoco.crear({veil: veil, dialogo: "#modal"});
   veil.addEventListener("click", function(ev){ if(ev.target===veil) closeModal(); });
 
   // Escape cierra la ficha, como en Seguimiento (abrirOverlay) y en
@@ -1514,8 +1520,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     if(tipo==="empresa") state.empresaSubTab = "empresa";
     veil.hidden = false;
     renderModal();
+    foco.abrir();
   }
-  function closeModal(){ veil.hidden = true; state.editingTipo=null; state.editingId = null; state.modalMode = null; }
+  function closeModal(){ foco.cerrar(); veil.hidden = true; state.editingTipo=null; state.editingId = null; state.modalMode = null; }
 
   function renderModal(){
     if(state.editingTipo==="empresa"){
@@ -1853,15 +1860,43 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     renderComercial();
     renderEmpresas();
   }
+  // ---- Bajas con Deshacer ----
+  // La baja se aplica en pantalla y queda un toast con "Deshacer". La subida
+  // espera a que el toast venza (bajaEnVentana): así deshacer es real. Si la
+  // baja ya hubiera salido, la lápida del servidor no se podría quitar sola.
+  // Una segunda baja reemplaza el toast: la primera queda confirmada.
+  var bajaEnVentana = false, ventanaBajaSeq = 0;
+  function bajaConDeshacer(mensaje, revertir){
+    var mia = ++ventanaBajaSeq;
+    // toast() puede cerrar el anterior ("reemplazado"): la retención se toma después.
+    window.HeaderGlobal.toast(mensaje, {
+      accion: function(){ revertir(); },
+      alCerrar: function(){
+        if(mia !== ventanaBajaSeq) return; // lo cerró otra baja: esa sigue reteniendo
+        bajaEnVentana = false;
+        if(haySyncPendiente()) programarSubida(0);
+      }
+    });
+    bajaEnVentana = true;
+  }
+
   function onDeleteLote(){
     if(!state.editingId || state.editingTipo!=="lote") return;
     var id = state.editingId;
+    var lote = state.lotes.find(function(x){return x.id_lote===id;});
+    var ocupQuitadas = state.ocupaciones.filter(function(o){ return o.id_lote===id; });
     state.lotes = state.lotes.filter(function(x){return x.id_lote!==id;});
     state.eliminados.lotes.push(id);
     // Sin lote no hay ocupación posible: si quedaran, la ficha de la empresa
     // ocupante mostraría un lote que ya no existe.
     state.ocupaciones = state.ocupaciones.filter(function(o){ return o.id_lote!==id; });
     save(); closeModal(); renderFiltros(); renderComercial(); renderEmpresas();
+    bajaConDeshacer("Lote "+(lote && lote.id_lote ? lote.id_lote : "")+" eliminado", function(){
+      if(lote) state.lotes.push(lote);
+      state.eliminados.lotes = state.eliminados.lotes.filter(function(x){ return x!==id; });
+      ocupQuitadas.forEach(function(o){ state.ocupaciones.push(o); });
+      save(); renderFiltros(); renderComercial(); renderEmpresas();
+    });
   }
 
   // ---- Ficha de empresa ----
@@ -2257,16 +2292,28 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   function onDeleteEmpresa(){
     if(!state.editingId || state.editingTipo!=="empresa") return;
     var id = state.editingId;
+    var empresa = state.empresas.find(function(x){return x.id_empresa===id;});
+    var lotesTitular = state.lotes.filter(function(l){ return l.id_empresa===id; });
+    var ocupOcupante = state.ocupaciones.filter(function(o){ return o.id_empresa_ocupante===id; });
+    var ocupTitular = state.ocupaciones.filter(function(o){ return o.id_empresa_titular===id; });
     state.empresas = state.empresas.filter(function(x){return x.id_empresa!==id;});
     state.eliminados.empresas.push(id);
     // Un lote cuya empresa se borró queda libre, nunca con una referencia colgada.
-    state.lotes.forEach(function(l){ if(l.id_empresa===id) l.id_empresa=null; });
+    lotesTitular.forEach(function(l){ l.id_empresa=null; });
     // Lo mismo del lado del vínculo: sin la empresa ocupante la ocupación no
     // existe; si era la titular, el vínculo queda sin titular pero el
     // ocupante sigue estando donde está.
     state.ocupaciones = state.ocupaciones.filter(function(o){ return o.id_empresa_ocupante!==id; });
-    state.ocupaciones.forEach(function(o){ if(o.id_empresa_titular===id) o.id_empresa_titular=null; });
+    ocupTitular.forEach(function(o){ o.id_empresa_titular=null; });
     save(); closeModal(); renderEmpresas(); renderFiltros(); renderComercial();
+    bajaConDeshacer("Empresa "+(empresa && empresa.nombre ? '"'+empresa.nombre+'"' : "")+" eliminada", function(){
+      if(empresa) state.empresas.push(empresa);
+      state.eliminados.empresas = state.eliminados.empresas.filter(function(x){ return x!==id; });
+      lotesTitular.forEach(function(l){ l.id_empresa=id; });
+      ocupOcupante.forEach(function(o){ state.ocupaciones.push(o); });
+      ocupTitular.forEach(function(o){ o.id_empresa_titular=id; });
+      save(); renderEmpresas(); renderFiltros(); renderComercial();
+    });
   }
 
   function field(name,label,type,obj,placeholder){

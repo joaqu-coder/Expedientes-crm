@@ -557,6 +557,51 @@
     return resp;
   }
 
+  // ---- Toast con Deshacer (compartido por las cuatro apps) ----
+  // Confirma una acción y, si hay `accion`, deja deshacerla unos segundos.
+  // `alCerrar(razon)` avisa cómo terminó: "deshecho", "expirado" o
+  // "reemplazado" (otra acción lo tapó). Quien tiene una baja pendiente la
+  // confirma en "expirado"/"reemplazado" y la revierte en "deshecho".
+  var toastEl = null, toastTimer = null, toastCerrar = null;
+  function toastOcultar(razon) {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    if (toastEl) toastEl.hidden = true;
+    var cb = toastCerrar;
+    toastCerrar = null;
+    if (cb) cb(razon);
+  }
+  function toast(mensaje, opciones) {
+    var o = Object.assign({ etiqueta: "Deshacer", accion: null, duracion: 6000, alCerrar: null }, opciones || {});
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.className = "hg-toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      toastEl.hidden = true;
+      toastEl.innerHTML = '<span class="hg-toast-mensaje"></span><button type="button" class="hg-toast-accion"></button>';
+      toastEl.querySelector(".hg-toast-accion").addEventListener("click", function () {
+        var accion = toastEl._accion;
+        toastEl._accion = null;
+        // Primero se deshace, después se avisa el cierre: quien confirma la
+        // baja ve el estado ya restaurado.
+        if (accion) accion();
+        toastOcultar("deshecho");
+      });
+      document.body.appendChild(toastEl);
+    }
+    // Si había otra acción visible, su dueño se entera de que ya no hay vuelta atrás.
+    if (!toastEl.hidden && toastCerrar) toastOcultar("reemplazado");
+    toastEl.querySelector(".hg-toast-mensaje").textContent = mensaje;
+    var btn = toastEl.querySelector(".hg-toast-accion");
+    btn.textContent = o.etiqueta;
+    btn.hidden = !o.accion;
+    toastEl._accion = o.accion;
+    toastCerrar = o.alCerrar;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(function () { toastOcultar("expirado"); }, o.duracion);
+  }
+
   window.HeaderGlobal = {
     init: init,
     setTitulo: setTitulo,
@@ -566,6 +611,7 @@
     initBuscador: initBuscador,
     fetchApi: fetchApi,
     pedirClave: pedirClave,
+    toast: toast,
     olvidarClave: function () { guardarClave(""); }
   };
 })();

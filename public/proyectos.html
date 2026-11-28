@@ -466,6 +466,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
   <button type="button" class="toast-accion" id="toastAccion" hidden>Deshacer</button>
 </div>
 
+<script src="/calendario.js"></script>
 <script src="/header.js"></script>
 <script src="/confirmar-cambios.js"></script>
 <script>
@@ -513,27 +514,11 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
   var SIT_BADGE = {Adjudicada:"b-ok", En_tratamiento:"b-warn",
                    Sin_tratamiento:"b-idle", Desestimada:"b-danger"};
 
-  // Feriados nacionales (+ Güemes, 17/6, feriado en Salta) 2025-2026.
-  //
-  // IMPORTANTE: esta tabla tiene fecha de vencimiento. Los feriados
-  // trasladables y los puentes turísticos los fija el gobierno por decreto
-  // cada año, así que no se pueden calcular: hay que cargarlos a mano.
-  //
-  // El código ya NO asume que un año sin cargar no tiene feriados. Cuando un
-  // vencimiento cae más allá del último año cargado, el plazo se marca como
-  // estimado (con ~) en vez de darse por exacto. Antes, un expediente que
-  // vencía en 2027 se calculaba como si 2027 no tuviera ningún feriado, lo
-  // que adelantaba la fecha y disparaba urgencias falsas sin avisar.
-  //
-  // Para extender: agregá el año al array y listo, el aviso desaparece solo.
-  var FERIADOS = [
-    "2025-01-01","2025-03-03","2025-03-04","2025-03-24","2025-04-02","2025-04-18",
-    "2025-05-01","2025-05-25","2025-06-17","2025-06-20","2025-07-09","2025-08-17",
-    "2025-10-12","2025-11-24","2025-12-08","2025-12-25",
-    "2026-01-01","2026-02-16","2026-02-17","2026-03-24","2026-04-02","2026-04-17",
-    "2026-05-01","2026-05-25","2026-06-17","2026-06-20","2026-07-09","2026-08-17",
-    "2026-10-12","2026-11-20","2026-12-08","2026-12-25"
-  ];
+  // Feriados: la tabla está en public/calendario.js (compartida con Seguimiento).
+  // IMPORTANTE: los feriados trasladables y los puentes los fija el gobierno por
+  // decreto cada año. Un vencimiento más allá del último año cargado se marca
+  // como estimado (con ~), no como exacto.
+  var FERIADOS = window.CALENDARIO.FERIADOS.slice();
 
   // Último año cubierto por la tabla, derivado de los datos: no hay que
   // acordarse de actualizar una constante aparte al agregar un año.
@@ -1251,6 +1236,8 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
   // cambiar de pestaña o recargar.
   var POLL_MS = 25000;
   var ultimaVersion = null;
+  var etagVersion = null; // ETag del último listado 200; se reenvía como If-None-Match
+  var versionVista = null; // sha del archivo según el último listado 200
   var pollTimer = null;
 
   function programarPoll(ms){
@@ -1265,9 +1252,22 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
     var puede = !document.hidden && veil.hidden && !haySyncPendiente() && !syncEnProgreso;
     if(puede){
       try{
-        var r = await HeaderGlobal.fetchApi("/api/version-cartas");
-        if(r.ok){
+        // Con el ETag de la última respuesta, un listado sin cambios vuelve
+        // como 304 y no gasta cuota de la API de GitHub (ni se baja nada).
+        var cabeceras = etagVersion ? {"If-None-Match": etagVersion} : {};
+        var r = await HeaderGlobal.fetchApi("/api/version-cartas", {headers: cabeceras});
+        if(r.status === 304){
+          // Sin novedades en el listado. Pero si la última bajada falló (sin
+          // red), lo que vimos no se cargó: se reintenta igual que antes.
+          if(versionVista && versionVista !== ultimaVersion){
+            ultimoRefresco = Date.now();
+            await bajarCambiosIniciales();
+          }
+        }
+        else if(r.ok){
+          etagVersion = r.headers.get("ETag") || null;
           var v = await r.json();
+          versionVista = v && v.version ? v.version : null;
           // Se compara contra el sha de lo que REALMENTE tenemos cargado, no
           // contra una referencia tomada al vuelo. Si no sabemos qué tenemos
           // (ultimaVersion null), bajamos: es más barato que quedarse viejo.
@@ -2330,7 +2330,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
       chips+cuerpo+avisos+
       src('<b>Cálculo:</b> <b>fecha_inicio</b> + el plazo configurado arriba, contado en días hábiles '+
           '(se descuentan sábados, domingos y los feriados cargados en la app). '+
-          '<b>Ojo:</b> la tabla de feriados cubre 2025 y 2026; en expedientes de años anteriores solo se descuentan los fines de semana, '+
+          '<b>Ojo:</b> la tabla de feriados cubre '+FERIADOS_DESDE_ANIO+' a '+FERIADOS_HASTA_ANIO+'; fuera de ese rango solo se descuentan los fines de semana, '+
           'así que el atraso puede estar levemente sobreestimado.')+
       '</div>';
 
@@ -3058,6 +3058,11 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
     });
   }
   function deshacerEliminar(e, idx, eliminadosAntes){
+    // Deshacer es una edición posterior a la baja. Sin esta marca, si la baja
+    // ya había salido al servidor, la lápida remota la volvía a borrar en la
+    // fusión (409). Con la marca nueva, la fusión lo trata como reaparición
+    // deliberada, igual que cualquier edición hecha después de borrar.
+    e.actualizado_en = new Date().toISOString();
     state.expedientes.splice(Math.min(idx, state.expedientes.length), 0, e);
     state.eliminados = eliminadosAntes;
     save(); renderList();

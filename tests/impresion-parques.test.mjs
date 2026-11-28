@@ -85,6 +85,8 @@ function servidor() {
     }
     const estaticos = {
       '/header.js': ['application/javascript', HEADER_JS],
+      '/modal-foco.js': ['application/javascript', fs.readFileSync(path.join(RAIZ, 'public/modal-foco.js'), 'utf8')],
+      '/calendario.js': ['application/javascript', fs.readFileSync(path.join(RAIZ, 'public/calendario.js'), 'utf8')],
       '/ui-kit.css': ['text/css', UI_KIT],
       '/design-system.css': ['text/css', DESIGN_SYSTEM],
       '/confirmar-cambios.js': ['application/javascript', CONFIRMAR_JS],

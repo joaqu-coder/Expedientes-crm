@@ -50,7 +50,10 @@ const APPS = {
   '/api/sync-resoluciones': {
     archivo: 'resoluciones.json',
     nombre: 'resoluciones',
-    vacio: { resoluciones: [] }
+    vacio: { resoluciones: [] },
+    // Concurrencia optimista (como Seguimiento y Parques): sin esto, dos
+    // dispositivos que guardaban el archivo entero se pisaban en silencio.
+    conflictos: true
   },
   '/api/sync-parques': {
     archivo: 'parques.json',
@@ -127,35 +130,69 @@ function rechazarSiNoAutorizado(request, env) {
   }, 401);
 }
 
-function jsonResponse(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json' }
-  });
+function jsonResponse(data, status = 200, etag = null) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (etag) headers['ETag'] = etag;
+  return new Response(JSON.stringify(data), { status, headers });
 }
 
-async function githubGetFile(token, archivo) {
-  const resp = await fetch(
-    `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${archivo}?ref=${GITHUB_BRANCH}`,
-    {
-      headers: {
-        'Authorization': `token ${token}`,
-        'User-Agent': 'expedientes-crm-worker',
-        'Accept': 'application/vnd.github+json'
-      }
-    }
-  );
-  if (resp.status === 404) return { sha: null, datos: null };
+function ghHeaders(token, extra = {}) {
+  return Object.assign({
+    'Authorization': `token ${token}`,
+    'User-Agent': 'expedientes-crm-worker',
+    'Accept': 'application/vnd.github+json'
+  }, extra);
+}
+
+const API_REPO = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`;
+
+// Lectura de un archivo del repo.
+//
+// `etag` (de la petición del cliente, If-None-Match) se reenvía a GitHub: si
+// el archivo no cambió, GitHub responde 304 y esa respuesta NO cuenta contra
+// el límite de la API. Así el sondeo de Proyectos deja de gastar cuota cuando
+// no hay novedades.
+//
+// Desde 1 MB la API de Contents no devuelve el contenido (encoding "none"):
+// en ese caso se pide el blob, que llega hasta 100 MB. Es lo que permite
+// crecer sin migrar los datos a otro formato.
+async function githubGetFile(token, archivo, etag) {
+  const headers = ghHeaders(token);
+  if (etag) headers['If-None-Match'] = etag;
+  const resp = await fetch(`${API_REPO}/contents/${archivo}?ref=${GITHUB_BRANCH}`, { headers });
+  if (resp.status === 304) return { notModified: true, etag: resp.headers.get('ETag') || etag, sha: null, datos: null };
+  if (resp.status === 404) return { sha: null, datos: null, etag: null };
   if (!resp.ok) throw new Error(`GitHub GET falló: ${resp.status} ${await resp.text()}`);
 
   const file = await resp.json();
+  let base64 = file.content;
+  if (file.encoding === 'none' || (!base64 && file.size > 0)) {
+    base64 = await githubGetBlob(token, file.sha);
+  }
   // decodeURIComponent(escape(...)) para no romper tildes/ñ/emojis del contenido
-  const contenido = decodeURIComponent(escape(atob(file.content.replace(/\n/g, ''))));
-  return { sha: file.sha, datos: JSON.parse(contenido) };
+  const contenido = decodeURIComponent(escape(atob(base64.replace(/\n/g, ''))));
+  return { sha: file.sha, datos: JSON.parse(contenido), etag: resp.headers.get('ETag') };
 }
 
+async function githubGetBlob(token, sha) {
+  const resp = await fetch(`${API_REPO}/git/blobs/${sha}`, { headers: ghHeaders(token) });
+  if (!resp.ok) throw new Error(`GitHub GET blob falló: ${resp.status} ${await resp.text()}`);
+  const blob = await resp.json();
+  return blob.content;
+}
+
+// Por encima de este tamaño la API de Contents (PUT) no es segura: se escribe
+// por Git Data (blob + árbol + commit + ref), que no tiene ese límite.
+const UMBRAL_GIT_DATA_BYTES = 900 * 1024;
+const CONFLICTO_GIT = 'CONFLICTO_GIT';
+
 async function githubPutFile(token, archivo, nombre, datos, sha) {
-  const content = btoa(unescape(encodeURIComponent(JSON.stringify(datos, null, 2))));
+  const json = JSON.stringify(datos, null, 2);
+  const content = btoa(unescape(encodeURIComponent(json)));
+
+  if (content.length * 0.75 > UMBRAL_GIT_DATA_BYTES) {
+    return githubPutGrande(token, archivo, nombre, content, sha);
+  }
 
   const payload = {
     message: `sync: ${nombre} ${new Date().toISOString()}`,
@@ -164,22 +201,63 @@ async function githubPutFile(token, archivo, nombre, datos, sha) {
   };
   if (sha) payload.sha = sha;
 
-  const resp = await fetch(
-    `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${archivo}`,
-    {
-      method: 'PUT',
-      headers: {
-        'Authorization': `token ${token}`,
-        'User-Agent': 'expedientes-crm-worker',
-        'Accept': 'application/vnd.github+json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    }
-  );
+  const resp = await fetch(`${API_REPO}/contents/${archivo}`, {
+    method: 'PUT',
+    headers: ghHeaders(token, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload)
+  });
 
   if (!resp.ok) throw new Error(`GitHub PUT falló: ${resp.status} ${await resp.text()}`);
   return resp.json();
+}
+
+async function ghJson(token, metodo, ruta, cuerpo) {
+  const resp = await fetch(`${API_REPO}/${ruta}`, {
+    method: metodo,
+    headers: ghHeaders(token, { 'Content-Type': 'application/json' }),
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo)
+  });
+  if (!resp.ok) throw new Error(`GitHub ${metodo} ${ruta} falló: ${resp.status} ${await resp.text()}`);
+  return resp.json();
+}
+
+// Escritura grande por Git Data. Cada intento parte de la cabeza actual de la
+// rama, así que no pisa lo que otro commit tocó en otros archivos. El ref se
+// mueve solo si nadie lo movió en el medio (PATCH sin force): si alguien lo
+// movió, se reintenta. Antes de cada intento se vuelve a mirar el sha del
+// archivo: si cambió respecto del que esperaba el cliente, es un conflicto.
+async function githubPutGrande(token, archivo, nombre, base64, shaEsperado) {
+  for (let intento = 1; intento <= 3; intento++) {
+    const ref = await ghJson(token, 'GET', `git/ref/heads/${GITHUB_BRANCH}`);
+    const cabeza = ref.object.sha;
+    const commit = await ghJson(token, 'GET', `git/commits/${cabeza}`);
+    const actual = await ghJson(token, 'GET', `contents/${archivo}?ref=${GITHUB_BRANCH}`).catch(() => null);
+    if (shaEsperado && actual && actual.sha !== shaEsperado) return { [CONFLICTO_GIT]: true };
+
+    const blob = await ghJson(token, 'POST', 'git/blobs', { content: base64, encoding: 'base64' });
+    const arbol = await ghJson(token, 'POST', 'git/trees', {
+      base_tree: commit.tree.sha,
+      tree: [{ path: archivo, mode: '100644', type: 'blob', sha: blob.sha }]
+    });
+    const nuevo = await ghJson(token, 'POST', 'git/commits', {
+      message: `sync: ${nombre} ${new Date().toISOString()}`,
+      tree: arbol.sha,
+      parents: [cabeza]
+    });
+    const resp = await fetch(`${API_REPO}/git/refs/heads/${GITHUB_BRANCH}`, {
+      method: 'PATCH',
+      headers: ghHeaders(token, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ sha: nuevo.sha, force: false })
+    });
+    if (resp.ok) return { content: { sha: blob.sha } };
+    if (resp.status !== 422) throw new Error(`GitHub PATCH ref falló: ${resp.status} ${await resp.text()}`);
+  }
+  throw new Error('la rama cambió demasiadas veces durante la escritura; se reintenta');
+}
+
+// Respuesta de "no cambió" para el cliente: 304 con el ETag para la próxima vez.
+function respuestaNoModificada(etag) {
+  return new Response(null, { status: 304, headers: etag ? { 'ETag': etag } : {} });
 }
 
 // ===== Proyectos (cartas de intención) =====
@@ -217,23 +295,19 @@ function validarCartas(datos) {
 // devuelven el GET y el POST de /api/sync-cartas — si se usara el sha del
 // commit, el cliente no podría comparar y se tragaría cambios en silencio
 // (bug real que ya pasó en Parques-Industriales, ver su worker.js).
-async function manejarVersionCartas(env) {
+async function manejarVersionCartas(env, ifNoneMatch) {
   if (!env.GITHUB_TOKEN) return jsonResponse({ error: 'GITHUB_TOKEN no configurado' }, 500);
   try {
-    const resp = await fetch(
-      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents?ref=${GITHUB_BRANCH}`,
-      {
-        headers: {
-          'Authorization': `token ${env.GITHUB_TOKEN}`,
-          'User-Agent': 'expedientes-crm-worker',
-          'Accept': 'application/vnd.github+json'
-        }
-      }
-    );
+    // El cliente sondea cada ~25 s: con If-None-Match, un listado sin cambios
+    // vuelve como 304 y no consume cuota de la API de GitHub.
+    const headers = ghHeaders(env.GITHUB_TOKEN);
+    if (ifNoneMatch) headers['If-None-Match'] = ifNoneMatch;
+    const resp = await fetch(`${API_REPO}/contents?ref=${GITHUB_BRANCH}`, { headers });
+    if (resp.status === 304) return respuestaNoModificada(resp.headers.get('ETag') || ifNoneMatch);
     if (!resp.ok) throw new Error(`GitHub GET falló: ${resp.status} ${await resp.text()}`);
     const entradas = await resp.json();
     const entrada = Array.isArray(entradas) ? entradas.find((e) => e && e.name === ARCHIVO_CARTAS) : null;
-    return jsonResponse({ version: entrada ? entrada.sha : null });
+    return jsonResponse({ version: entrada ? entrada.sha : null }, 200, resp.headers.get('ETag'));
   } catch (err) {
     return jsonResponse({ error: 'No se pudo leer la versión', detalle: String(err.message || err) }, 502);
   }
@@ -249,12 +323,13 @@ async function manejarSyncCartas(request, env) {
 
   if (request.method === 'GET') {
     try {
-      const { sha, datos } = await githubGetFile(env.GITHUB_TOKEN, ARCHIVO_CARTAS);
+      const { sha, datos, notModified, etag } = await githubGetFile(env.GITHUB_TOKEN, ARCHIVO_CARTAS, request.headers.get('If-None-Match'));
+      if (notModified) return respuestaNoModificada(etag);
       const cuerpo = datos || CARTAS_VACIO;
       // _meta no se escribe nunca en el archivo; solo viaja en la respuesta,
       // para que el cliente distinga "cero expedientes" de "archivo
       // inexistente" y para que el sha vuelva en el próximo POST.
-      return jsonResponse(Object.assign({}, cuerpo, { _meta: { existe: !!datos, sha } }));
+      return jsonResponse(Object.assign({}, cuerpo, { _meta: { existe: !!datos, sha } }), 200, etag);
     } catch (e) {
       return jsonResponse({ error: e.message }, 500);
     }
@@ -292,6 +367,7 @@ async function manejarSyncCartas(request, env) {
       delete aEscribir._meta;
 
       const escrito = await githubPutFile(env.GITHUB_TOKEN, ARCHIVO_CARTAS, 'cartas', aEscribir, sha);
+      if (escrito[CONFLICTO_GIT]) return respuestaConflicto(env.GITHUB_TOKEN, ARCHIVO_CARTAS, CARTAS_VACIO);
       // El sha nuevo vuelve al cliente: sin él, su próximo POST manda el
       // _baseSha viejo y recibe un 409 contra su propia escritura.
       return jsonResponse({ ok: true, sha: escrito.content.sha });
@@ -327,6 +403,16 @@ function unirIds(a, b) {
   return [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])];
 }
 
+// 409 con el contenido actual del archivo: el cliente fusiona y reintenta.
+async function respuestaConflicto(token, archivo, vacio) {
+  const { sha, datos } = await githubGetFile(token, archivo);
+  return jsonResponse({
+    error: 'conflicto',
+    detalle: 'Otro dispositivo guardó cambios mientras editabas. Se fusionan y se reintenta.',
+    actual: Object.assign({}, datos || vacio, { _meta: { existe: !!datos, sha } })
+  }, 409);
+}
+
 async function manejarSync(request, env, app) {
   if (!env.GITHUB_TOKEN) {
     return jsonResponse({
@@ -337,10 +423,11 @@ async function manejarSync(request, env, app) {
 
   try {
     if (request.method === 'GET') {
-      const { sha, datos } = await githubGetFile(env.GITHUB_TOKEN, app.archivo);
-      if (!app.conflictos) return jsonResponse(datos || app.vacio);
+      const { sha, datos, notModified, etag } = await githubGetFile(env.GITHUB_TOKEN, app.archivo, request.headers.get('If-None-Match'));
+      if (notModified) return respuestaNoModificada(etag);
+      if (!app.conflictos) return jsonResponse(datos || app.vacio, 200, etag);
       // _meta viaja solo en la respuesta, nunca se escribe en el archivo.
-      return jsonResponse(Object.assign({}, datos || app.vacio, { _meta: { existe: !!datos, sha } }));
+      return jsonResponse(Object.assign({}, datos || app.vacio, { _meta: { existe: !!datos, sha } }), 200, etag);
     }
 
     if (request.method === 'POST') {
@@ -368,6 +455,7 @@ async function manejarSync(request, env, app) {
       }
       if (app.bajas) nuevosDatos = aplicarBajas(nuevosDatos, remotos || {});
       const escrito = await githubPutFile(env.GITHUB_TOKEN, app.archivo, app.nombre, nuevosDatos, sha);
+      if (escrito[CONFLICTO_GIT]) return respuestaConflicto(env.GITHUB_TOKEN, app.archivo, app.vacio);
       return jsonResponse(app.conflictos ? { ok: true, sha: escrito.content.sha } : { ok: true });
     }
 
@@ -439,7 +527,7 @@ export default {
     }
 
     if (url.pathname === '/api/version-cartas') {
-      return manejarVersionCartas(env);
+      return manejarVersionCartas(env, request.headers.get('If-None-Match'));
     }
     if (url.pathname === '/api/sync-cartas') {
       return manejarSyncCartas(request, env);

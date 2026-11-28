@@ -43,6 +43,16 @@ const CONFIRMAR_JS = fs.readFileSync(path.join(RAIZ, 'public/confirmar-cambios.j
 // lupa de la búsqueda — y el test falla por una razón que no es la que
 // estaba probando.
 function servirHeaderJs(req, res) {
+  // calendario.js (feriados de Seguimiento y Proyectos) y modal-foco.js (foco de
+  // los modales de Parques y Resoluciones) también son compartidos: si no se sirven,
+  // la página tira ReferenceError y el test falla por el server.
+  for (const f of ['calendario.js', 'modal-foco.js']) {
+    if (req.url.startsWith('/' + f)) {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+      res.end(fs.readFileSync(path.join(RAIZ, 'public', f), 'utf8'));
+      return true;
+    }
+  }
   // design-system.css es dependencia DURA de ui-kit.css desde el 2026-10-19:
   // los --ui-* ya no tienen valor de respaldo, los leen de los --ds-*. Si un
   // server de prueba no lo sirve, los botones salen sin alto y sin radio y el

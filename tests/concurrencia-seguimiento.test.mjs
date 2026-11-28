@@ -36,6 +36,8 @@ try {
 const ESTATICOS = {
   '/seguimiento.html': ['text/html; charset=utf-8', 'public/seguimiento.html'],
   '/header.js': ['application/javascript; charset=utf-8', 'public/header.js'],
+  '/calendario.js': ['application/javascript; charset=utf-8', 'public/calendario.js'],
+  '/modal-foco.js': ['application/javascript; charset=utf-8', 'public/modal-foco.js'],
   '/confirmar-cambios.js': ['application/javascript; charset=utf-8', 'public/confirmar-cambios.js'],
   '/design-system.css': ['text/css; charset=utf-8', 'public/design-system.css'],
   '/ui-kit.css': ['text/css; charset=utf-8', 'public/ui-kit.css']

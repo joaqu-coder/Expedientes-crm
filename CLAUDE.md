@@ -31,17 +31,65 @@ ni las actualizaciones, ni los pasos de fondo. Eso es responsabilidad del agente
   la eficiencia o la confiabilidad. Lo técnico se documenta acá y en
   `.claude-state.json`, no en el chat.
 
+### Prioridades 1–7 (2026-11-28)
+
+Resueltas en esta sesión, cada una con su test (`npm test` en verde). Lo que el
+usuario ve: el botón Deshacer de Parques y la falta de pérdida de datos en
+Resoluciones. Lo demás es técnico.
+
+- **Resoluciones: ya no es última escritura gana.** `APPS['/api/sync-resoluciones']`
+  tiene `conflictos: true`. El cliente guarda la base (`resoluciones_crm_base_v1`:
+  sha + registros) y fusiona **por registro** igual que Seguimiento: cambió de un
+  lado gana ese; cambió en los dos, gana este dispositivo; una baja se impone a una
+  edición remota; una edición local de un registro que el otro dio de baja, vuelve.
+  Sin base (dispositivo viejo) se trae el servidor antes de subir y, si un mismo
+  registro difiere, se conservan **las dos copias** (la local con id nuevo).
+  Además: una edición hecha mientras un POST está en vuelo ya no pierde la marca de
+  pendiente. Test: `tests/concurrencia-resoluciones.test.mjs`.
+- **ETag / If-None-Match.** El Worker reenvía `If-None-Match` a GitHub: un 304 de
+  GitHub no consume cuota y el Worker lo devuelve tal cual. Aplica al sondeo
+  `/api/version-cartas` y a todos los GET. Proyectos guarda el ETag del sondeo;
+  un 304 no baja nada, y si la última bajada había fallado, se reintenta. Los
+  clientes de Seguimiento, Resoluciones y Parques todavía no mandan el header (el
+  Worker ya lo acepta). Tests: `tests/worker-github.test.mjs` (protocolo) y
+  `tests/proyectos-sondeo.test.mjs` (cliente, reloj controlado).
+- **Archivos de más de 1 MB.** Contents no devuelve el contenido arriba de 1 MB
+  (`encoding: "none"`): el Worker lee el **blob** (`git/blobs`, hasta 100 MB), así
+  que no hace falta migrar el formato. Para escribir, por encima de ~900 KB el
+  Worker usa **Git Data** (blob → árbol → commit → ref, sin force): parte de la
+  cabeza actual de la rama, vuelve a mirar el sha del archivo en cada intento
+  y responde 409 si cambió. **Probado con mock, no contra GitHub real**: la primera
+  escritura grande en producción conviene mirarla en el historial del repo.
+- **Parques: bajas con Deshacer.** La baja de empresa o lote queda en pantalla con
+  un toast `Deshacer` (`HeaderGlobal.toast`, en `header.js` y `ui-kit.css`) y la
+  subida **espera a que venza el toast** (`bajaEnVentana`). Así deshacer es real: una
+  vez subida, la lápida del servidor no se quita sola. Si la app se cierra durante la
+  ventana, la baja sale al volver a abrirla (sin Deshacer). Una segunda baja
+  reemplaza el toast y la primera queda confirmada. Test:
+  `tests/parques-deshacer.test.mjs`.
+- **Proyectos: deshacer con conflicto.** Al deshacer una baja, el expediente se
+  restaura con `actualizado_en` nuevo: es una edición posterior a la lápida, así que
+  la fusión (409) no lo vuelve a borrar. Test: `tests/proyectos-deshacer.test.mjs`.
+- **Feriados: un solo calendario.** `public/calendario.js` (`window.CALENDARIO.FERIADOS`)
+  lo cargan Seguimiento y Proyectos. Se tomó la tabla de Seguimiento, que ya tenía
+  Pascua y la Ley 27.399 bien. Proyectos tenía Viernes Santo 2026 en 17/4 (es 3/4),
+  trasladables sin mover (17/6, 20/11) y solo 2025–2026; ahora va 2024–2028.
+  Test: `tests/calendario.test.mjs`.
+  - **Pendiente con el usuario:** el 25/07 está en la tabla y no es feriado nacional;
+    los puentes por decreto no están. Para sacarlo: una línea en `calendario.js`.
+    Del 2029 en adelante la tabla no tiene nada.
+- **Modales de Parques y Resoluciones con foco.** `public/modal-foco.js`
+  (`ModalFoco.crear`): el foco entra al diálogo, Tab/Shift+Tab no salen y al cerrar
+  vuelve a la tarjeta de origen. Es el mismo criterio que Seguimiento. Test:
+  `tests/modal-foco.test.mjs`. Los `role="dialog"` se agregaron en el marcado.
+
+Lo que queda abierto, para la próxima sesión:
+- Seguimiento sigue con su propio toast (`mostrarToast`); migrarlo a `HeaderGlobal.toast`.
+- Escritura grande por Git Data: verificar contra GitHub real cuando el archivo pase
+  de 700 KB (hoy `resoluciones.json` ronda 320 KB).
+
 ### Pendientes conocidos del mandato
 
-- **Proyectos: deshacer una baja ya sincronizada** puede no sostenerse cuando hay
-  conflicto (la lápida remota vuelve a aplicarse en la fusión).
-- **Límite de 1 MB de la API de Contents de GitHub.** Hoy el archivo más grande
-  pesa ~322 KB (`resoluciones.json`). `/api/health` ya avisa en `alerta_tamano`
-  cuando un archivo pasa los 700 KB y reporta `tamanos_kb`. Cuando aparezca un
-  aviso, hay que migrar, usando la API de blobs o partiendo el archivo.
-- **Consumo de la API de GitHub.** Cada pestaña de Proyectos abierta consulta el
-  sondeo cada 25 s (~144 llamadas/h). Conviene `If-None-Match` (ETag) en el sondeo
-  y en los GET: una respuesta 304 no cuenta contra el límite.
 - **Parques: el registro editado en los dos dispositivos a la vez** gana la versión
   de este dispositivo (y se registra en consola). Una fusión por campo sería mejor.
 
@@ -1584,38 +1632,13 @@ fuente, a diferencia del repo del Boletín donde lo genera el scraper.
       GitHub, actualizar **solo** el secret de runtime, y borrar el de Builds.
 - [ ] Verificar sync entre dos dispositivos reales (cargar en la compu, abrir en
       el celular).
-- [ ] **Última escritura gana en 1 de las 4 apps** (Resoluciones; Parques y
-      Seguimiento ya fusionan). Originalmente eran 3 (Seguimiento, Resoluciones, Parques). Demostrado el 2026-10-19 contra el Worker real: dos
-      dispositivos que abren la misma pantalla y guardan, y el trabajo del
-      primero desaparece sin error ni aviso (Proyectos devuelve 409 y fusiona).
-      La solución es generalizar `manejarSyncCartas`, no reescribirla: el
-      `sha` que ya devuelve `githubGetFile` alcanza para detectar el choque.
-- [ ] **Dos tablas de feriados distintas**, y las dos mal en Viernes Santo
-      2026. Seguimiento y Proyectos calculan días hábiles con listas propias:
-      el mismo vencimiento da semáforo distinto según la pantalla. Verificado
-      calculando Pascua (Meeus/Jones/Butcher, contrastado con 2023-2025):
-      Viernes Santo 2026 es el **03/04**; Proyectos dice 17/04 (Seguimiento ya
-      está corregido, 2026-10-22). Falta decidir los movibles por decreto (Soberanía, 25/07) con el
-      usuario, y unificar en un `calendario.js` compartido.
 - [ ] **33 funciones comparten nombre entre apps y 32 divergieron.** Es la
       causa raíz de los cuatro bugs P0 del 2026-10-19: una defensa escrita una
       vez y aplicada en un solo lugar. El camino es el mismo que resolvió el
       CSS con `design-system.css`: un `sync.js` compartido primero.
-- [ ] **Borrar una empresa o un lote en Parques no se puede deshacer.** No
-      hay confirmación ni toast con Deshacer —el patrón que la propia
-      documentación de UI exige y que solo Seguimiento implementa
-      (`mostrarToast`)— y la baja **arrastra**: los lotes de esa empresa
-      quedan sin titular y sus ocupaciones se borran. A los 100ms ya está
-      subido y commiteado. Pasó al menos dos veces (AGROCONSTRUCCIONES LA
-      POSTA el 2026-10-17, A.P.I.S el 2026-10-19). Vale para Parques,
-      Proyectos y Resoluciones: el arreglo es sacar el toast de Seguimiento a
-      lo compartido, no copiarlo tres veces.
-- [ ] **Los modales de Parques y Resoluciones no son `abrirOverlay()`.**
-      Desde el 2026-10-19 cierran con Escape, pero siguen sin foco inicial,
-      sin trampa de Tab y sin retorno del foco al cerrar. Es el mismo
-      "una defensa escrita una vez y aplicada en un solo lugar" de la línea
-      de arriba.
 - [ ] **Cuando «Análisis» vuelva del stand by**, sumar la barra de empresas
       por situación: el dato ahora existe en los dos parques (declarado en
       Salta, derivado de los lotes en Güemes) y no se está mostrando en
       ningún agregado.
+- [ ] **Feriados: 25/07 y puentes por decreto** (ver «Prioridades 1–7»): confirmar con el usuario.
+- [ ] **Toast de Seguimiento** (`mostrarToast`): migrar a `HeaderGlobal.toast`, como ya está en Parques.

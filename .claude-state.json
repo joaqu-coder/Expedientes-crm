@@ -1,8 +1,15 @@
 {
   "sesion_fecha": "2026-11-28",
   "ultimo_commit": "2b39a55 Biblioteca: la ficha solo descarga; tarjetas con título centrado (en main)",
-  "estado": "2026-11-15: logos y íconos entre dispositivos corregidos y mergeados a main (4e3b5c0, fc04d74). Caché de service worker: /logos/* e /icon-*.png network-first. Suite completa en verde (973 OK, 0 fallas). | 2026-11-16 (Parques): filtro «Alquilada» en Empresas (titular de lote alquilado; no es situación). Test en testParques, rojo antes del cambio.",
+  "estado": "2026-11-28: prioridades 1 a 7 del mandato resueltas en la rama ccr-2af036c9-unsbem (no mergeada a main: main deploya solo). Resoluciones con concurrencia por registro; ETag en el sondeo; archivos > 1 MB; bajas con Deshacer en Parques; deshacer con conflicto en Proyectos; calendario compartido; foco de modales. Ver CLAUDE.md > Prioridades 1-7.",
   "resuelto": [
+    "2026-11-28 (prioridad 1): Resoluciones deja de ser última escritura gana. Protocolo con _baseSha/409 (conflictos:true en el Worker) y fusión por registro contra una base guardada en resoluciones_crm_base_v1. Dispositivo sin base: se trae el servidor antes de subir y, ante un registro que difiere, se conservan las dos copias. Una edición durante un POST en vuelo ya no pierde la marca de pendiente. Test: tests/concurrencia-resoluciones.test.mjs (6 escenarios; 2 fallaban antes).",
+    "2026-11-28 (prioridad 2): ETag / If-None-Match. El Worker reenvía If-None-Match a GitHub y devuelve 304 cuando no hay cambios (sondeo de versión y todos los GET). Proyectos guarda el ETag del sondeo y, si la última bajada falló, reintenta aunque haya 304. Tests: tests/worker-github.test.mjs y tests/proyectos-sondeo.test.mjs (reloj controlado).",
+    "2026-11-28 (prioridad 3): archivos > 1 MB. Lectura por git/blobs cuando Contents no devuelve contenido; escritura por Git Data (blob, árbol, commit, ref sin force) por encima de ~900 KB, con re-chequeo del sha y reintento si la rama se movió. Probado con mock; NO verificado contra GitHub real.",
+    "2026-11-28 (prioridad 4): Parques: bajas de empresa y lote con toast Deshacer (HeaderGlobal.toast, compartido en header.js). La subida espera a que venza el toast. Test: tests/parques-deshacer.test.mjs (4 escenarios).",
+    "2026-11-28 (prioridad 5): Proyectos: deshacer una baja ya sincronizada se sostiene con conflicto (el expediente restaurado lleva actualizado_en nuevo, posterior a la lápida). Test: tests/proyectos-deshacer.test.mjs (fallaba antes).",
+    "2026-11-28 (prioridad 6): feriados en un solo archivo public/calendario.js, cargado por Seguimiento y Proyectos. Proyectos corrige Viernes Santo 2026 (3/4, no 17/4), trasladables por Ley 27.399 y cubre 2024-2028. Test: tests/calendario.test.mjs. Queda abierto el 25/07 y los puentes por decreto (decisión del usuario).",
+    "2026-11-28 (prioridad 7): foco de modales en Parques y Resoluciones con public/modal-foco.js (entra al diálogo, Tab no sale, vuelve el foco al cerrar). Test: tests/modal-foco.test.mjs.",
     "2026-11-28 (Seguimiento, celular): al abrir una tarjeta, las demás se ocultan y se cierra la que estaba abierta (una sola abierta a la vez; clase .hay-abierta en el listado). Al cerrarla vuelve la grilla completa. Suite completa en verde.",
     "2026-11-28 (Parques, filtros): el selector Güemes/Salta se mueve dentro de la barra de filtros de Empresas y de Comercial (data-parque-switch). Se quitó el botón «Imprimir listado» (queda en el menú ⋮). El desplegable de estados ofrece siempre los cinco estados, en cualquier parque. Suite completa en verde.",
     "2026-11-28 (Seguimiento, celular): el listado pasa a grid de 2 columnas (en escritorio, auto-fill de 280px, como Proyectos). Al abrir una tarjeta ocupa la fila completa (.abierta, grid-column 1/-1) para leerla a todo el ancho. Verificado en 390px sin scroll horizontal. Suite completa en verde.",
@@ -120,10 +127,10 @@
   "verificado_con": "npm test en verde (exit 0, 973 OK, 0 fallas) sobre fc04d74, antes del merge fast-forward a main. Ícono: 512 reencuadrado (márgenes 61/62/63/64 px), 192 reducido desde el 512.",
   "endpoints": {
     "/api/sync": "Seguimiento (expedientes.json). GET devuelve el JSON; POST lo escribe en GitHub",
-    "/api/version-cartas": "Proyectos: sha del blob de cartas-intencion.json, para el sondeo del cliente (cada ~25s)",
+    "/api/version-cartas": "Proyectos: sha del blob de cartas-intencion.json, para el sondeo del cliente (cada ~25s) | Acepta If-None-Match: 304 si el listado no cambió (no consume cuota de GitHub).",
     "/api/sync-cartas": "Proyectos (cartas-intencion.json). GET trae _meta.sha; POST acepta _baseSha y responde 409 con el contenido actual si no coincide (concurrencia optimista, no last-writer-wins)",
     "/api/health": "diagnostico: tiene_github_token, tiene_binding_assets, claves_env, archivos. No expone el valor del secret.",
-    "/api/sync-resoluciones": "GET devuelve resoluciones.json; POST lo reescribe entero (~320 KB).",
+    "/api/sync-resoluciones": "GET devuelve resoluciones.json; POST lo reescribe entero (~320 KB). | 2026-11-28: POST acepta _baseSha y responde 409 con el contenido actual (concurrencia optimista). Archivos > 1 MB: lectura por blob; escritura por Git Data.",
     "/api/sync-parques": "Parques (parques.json: parques/empresas/lotes/ocupaciones/reservas de Güemes y Salta). Protocolo simple, como /api/sync y /api/sync-resoluciones — GET devuelve el JSON, POST lo reescribe entero."
   },
   "pendiente": [
@@ -146,8 +153,9 @@
     "Proyectos: la búsqueda se oculta fuera del Listado; el encabezado 'salta' ~50px al cambiar de pestaña. Si molesta, dejarla visible en todas con filtrado solo en Listado."
   ],
   "limitaciones_conocidas": [
-    "FERIADOS solo llega a 2027: despues cuenta todo como habil sin avisar",
-    "Sync last-writer-wins sobre expedientes.json entero (ver CLAUDE.md > Pendientes)"
+    "FERIADOS (public/calendario.js) llega a 2028: después, Seguimiento cuenta todo como hábil sin avisar; Proyectos marca el plazo como estimado.",
+    "25/07 está en el calendario y no es feriado nacional; puentes por decreto no están. Pendiente con el usuario.",
+    "Escritura grande por Git Data (>900 KB) probada solo con mock: verificar contra GitHub real antes de que resoluciones.json llegue a ~700 KB."
   ],
   "pendientes_tecnicos": []
 }

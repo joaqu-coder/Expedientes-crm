@@ -575,3 +575,32 @@
   text-align: center;
 }
 
+
+/* Toast con Deshacer (HeaderGlobal.toast). Sin valores literales: todo sale de los tokens. */
+.hg-toast {
+  position: fixed;
+  left: var(--ui-padding-x);
+  right: calc(var(--ui-control-height) + var(--ui-padding-x) * 2);
+  bottom: calc(var(--ui-control-height) + var(--ui-gap) * 4 + env(safe-area-inset-bottom, 0px));
+  z-index: var(--ui-z-confirm);
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap);
+  padding: var(--ui-card-pad) var(--ui-padding-x);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-text);
+  color: var(--ui-surface);
+  font: inherit;
+}
+.hg-toast[hidden] { display: none; }
+.hg-toast-mensaje { flex: 1; }
+.hg-toast-accion {
+  background: none;
+  border: none;
+  color: var(--ui-accent-soft);
+  font: inherit;
+  font-weight: 700;
+  min-height: var(--ui-touch-min);
+  padding: 0 var(--ui-padding-x);
+  cursor: pointer;
+}

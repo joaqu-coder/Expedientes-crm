@@ -230,9 +230,10 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   </div>
 </section>
 
-<div class="veil" id="veil" hidden><div class="modal" id="modal"></div></div>
+<div class="veil" id="veil" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
 
 <script src="/header.js"></script>
+<script src="/modal-foco.js"></script>
 <script>
 (function(){
   "use strict";
@@ -294,8 +295,15 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       return limpias;
     }catch(e){ return []; }
   }
-  function save(){
+  function persistirLocal(){
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state.resoluciones)); }catch(e){}
+  }
+  // cambioVersion sube con cada edición: si cambia mientras un POST está en
+  // vuelo, la marca de pendiente no se borra al terminar ese POST.
+  var cambioVersion = 0;
+  function save(){
+    cambioVersion++;
+    persistirLocal();
     marcarPendiente();
   }
 
@@ -370,24 +378,151 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     });
   }
 
+  // ---- Fusión por registro (mismo criterio que Seguimiento y Parques) ----
+  // Base = lo último que el servidor tuvo, con su sha. Con esa base se sabe
+  // qué cambió de cada lado:
+  //   - cambió de un lado → gana ese;
+  //   - cambió en los dos y difiere → gana este dispositivo (se registra en consola);
+  //   - baja local → la baja se impone a una edición remota;
+  //   - edición local de un registro que el otro dio de baja → el registro vuelve.
+  // Sin base no se sabe nada de eso: se conserva todo y, si un mismo registro
+  // difiere, gana lo local. Nada se pierde en silencio.
+  var BASE_KEY = "resoluciones_crm_base_v1";
+  var CONFLICTOS_MAX = 3; // 409 seguidos antes de volver al backoff
+  var conflictosSeguidos = 0;
+
+  function leerBase(){
+    try{
+      var b = JSON.parse(localStorage.getItem(BASE_KEY));
+      if(b && Array.isArray(b.datos)) return {sha: b.sha || null, datos: b.datos};
+    }catch(e){}
+    return null;
+  }
+  function guardarBase(sha, lista){
+    try{ localStorage.setItem(BASE_KEY, JSON.stringify({sha: sha || null, datos: lista})); }catch(e){}
+  }
+  function copia(x){ return JSON.parse(JSON.stringify(x)); }
+  // Firma canónica: claves ordenadas, así que el orden en que cada lado
+  // serializó un registro no cuenta como cambio.
+  function firma(r){
+    return JSON.stringify(Object.keys(r).sort().map(function(k){ return [k, r[k]]; }));
+  }
+  function porId(lista){
+    var m = {};
+    (lista||[]).forEach(function(r){ if(r && r.id) m[r.id] = r; });
+    return m;
+  }
+
+  function fusionarResoluciones(local, base, remota){
+    var L = porId(local), R = porId(remota);
+    var B = base ? porId(base) : null;
+    var out = [], vistos = {};
+    // ¿Este registro cambió respecto de la base? Sin base, siempre sí.
+    function cambio(reg){
+      if(!B) return true;
+      return !B[reg.id] || firma(reg) !== firma(B[reg.id]);
+    }
+    (remota||[]).forEach(function(r){
+      if(!r || !r.id || vistos[r.id]) return;
+      vistos[r.id] = true;
+      var id = r.id;
+      if(L[id]){
+        if(firma(L[id]) === firma(r)){ out.push(copia(r)); return; }
+        if(!B){
+          // Sin base no se puede saber quién editó: se conservan las dos
+          // copias (la local con un id nuevo). Puede quedar un duplicado,
+          // pero nada se pierde.
+          out.push(copia(r));
+          out.push(Object.assign(copia(L[id]), {id: uid()}));
+          vistos[L[id].id] = true;
+          console.warn("[sync] "+id+": sin base, difiere en los dos lados; se conservan las dos copias");
+          return;
+        }
+        var cl = cambio(L[id]), cr = cambio(r);
+        if(cr && !cl) out.push(copia(r));
+        else {
+          // cambió en los dos: gana este dispositivo
+          if(cl && cr) console.warn("[sync] "+id+": cambió en los dos lados; se conserva la versión de este dispositivo");
+          out.push(copia(L[id]));
+        }
+        return;
+      }
+      // El servidor lo tiene y este dispositivo no: si estaba en la base, lo dio de baja acá.
+      if(B && B[id]) return;
+      out.push(copia(r)); // alta del otro dispositivo
+    });
+    (local||[]).forEach(function(l){
+      if(!l || !l.id || vistos[l.id]) return;
+      vistos[l.id] = true;
+      // El otro dispositivo lo dio de baja: si acá se editó, la edición vuelve.
+      if(B && B[l.id]){ if(cambio(l)) out.push(copia(l)); return; }
+      out.push(copia(l)); // alta de este dispositivo
+    });
+    return out;
+  }
+
+  async function traerServidor(){
+    var resp = await HeaderGlobal.fetchApi(SYNC_ENDPOINT);
+    if(!resp.ok) throw new Error("GET falló: "+resp.status);
+    var d = await resp.json();
+    return {
+      sha: d._meta && d._meta.existe ? d._meta.sha : null,
+      lista: Array.isArray(d.resoluciones) ? d.resoluciones : []
+    };
+  }
+
   async function subirCambios(){
     if(syncEnProgreso || !haySyncPendiente() || errorPermanente) return;
     syncEnProgreso = true;
     setSyncStatus("subiendo");
+    var versionAntes = cambioVersion;
     try{
+      var base = leerBase();
+      if(!base){
+        // Sin base no se sabe qué cambió el servidor: se trae y se fusiona
+        // antes de subir, para no escribir a ciegas sobre lo que otro guardó.
+        var remoto = await traerServidor();
+        state.resoluciones = fusionarResoluciones(state.resoluciones, null, remoto.lista);
+        guardarBase(remoto.sha, remoto.lista);
+        persistirLocal();
+        base = leerBase();
+      }
+      var enviado = copia(state.resoluciones);
       var resp = await HeaderGlobal.fetchApi(SYNC_ENDPOINT, {
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({resoluciones: state.resoluciones})
+        body: JSON.stringify({resoluciones: enviado, _baseSha: base.sha})
       });
+      if(resp.status === 409){
+        // Otro dispositivo guardó después de nuestra base: se fusiona contra
+        // esa base y se reintenta con el sha nuevo.
+        var conflicto = await resp.json().catch(function(){ return {}; });
+        var actual = conflicto.actual || {};
+        var remotas = Array.isArray(actual.resoluciones) ? actual.resoluciones : [];
+        state.resoluciones = fusionarResoluciones(state.resoluciones, base.datos, remotas);
+        guardarBase(actual._meta ? actual._meta.sha : null, remotas);
+        persistirLocal();
+        conflictosSeguidos++;
+        if(conflictosSeguidos > CONFLICTOS_MAX) throw new Error("conflicto persistente");
+        syncEnProgreso = false;
+        renderFiltros();
+        renderList();
+        programarSubida(0);
+        return;
+      }
       if(!resp.ok){
         // 4xx (salvo 429) es culpa del payload o de la configuración:
         // reintentar en loop no lo arregla y esconde el problema.
         if(resp.status >= 400 && resp.status < 500 && ![401, 403, 408, 429].includes(resp.status)) errorPermanente = true;
         throw new Error("POST falló: "+resp.status);
       }
-      try{ localStorage.removeItem(SYNC_PENDING_KEY); }catch(e){}
+      var escrito = await resp.json().catch(function(){ return {}; });
+      if(escrito.sha) guardarBase(escrito.sha, enviado);
+      else { try{ localStorage.removeItem(BASE_KEY); }catch(e){} } // sin sha: la próxima vez se trae antes
+      // Solo se limpia la marca si nadie editó mientras el POST estaba en vuelo.
+      if(cambioVersion === versionAntes){ try{ localStorage.removeItem(SYNC_PENDING_KEY); }catch(e){} }
       fallosSeguidos = 0;
+      conflictosSeguidos = 0;
       setSyncStatus("sincronizado");
     }catch(e){
       fallosSeguidos++;
@@ -416,14 +551,14 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     }
     setSyncStatus("cargando");
     try{
-      var resp = await HeaderGlobal.fetchApi(SYNC_ENDPOINT);
-      if(!resp.ok) throw new Error("GET falló: "+resp.status);
-      var datos = await resp.json();
-      if(datos && Array.isArray(datos.resoluciones) && datos.resoluciones.length){
-        var remotas = datos.resoluciones;
+      var remoto = await traerServidor();
+      // Lo que el servidor tiene ahora es la base de la próxima fusión.
+      guardarBase(remoto.sha, remoto.lista);
+      var remotas = remoto.lista;
+      if(remotas.length){
         var limpias = sinEjemplos(remotas);
         state.resoluciones = limpias;
-        try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state.resoluciones)); }catch(e){}
+        persistirLocal();
         // había ejemplos arriba: ahora sí corresponde subir la limpieza
         if(limpias.length !== remotas.length) marcarPendiente();
         renderFiltros();
@@ -527,6 +662,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
   // ---- Modal: nuevo / editar / ver ----
   var veil = document.getElementById("veil"), modal = document.getElementById("modal");
+  // Foco del modal: entra al diálogo, Tab no sale de él y al cerrar vuelve donde estaba.
+  var foco = ModalFoco.crear({veil: veil, dialogo: "#modal"});
   veil.addEventListener("click", function(ev){ if(ev.target===veil) closeModal(); });
 
   // Escape cierra la ficha, como en Seguimiento (abrirOverlay) y en
@@ -542,6 +679,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     state.modalMode = id ? "view" : "edit";
     veil.hidden = false;
     renderModal();
+    foco.abrir();
   }
 
   // ---- Seleccionar y imprimir resoluciones ----
@@ -678,7 +816,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     var blank = (!current) ? '<option value="" selected disabled>Seleccionar…</option>' : '';
     return '<div class="field"><label for="f_'+name+'">'+esc(label)+'</label><select id="f_'+name+'" name="'+name+'">'+blank+opts+'</select></div>';
   }
-  function closeModal(){ veil.hidden = true; state.editingId = null; state.modalMode = null; }
+  function closeModal(){ foco.cerrar(); veil.hidden = true; state.editingId = null; state.modalMode = null; }
 
   function onSave(ev){
     ev.preventDefault();
