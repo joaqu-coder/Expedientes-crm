@@ -130,6 +130,29 @@ function rechazarSiNoAutorizado(request, env) {
   }, 401);
 }
 
+// Tope del cuerpo de un POST. El dato más grande hoy (resoluciones.json) pesa
+// ~320 KB; 5 MB deja margen de sobra y corta antes de parsear algo enorme.
+const MAX_CUERPO_BYTES = 5 * 1024 * 1024;
+
+// Lee y parsea el cuerpo con tope. Devuelve { datos } o { respuesta } con el error.
+// Content-Length se mira primero (sin leer nada), y después el largo real: un
+// cliente puede mentir en la cabecera.
+async function leerCuerpoJson(request) {
+  const declarado = Number(request.headers.get('content-length') || 0);
+  if (declarado > MAX_CUERPO_BYTES) {
+    return { respuesta: jsonResponse({ error: 'Cuerpo demasiado grande', detalle: 'El máximo es 5 MB.' }, 413) };
+  }
+  const texto = await request.text();
+  if (texto.length > MAX_CUERPO_BYTES) {
+    return { respuesta: jsonResponse({ error: 'Cuerpo demasiado grande', detalle: 'El máximo es 5 MB.' }, 413) };
+  }
+  try {
+    return { datos: JSON.parse(texto) };
+  } catch (err) {
+    return { respuesta: jsonResponse({ error: 'Cuerpo JSON inválido', detalle: String(err.message || err) }, 400) };
+  }
+}
+
 function jsonResponse(data, status = 200, etag = null) {
   const headers = { 'Content-Type': 'application/json' };
   if (etag) headers['ETag'] = etag;
@@ -336,12 +359,9 @@ async function manejarSyncCartas(request, env) {
   }
 
   if (request.method === 'POST') {
-    let nuevosDatos;
-    try {
-      nuevosDatos = await request.json();
-    } catch (err) {
-      return jsonResponse({ error: 'Cuerpo JSON inválido', detalle: String(err.message || err) }, 400);
-    }
+    const lectura = await leerCuerpoJson(request);
+    if (lectura.respuesta) return lectura.respuesta;
+    const nuevosDatos = lectura.datos;
     const problema = validarCartas(nuevosDatos);
     if (problema) return jsonResponse({ error: 'Datos rechazados', detalle: problema }, 422);
 
@@ -431,12 +451,9 @@ async function manejarSync(request, env, app) {
     }
 
     if (request.method === 'POST') {
-      let nuevosDatos;
-      try {
-        nuevosDatos = await request.json();
-      } catch (err) {
-        return jsonResponse({ error: 'Cuerpo JSON inválido', detalle: String(err.message || err) }, 400);
-      }
+      const lectura = await leerCuerpoJson(request);
+      if (lectura.respuesta) return lectura.respuesta;
+      let nuevosDatos = lectura.datos;
       const problema = validarFormaApp(nuevosDatos, app);
       if (problema) return jsonResponse({ error: 'Datos rechazados', detalle: problema }, 422);
 
@@ -484,6 +501,28 @@ async function tamanosDeArchivos(token) {
   return tamanos;
 }
 
+// Cabeceras de seguridad para todo lo que sale del Worker.
+//
+// - Clickjacking: las pantallas tienen botones destructivos (Eliminar,
+//   Archivar). Sin esto, una página ajena podía meterlas en un iframe invisible
+//   y hacer clic por la víctima. X-Frame-Options + frame-ancestors lo impiden.
+// - nosniff: el navegador no reinterpreta un JSON o un texto como script.
+// - Referrer-Policy: no se filtra la ruta completa a sitios externos.
+//
+// No se pone script-src: las páginas tienen scripts inline; un CSP estricto
+// exige moverlos a archivos, y es un cambio aparte.
+function conCabecerasDeSeguridad(resp) {
+  const headers = new Headers(resp.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  const tipo = headers.get('Content-Type') || '';
+  if (tipo.includes('text/html')) {
+    headers.set('X-Frame-Options', 'DENY');
+    headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+  }
+  return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -510,9 +549,7 @@ export default {
         // false = cualquiera con la URL puede leer y borrar. Cargá el secret
         // APP_CLAVE en Settings -> "Runtime variables and secrets".
         auth_activa: Boolean(env.APP_CLAVE),
-        largo_token: env.GITHUB_TOKEN ? env.GITHUB_TOKEN.length : 0,
         tiene_binding_assets: Boolean(env.ASSETS),
-        claves_env: Object.keys(env).sort(),
         archivos: Object.values(APPS).map((a) => a.archivo).concat([ARCHIVO_CARTAS])
       });
     }
@@ -538,6 +575,6 @@ export default {
       return manejarSync(request, env, app);
     }
 
-    return env.ASSETS.fetch(request);
+    return conCabecerasDeSeguridad(await env.ASSETS.fetch(request));
   }
 };

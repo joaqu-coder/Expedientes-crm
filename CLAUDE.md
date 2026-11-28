@@ -1642,3 +1642,5 @@ fuente, a diferencia del repo del Boletín donde lo genera el scraper.
       ningún agregado.
 - [ ] **Feriados: 25/07 y puentes por decreto** (ver «Prioridades 1–7»): confirmar con el usuario.
 - [ ] **Toast de Seguimiento** (`mostrarToast`): migrar a `HeaderGlobal.toast`, como ya está en Parques.
+- [ ] **Verificar `auth_activa: true` en producción** (`GET /api/health`). Sin `APP_CLAVE`, cualquiera con la URL puede escribir los datos. Ver `docs/bitacora-ataque-hostil.md`.
+- [ ] **Límite de intentos a la clave** (Rate Limiting Rule en Cloudflare sobre `/api/*`). Ver la bitácora.
