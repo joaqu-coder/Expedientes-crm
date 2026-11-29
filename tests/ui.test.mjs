@@ -2682,6 +2682,14 @@ async function testEscalaOtrasFichas() {
   await browser.close();
 }
 
+
+// El tag «Filtros» cierra su panel por defecto (y al recargar). Abrirlo es
+// idempotente: si ya está abierto, no hace nada.
+async function abrirFiltros(page, vista) {
+  const btn = page.locator('#btnFiltros' + vista);
+  if ((await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
+}
+
 async function testParques(viewport, puerto) {
   console.log(`\n=== PARQUES (${viewport.width}x${viewport.height}) ===`);
   const html = fs.readFileSync(path.join(RAIZ, 'public/parques.html'), 'utf8');
@@ -2824,10 +2832,30 @@ async function testParques(viewport, puerto) {
      'MIKUY S.R.L figura una sola vez en los datos (el registro duplicado E042 se borró)');
   ok(datos.eliminados.empresas.includes('E042') && !datos.empresas.some((e) => e.id_empresa === 'E042'),
      'E042 quedó como baja (lápida) y no vuelve a subir en una fusión');
+  // Tag «Filtros» (pedido 2026-11-29): el selector de parque y "Todos los
+  // estados" van dentro del panel que abre el tag, cerrado por defecto.
+  ok(!(await page.locator('#panelFiltrosEmpresas').isVisible()), 'Filtros: el panel arranca cerrado');
+  ok((await page.locator('#btnFiltrosEmpresas').textContent()).trim().startsWith('Filtros'), 'Filtros: el tag dice "Filtros"');
+  await page.click('#btnFiltrosEmpresas');
+  ok(await page.locator('#panelFiltrosEmpresas [data-parque-switch]:visible .parque-chip').count() === 2,
+     'Filtros: el panel abierto contiene el selector de Güemes y Salta');
+  ok(await page.locator('#panelFiltrosEmpresas #filterEstadoEmpresas').isVisible(),
+     'Filtros: "Todos los estados" está dentro del panel');
+  ok(!(await page.locator('#conteoFiltrosEmpresas').isVisible()), 'Filtros: sin filtros puestos el contador no se ve');
+  await page.selectOption('#filterEstadoEmpresas', 'Activa');
+  ok((await page.locator('#conteoFiltrosEmpresas').textContent()) === '1' && (await page.locator('#conteoFiltrosEmpresas').isVisible()),
+     'Filtros: con un estado elegido el contador marca 1');
+  await page.selectOption('#filterEstadoEmpresas', '');
+  await page.click('#btnFiltrosEmpresas');
+  ok(!(await page.locator('#panelFiltrosEmpresas').isVisible()), 'Filtros: el tag cierra el panel');
+  await abrirFiltros(page, 'Empresas');
+  await abrirFiltros(page, 'Empresas');
   ok((await page.locator('[data-parque-switch]:visible .parque-chip').count()) === 2,
      'el selector de parque ofrece los dos parques');
+  await abrirFiltros(page, 'Empresas');
   ok((await page.locator('[data-parque-switch]:visible .parque-chip.active').textContent()).includes('Güemes'),
      'arranca en Güemes, con el chip activo marcado');
+  await abrirFiltros(page, 'Empresas');
   ok(await page.locator('#filterEstadoEmpresas option', { hasText: 'Todos los estados' }).count() === 1,
      'el listado de Empresas tiene el filtro "Todos los estados"');
 
@@ -2862,8 +2890,10 @@ async function testParques(viewport, puerto) {
     ? empresasDel.filter((e) => datos.lotes.some((l) => l.id_empresa === e.id_empresa && loteEscrituradoAEmpresa(l))).length
     : empresasDel.filter((e) => situacionEsperada(e) === valor).length;
   for (const [parque, empresasDel] of [['guemes', vinculadasGuemes], ['salta', vinculadasSalta]]) {
+    await abrirFiltros(page, 'Empresas');
     await page.locator(`[data-parque-switch]:visible [data-parque="${parque}"]`).click();
     await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
+    await abrirFiltros(page, 'Empresas');
     const opciones = await page.locator('#filterEstadoEmpresas option').evaluateAll((os) =>
       os.map((o) => o.value).filter(Boolean));
     // Pedido 2026-11-28: el desplegable ofrece siempre todos los estados, en
@@ -2871,15 +2901,18 @@ async function testParques(viewport, puerto) {
     const presentes = ['Activa', 'Sin actividad', 'En construcción', 'Alquilada', 'Escrituradas'];
     ok(opciones.join('|') === presentes.join('|'),
        `${parque}: el filtro ofrece todos los estados (${presentes.join(', ')}); se obtuvo ${opciones.join(', ') || 'ninguna'}`);
+    await abrirFiltros(page, 'Empresas');
     ok(!(await page.locator('#filterEstadoEmpresas').isDisabled()),
        `${parque}: el filtro de situación está habilitado`);
     for (const valor of presentes) {
+      await abrirFiltros(page, 'Empresas');
       await page.selectOption('#filterEstadoEmpresas', valor);
       await page.waitForTimeout(120);
       const esperadas = cuenta(empresasDel, valor);
       ok((await page.locator('#empresasList .emp-tile').count()) === esperadas,
          `${parque}: filtrar por "${valor}" deja las ${esperadas} empresas que corresponden`);
     }
+    await abrirFiltros(page, 'Empresas');
     await page.selectOption('#filterEstadoEmpresas', '');
     await page.waitForTimeout(120);
     ok((await page.locator('#empresasList .emp-tile').count()) === empresasDel.length,
@@ -2891,13 +2924,16 @@ async function testParques(viewport, puerto) {
   // Muestra SOLO las empresas que tienen al menos un lote cuyo
   // propietario_matricula NO es Egpais (ya inscripto a nombre de la empresa).
   // ======================================================================
+  await abrirFiltros(page, 'Empresas');
   await page.locator('[data-parque-switch]:visible [data-parque="guemes"]').click();
   await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
   const escrituradasEsperadas = vinculadasGuemes.filter((e) =>
     datos.lotes.some((l) => l.id_empresa === e.id_empresa && loteEscrituradoAEmpresa(l))
   );
+  await abrirFiltros(page, 'Empresas');
   ok((await page.locator('#filterEstadoEmpresas option[value="Escrituradas"]').count()) === 1,
      'el select de estado ofrece la opción "Escrituradas" en Güemes');
+  await abrirFiltros(page, 'Empresas');
   await page.selectOption('#filterEstadoEmpresas', 'Escrituradas');
   await page.waitForTimeout(150);
   const conFiltroEsc = await page.locator('#empresasList .emp-tile').count();
@@ -2908,6 +2944,7 @@ async function testParques(viewport, puerto) {
     escrituradasEsperadas.some((e) => e.nombre_empresa === n)
   );
   ok(todasCalifican, 'todas las tarjetas visibles con el filtro "Escrituradas" tienen al menos un lote no Egpais');
+  await abrirFiltros(page, 'Empresas');
   await page.selectOption('#filterEstadoEmpresas', '');
   await page.waitForTimeout(150);
   ok((await page.locator('#empresasList .emp-tile').count()) === vinculadasGuemes.length,
@@ -2929,6 +2966,7 @@ async function testParques(viewport, puerto) {
 
   // El chip es una etiqueta corta al lado de "Güemes" (pedido del usuario
   // 2026-10-19): el nombre largo ocupaba la fila entera.
+  await abrirFiltros(page, 'Empresas');
   ok((await page.locator('[data-parque-switch]:visible [data-parque="salta"]').textContent()).replace(/\d+/g, '').trim() === 'Salta',
      'el chip del segundo parque dice "Salta", no el nombre largo');
 
@@ -2937,8 +2975,10 @@ async function testParques(viewport, puerto) {
   // daban seis commits y 1,4 MB subidos sin que nadie hubiera editado nada.
   const postsAntes = posts;
   for (let i = 0; i < 2; i++) {
+    await abrirFiltros(page, 'Empresas');
     await page.locator('[data-parque-switch]:visible [data-parque="salta"]').click();
     await page.waitForTimeout(250);
+    await abrirFiltros(page, 'Empresas');
     await page.locator('[data-parque-switch]:visible [data-parque="guemes"]').click();
     await page.waitForTimeout(250);
   }
@@ -3125,11 +3165,13 @@ async function testParques(viewport, puerto) {
   await page.waitForSelector('#comercialList .ui-card');
   ok((await page.locator('#comercialCount').textContent()).includes(String(sinEmpresa.length)),
      `el contador de Comercial muestra los ${sinEmpresa.length} lotes sin empresa`);
+  await abrirFiltros(page, 'Comercial');
   await page.click('#filterDisponibleComercial');
   await page.waitForTimeout(150);
   const esperadoDisponible = sinEmpresa.filter((l) => l.disponible).length;
   ok((await page.locator('#comercialCount').textContent()).startsWith(esperadoDisponible + ' de '),
      `"Solo disponibles para la venta" deja ${esperadoDisponible} lotes`);
+  await abrirFiltros(page, 'Comercial');
   await page.click('#filterDisponibleComercial');
 
   // Abrir un lote comercial también entra a la ficha estándar de lote
@@ -3161,6 +3203,7 @@ async function testParques(viewport, puerto) {
   // (matrícula 100312, escriturada) y lo ocupa TRADELOG. En la planilla de
   // origen los mails de tradelog.com.ar estaban cargados sobre la fila del
   // titular, que es exactamente la confusión que hay que no repetir.
+  await abrirFiltros(page, 'Empresas');
   await page.locator('[data-parque-switch]:visible [data-parque="salta"]').click();
   await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
   ok((await page.locator('#empresasCount').textContent()).includes(String(vinculadasSalta.length)),
@@ -3355,6 +3398,7 @@ async function testParques(viewport, puerto) {
      `la superficie de cada lote es la suma de sus matrículas${sumasMal.length ? ': falla en ' + sumasMal.map((l) => l.id_lote).join(', ') : ''}`);
 
   // Vuelta a Güemes: el cambio de parque no deja estado del otro colgado.
+  await abrirFiltros(page, 'Empresas');
   await page.locator('[data-parque-switch]:visible [data-parque="guemes"]').click();
   await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
   ok((await page.locator('#empresasCount').textContent()).includes(String(vinculadasGuemes.length)),
@@ -4289,6 +4333,8 @@ async function testEspaciadoYAncho(puerto) {
   for (const p of Object.keys(espacios)) {
     await movil.goto(`http://localhost:${puerto}/${p}.html`, { waitUntil: 'networkidle' });
     await movil.waitForTimeout(200);
+    // Parques: el selector vive dentro del panel del tag «Filtros», cerrado por defecto.
+    if (p === 'parques') await movil.click('#btnFiltrosEmpresas');
     const medidas = await movil.evaluate((cfg) => {
       const visible = (el) => el && el.offsetParent !== null && el.getBoundingClientRect().height > 0;
       const filas = [...document.querySelectorAll(cfg.ref)].filter((f) => visible(f) && !f.closest('.sticky-top'));

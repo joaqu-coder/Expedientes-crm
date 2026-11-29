@@ -124,7 +124,16 @@ async function abrirParques(browser, puerto, viewport) {
   return { server, context, page, problemas };
 }
 
+
+// El tag «Filtros» cierra su panel por defecto (y al recargar). Abrirlo es
+// idempotente: si ya está abierto, no hace nada.
+async function abrirFiltros(page, vista) {
+  const btn = page.locator('#btnFiltros' + vista);
+  if ((await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
+}
+
 async function cambiarParque(page, nombre) {
+  await abrirFiltros(page, 'Empresas');
   await page.locator('[data-parque-switch]:visible [data-parque]', { hasText: nombre }).click();
   await page.waitForTimeout(200);
 }
@@ -208,6 +217,7 @@ async function correrTodo(viewport, puerto) {
     ok(hoja && hoja.parque === parqueActivoNombre, `CA-3: el papel dice el parque activo ("${hoja && hoja.parque}")`);
 
     // ---------- CA-5: filtro por situación ----------
+    await abrirFiltros(page, 'Empresas');
     const hayActiva = await page.locator('#filterEstadoEmpresas option[value="Activa"]').count();
     if (hayActiva) {
       await page.selectOption('#filterEstadoEmpresas', 'Activa').catch(() => {});
@@ -389,6 +399,7 @@ async function correrTodo(viewport, puerto) {
     await page.waitForTimeout(150);
 
     // ---------- Parque separado: Salta ----------
+    await abrirFiltros(page, 'Empresas');
     const haySalta = await page.locator('[data-parque-switch]:visible [data-parque]', { hasText: 'Salta' }).count();
     if (haySalta) {
       await cambiarParque(page, 'Salta');

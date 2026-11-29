@@ -72,6 +72,14 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
    solo los desplegables de filtro. */
 .toolbar-card select{background:var(--surface-2);border:1px solid var(--border);color:var(--fg);border-radius:8px;padding:8px 10px;font-size:13px}
 .toolbar-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* Tag «Filtros»: despliega el selector de parque y los desplegables. Cerrado por
+   defecto, como en el resto de las apps. El contador cuenta solo los filtros
+   de lista activos (el parque no es un filtro). */
+.toolbar-panel{display:flex;flex-direction:column;gap:12px}
+.toolbar-panel[hidden]{display:none}
+.filtros-tag[aria-expanded="true"]{background:var(--ds-tab-active);color:var(--ui-text)}
+.filtros-tag .count{margin-left:4px}
+.filtros-tag .count[hidden]{display:none}
 .toolbar-filters select{flex:1 1 150px}
 .toolbar-check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
 
@@ -280,6 +288,10 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      pestaña "Lotes" suelta a este nivel. -->
 <section class="view" id="viewEmpresas" role="tabpanel" aria-labelledby="tabEmpresas">
   <div class="toolbar-card">
+    <div class="toolbar-head">
+      <button type="button" class="app-tab filtros-tag" id="btnFiltrosEmpresas" aria-expanded="false" aria-controls="panelFiltrosEmpresas">Filtros <span class="count" id="conteoFiltrosEmpresas" hidden></span></button>
+    </div>
+    <div class="toolbar-panel" id="panelFiltrosEmpresas" hidden>
     <div class="app-tabs parque-switch" data-parque-switch role="tablist" aria-label="Parque industrial" hidden></div>
     <div class="toolbar-filters">
       <!-- Filtra por la situación de la EMPRESA (`situacion`: Activa / Sin
@@ -287,6 +299,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
            una titular que alquila su lote puede seguir activa. Estuvo inerte
            hasta el 2026-10-18, cuando el dato llegó con el Sistema Salta. -->
       <select id="filterEstadoEmpresas"><option value="">Todos los estados</option></select>
+    </div>
     </div>
   </div>
   <div class="tarjeta-count" id="empresasCount"></div>
@@ -297,11 +310,16 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      (ex "LIBRE: ...") y los pendientes de revisión ===== -->
 <section class="view" id="viewComercial" role="tabpanel" aria-labelledby="tabComercial" hidden>
   <div class="toolbar-card">
+    <div class="toolbar-head">
+      <button type="button" class="app-tab filtros-tag" id="btnFiltrosComercial" aria-expanded="false" aria-controls="panelFiltrosComercial">Filtros <span class="count" id="conteoFiltrosComercial" hidden></span></button>
+    </div>
+    <div class="toolbar-panel" id="panelFiltrosComercial" hidden>
     <div class="app-tabs parque-switch" data-parque-switch role="tablist" aria-label="Parque industrial" hidden></div>
     <div class="toolbar-filters">
       <select id="filterEstadoComercial"><option value="">Todos los estados</option></select>
       <select id="filterManzanaComercial"><option value="">Todas las manzanas</option></select>
       <label class="toolbar-check"><input type="checkbox" id="filterDisponibleComercial"> Solo disponibles para la venta</label>
+    </div>
     </div>
   </div>
   <div class="tarjeta-count" id="comercialCount"></div>
@@ -1313,6 +1331,33 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   var selEstadoComercial = document.getElementById("filterEstadoComercial");
   var selManzanaComercial = document.getElementById("filterManzanaComercial");
   var chkDisponibleComercial = document.getElementById("filterDisponibleComercial");
+  // Tag «Filtros»: abre/cierra el panel de su pantalla. El contador cuenta
+  // solo los filtros de lista que están puestos (estado, manzana, disponibles).
+  function setPanelFiltros(vista, abierto){
+    var btn = document.getElementById("btnFiltros"+vista);
+    var panel = document.getElementById("panelFiltros"+vista);
+    if(!btn || !panel) return;
+    btn.setAttribute("aria-expanded", abierto ? "true" : "false");
+    panel.hidden = !abierto;
+  }
+  function actualizarTagFiltros(){
+    var n = {
+      Empresas: state.filterSituacionEmpresas ? 1 : 0,
+      Comercial: (state.filterEstadoComercial?1:0)+(state.filterManzanaComercial?1:0)+(state.filterDisponibleComercial?1:0)
+    };
+    ["Empresas","Comercial"].forEach(function(v){
+      var c = document.getElementById("conteoFiltros"+v);
+      if(!c) return;
+      c.hidden = !n[v]; c.textContent = n[v] ? String(n[v]) : "";
+    });
+  }
+  ["Empresas","Comercial"].forEach(function(v){
+    var btn = document.getElementById("btnFiltros"+v);
+    if(btn) btn.addEventListener("click", function(){
+      setPanelFiltros(v, btn.getAttribute("aria-expanded") !== "true");
+    });
+  });
+
   function renderFiltros(){
     var estadoActual = selEstadoComercial.value, manzanaActual = selManzanaComercial.value;
     var universo = lotesSinEmpresa();
@@ -1343,6 +1388,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       sits.map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'</option>'; }).join("");
     selSituacionEmpresas.value = state.filterSituacionEmpresas || "";
     selSituacionEmpresas.disabled = false;
+    actualizarTagFiltros();
   }
   function esEgpaisSinEsc(l){ return !l.escritura && l.propietario_matricula === "Egpais"; }
   function empresaTieneEgpaisSinEsc(e){
@@ -1417,6 +1463,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
   // ---- Listado: Comercial (lotes sin empresa) ----
   function renderComercial(){
+    actualizarTagFiltros();
     var cont = document.getElementById("comercialList");
     var cuenta = document.getElementById("comercialCount");
     var filtrados = comercialFiltrados().slice().sort(function(a,b){
@@ -1454,6 +1501,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
   // ---- Listado: Empresas ----
   function renderEmpresas(){
+    actualizarTagFiltros();
     var cont = document.getElementById("empresasList");
     var cuenta = document.getElementById("empresasCount");
     var filtradas = empresasFiltradas().slice().sort(function(a,b){
