@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lineamientos de Expedientes CRM — base para una app de gastos personales</title>
+<style>
+  :root {
+    --ink: #1f2937; --ink-soft: #6b7280; --line: #e5e7eb; --bg: #ffffff;
+    --surface-2: #f3f4f6; --accent: #1f2937; --accent-fg: #ffffff;
+    --danger: #a1392c; --ok: #2f7a3c; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 900px; padding: 0 16px 48px; background: var(--bg);
+         color: var(--ink); font: 15px/1.6 Roboto, Helvetica, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  header.doc { border-bottom: 1px solid var(--line); padding: 32px 0 20px; margin-bottom: 24px; }
+  header.doc h1 { font-size: 26px; margin: 0 0 6px; }
+  header.doc p { margin: 0; color: var(--ink-soft); }
+  nav.toc { background: var(--surface-2); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 28px; }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; }
+  nav.toc a { color: var(--ink); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  h2 { font-size: 20px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 22px 0 8px; }
+  p, li { max-width: 72ch; }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--surface-2); padding: 12px 14px; border-radius: var(--radius); overflow-x: auto; white-space: pre; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; }
+  .callout { border-left: 4px solid var(--ink); background: var(--surface-2); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  .callout.warn { border-left-color: var(--danger); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 18px; }
+  .sw { width: 150px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 12px; }
+  .sw i { display: block; height: 44px; }
+  .sw span { display: block; padding: 6px 8px; }
+  .demo { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px;
+         border: 1px solid transparent; border-radius: 999px; font: 500 14px/1.2 inherit; font-family: inherit; cursor: pointer; }
+  .btn-primary { background: var(--accent); color: var(--accent-fg); }
+  .btn-secondary { background: #fff; color: var(--ink); border-color: var(--line); }
+  .btn-outline { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn-danger { background: #fff; color: var(--danger); border-color: #e9b9b1; }
+  .btn-success { background: var(--accent); color: var(--accent-fg); }
+  .btn-grow { flex: 1 1 0; min-width: 0; }
+  .demo-row { display: flex; gap: 8px; width: 100%; max-width: 420px; }
+  footer { margin-top: 48px; color: var(--ink-soft); font-size: 13px; }
+  @media (max-width: 600px) { nav.toc ol { columns: 1; } h2 { font-size: 18px; } }
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>Lineamientos de Expedientes CRM</h1>
+  <p>Documento de referencia para diseñar una app de gastos personales con el mismo criterio de front y back end, UX y UI. Pensado para pegarlo en un chat nuevo como contexto.</p>
+</header>
+
+<nav class="toc">
+  <ol>
+    <li><a href="#resumen">Resumen y stack</a></li>
+    <li><a href="#hosting">Hosting: Cloudflare Worker, no GitHub Pages</a></li>
+    <li><a href="#arquitectura">Arquitectura MPA</a></li>
+    <li><a href="#backend">Backend: Worker, endpoints y protocolo</a></li>
+    <li><a href="#concurrencia">Sincronización y concurrencia</a></li>
+    <li><a href="#seguridad">Seguridad y clave compartida</a></li>
+    <li><a href="#datos">Reglas de datos (fechas, números, UTF-8, XSS)</a></li>
+    <li><a href="#css">Sistema de diseño: tokens (CSS)</a></li>
+    <li><a href="#componentes">Componentes: botones, búsqueda, nav</a></li>
+    <li><a href="#ux">UX y patrones de interacción</a></li>
+    <li><a href="#header">Header, FAB y confirmaciones</a></li>
+    <li><a href="#pwa">PWA, Service Worker y caché</a></li>
+    <li><a href="#tests">Tests y disciplina de verificación</a></li>
+    <li><a href="#deploy">Deploy y verificación</a></li>
+    <li><a href="#trampas">Trampas conocidas</a></li>
+    <li><a href="#gastos">Aplicación a Gastos personales</a></li>
+    <li><a href="#prompt">Texto sugerido para el chat nuevo</a></li>
+  </ol>
+</nav>
+
+<h2 id="resumen">1. Resumen y stack</h2>
+<p>La suite son cuatro apps (Seguimiento, Proyectos, Resoluciones y Parques) detrás de una landing. Todas son páginas HTML estáticas independientes servidas por un único Cloudflare Worker, que sincroniza datos en un repositorio de GitHub sin exponer ningún token al navegador.</p>
+<table>
+  <tr><th>Capa</th><th>Elección</th><th>Por qué</th></tr>
+  <tr><td>Front</td><td>HTML + CSS + JavaScript vanilla, sin build step, sin framework</td><td>Cero dependencias que mantener; cada página se entiende abriendo el archivo.</td></tr>
+  <tr><td>Estilos</td><td><code>design-system.css</code> (valores) + <code>ui-kit.css</code> (componentes) + estilos propios de cada página</td><td>Cambiar un color o un radio en un solo lugar.</td></tr>
+  <tr><td>Comportamiento compartido</td><td><code>header.js</code>, <code>confirmar-cambios.js</code>, <code>modal-foco.js</code>, <code>calendario.js</code></td><td>Solo lo que tiene que verse y comportarse igual en todas las pantallas.</td></tr>
+  <tr><td>Back end</td><td>Un Cloudflare Worker (<code>worker.js</code>) con static assets y rutas <code>/api/*</code></td><td>Un solo lugar donde vive el token de GitHub y las reglas de validación.</td></tr>
+  <tr><td>Almacenamiento</td><td>Archivos JSON en el mismo repo de GitHub (uno por app)</td><td>Historial de cambios gratis (commits) y cero base de datos que administrar.</td></tr>
+  <tr><td>Estado local</td><td><code>localStorage</code> como caché de lectura inmediata + cola de pendientes</td><td>La pantalla responde al instante; la red va en segundo plano.</td></tr>
+  <tr><td>Tests</td><td>Node (<code>node:test</code> o scripts propios) + Playwright/Chromium para UI</td><td>Lo que falla en el navegador se detecta antes de mergear.</td></tr>
+  <tr><td>Deploy</td><td>Push a <code>main</code> → Cloudflare Workers Builds ejecuta <code>npx wrangler deploy</code></td><td>Sin pipeline propio.</td></tr>
+</table>
+
+<h2 id="hosting">2. Hosting: Cloudflare Worker, no GitHub Pages</h2>
+<p>Es importante para el chat nuevo: la app <strong>no</strong> se publica en GitHub Pages. GitHub Pages no puede guardar datos ni ocultar un token. El esquema es:</p>
+<pre>Navegador (4 apps)
+    │  /api/sync · /api/sync-cartas · /api/sync-resoluciones · /api/sync-parques
+    │  /api/version-cartas (sondeo)
+    ▼
+Cloudflare Worker (worker.js)   ← GITHUB_TOKEN como secret de runtime
+    │  api.github.com
+    ▼
+expedientes.json · cartas-intencion.json · resoluciones.json · parques.json   (mismo repo)</pre>
+<ul>
+  <li><code>wrangler.toml</code> declara <code>[assets] directory = "./public"</code> con <code>binding = "ASSETS"</code> y <code>not_found_handling = "single-page-application"</code>.</li>
+  <li><strong>No</strong> agregar <code>[env.production]</code>: el deploy usa la configuración top-level y, si se mueven los assets a un entorno, el deploy queda sin binding y deja de servir la app estática.</li>
+</ul>
+
+<h2 id="arquitectura">3. Arquitectura MPA (multi-page)</h2>
+<p>Cada pantalla es un archivo <code>.html</code> independiente con su propio <code>&lt;head&gt;</code>, CSS y script. No hay hash-routing ni SPA. La razón: una app nueva no toca la lógica ya auditada de otra. Se evita mezclar DOMs, espacios de <code>id</code> y <code>localStorage</code>.</p>
+<ul>
+  <li>Una app nueva con el protocolo simple: un <code>.html</code> nuevo en <code>public/</code>, una entrada en <code>APPS</code> (<code>worker.js</code>) con <code>archivo</code>, <code>nombre</code> y <code>vacio</code>, un botón en la landing, y registrar la página en el test de ids.</li>
+  <li>No reutilizar la clave de <code>localStorage</code> ni el endpoint de sync de otra app.</li>
+  <li>Las únicas piezas compartidas son <code>header.js</code>, <code>design-system.css</code> y <code>ui-kit.css</code>. La regla para decidir si algo se comparte: ¿tiene que verse y comportarse idéntico en todas las pantallas? Si es "más o menos", no se comparte.</li>
+  <li>Cada app tiene su propio archivo de datos. Nunca se mezclan en un mismo POST.</li>
+</ul>
+
+<h2 id="backend">4. Backend: Worker, endpoints y protocolo</h2>
+<h3>Registro de apps</h3>
+<pre>const APPS = {
+  '/api/sync': {
+    archivo: 'expedientes.json',
+    nombre: 'expedientes',
+    vacio: { expedientes: [], areas: [], responsables: [] },
+    conflictos: true          // POST con _baseSha; 409 si cambió
+  },
+  '/api/sync-resoluciones': { archivo: 'resoluciones.json', nombre: 'resoluciones',
+    vacio: { resoluciones: [] }, conflictos: true },
+  '/api/sync-parques': { archivo: 'parques.json', nombre: 'parques',
+    vacio: { parque: 'Güemes', empresas: [], lotes: [], ocupaciones: [], reservas: [] },
+    bajas: true, conflictos: true }
+};</pre>
+<ul>
+  <li><strong>Validación de forma</strong>: las claves obligatorias se derivan del <code>vacio</code> de cada app. Una app nueva con <code>vacio: { gastos: [] }</code> queda obligada a traer <code>gastos</code> como array sin tocar la validación. Sin esto, un POST <code>{"hola":"mundo"}</code> reemplazaba todo el archivo y devolvía 200.</li>
+  <li><strong>Puerta de clave en el router</strong>: un endpoint nuevo bajo <code>/api/</code> queda protegido por existir. Nadie tiene que acordarse de agregar la comprobación.</li>
+  <li><strong>Tiempo constante</strong> en la comparación de la clave.</li>
+</ul>
+<h3>Endpoints tipo</h3>
+<table>
+  <tr><th>Ruta</th><th>Qué hace</th></tr>
+  <tr><td><code>GET /api/sync</code></td><td>Devuelve el JSON de la app, con <code>_meta.sha</code>. Si el archivo no existe, devuelve el <code>vacio</code> (no es error).</td></tr>
+  <tr><td><code>POST /api/sync</code></td><td>Reescribe el archivo. Crea el archivo en el primer POST. Con <code>_baseSha</code> distinto al actual responde <strong>409</strong> con el contenido real.</td></tr>
+  <tr><td><code>GET /api/version-cartas</code></td><td>Sha del blob, sin contenido. Para sondeo barato.</td></tr>
+  <tr><td><code>GET /api/health</code></td><td>Diagnóstico: <code>tiene_github_token</code>, <code>auth_activa</code>, <code>tiene_binding_assets</code>, <code>claves_env</code>, <code>archivos</code>. <strong>Nunca expone el valor de un secret.</strong> Es el único <code>/api/</code> sin clave. Cuando algo falle, se mira este endpoint primero.</td></tr>
+</table>
+<h3>Límites de archivo</h3>
+<ul>
+  <li>Por debajo de unos 900 KB, la escritura usa la API de Contents.</li>
+  <li>Por encima, el Worker escribe con Git Data (blob → árbol → commit → ref, sin force). Parte de la cabeza actual de la rama, vuelve a mirar el sha en cada intento y responde 409 si cambió.</li>
+  <li>La lectura de archivos de más de 1 MB usa <code>git/blobs</code> (hasta 100 MB), porque Contents no devuelve contenido arriba de 1 MB.</li>
+  <li>Un gasto personal anual cabe muy holgado en un JSON. Si el archivo crece, la estrategia es paginar o separar por año, no borrar historia.</li>
+</ul>
+
+<h2 id="concurrencia">5. Sincronización y concurrencia</h2>
+<h3>Regla general</h3>
+<div class="callout">Nada se pisa en silencio y el indicador no miente. La pantalla muestra lo local al instante; si un dato no puede garantizarse, la app lo dice con un aviso claro, nunca con un "Al día".</div>
+<ul>
+  <li><strong>Cola de pendientes</strong>: una marca en <code>localStorage</code> (por ejemplo <code>expedientes_crm_pendiente</code>) indica cambios sin subir. Al abrir la app, si hay pendientes se suben <em>antes</em> de bajar. La bajada nunca pisa cambios locales.</li>
+  <li><strong>Edición durante un POST en vuelo</strong>: se sube en la vuelta siguiente. No se pierde la marca de pendiente.</li>
+  <li><strong>Guardar localmente no es cambiar datos</strong>: <code>guardarLocal()</code> persiste; <code>save()</code> = <code>guardarLocal()</code> + <code>marcarPendiente()</code>. Un cambio de estado de pantalla (por ejemplo, un filtro o el parque seleccionado) solo usa <code>guardarLocal()</code>. Medido: cada toque sin esta separación subía 240 KB y dejaba un commit.</li>
+  <li><strong>Debounce de subida</strong> (por ejemplo, 1500 ms en Proyectos) antes de POSTear.</li>
+</ul>
+<h3>Protocolo con base y fusión por registro (Seguimiento, Resoluciones, Parques)</h3>
+<ol>
+  <li>El cliente guarda una <strong>base</strong> en <code>localStorage</code>: el <code>sha</code> y el contenido que el servidor tenía la última vez (por ejemplo <code>gastos_base_v1</code>).</li>
+  <li>El POST lleva <code>_baseSha</code>. Si el sha del servidor no coincide, responde <strong>409</strong> con el contenido actual.</li>
+  <li>Con la base y el contenido remoto, el cliente sabe qué cambió de cada lado y fusiona <strong>por registro</strong>:
+    <ul>
+      <li>cambió de un lado → gana ese;</li>
+      <li>cambió en los dos y difiere → gana este dispositivo (y se registra en consola);</li>
+      <li>una baja se impone a una edición remota; una edición local de un registro que el otro dio de baja, vuelve;</li>
+      <li>listas (categorías, cuentas): lo que este dispositivo quitó se quita, lo que agregó se suma, el resto es del servidor.</li>
+    </ul>
+  </li>
+  <li><strong>Sin base</strong> (dispositivo viejo o primera vez): se trae el servidor <em>antes</em> de subir. Si un mismo registro difiere, se conservan <strong>las dos copias</strong> (la local con id nuevo). Nada se pierde.</li>
+  <li><strong>Altas con el mismo id</strong> (creadas en dos dispositivos): la que llega tarde se renumera. El generador de ids evita duplicados en el mismo milisegundo.</li>
+  <li><strong>Comparación canónica</strong> (claves ordenadas) antes de decidir que algo cambió: el servidor y el cliente no serializan igual, y eso no es un cambio.</li>
+  <li><strong>Bajas</strong>: para datos que no deben resucitar, el servidor guarda una lápida (<code>bajas: true</code>).</li>
+</ol>
+<h3>Protocolo con sondeo (Proyectos)</h3>
+<ul>
+  <li>Sondeo de versión cada ~25 s (<code>/api/version-cartas</code>), con ETag / <code>If-None-Match</code>: un 304 de GitHub no consume cuota y no baja nada.</li>
+  <li>Reintento con backoff exponencial (2 s → 4 s → 8 s, techo 60 s), con <code>errorPermanente</code> para los 4xx: no se reintenta lo que nunca va a funcionar.</li>
+</ul>
+<h3>Reintento que no se desboca</h3>
+<p>El bug más grave que encontró una auditoría: el <code>catch</code> de la subida se llamaba a sí mismo de inmediato, porque al fallar no se borraba la marca de pendiente. Medido: 62 POST por segundo, hasta 124 llamadas por segundo a la API de GitHub. Como el token es uno solo para las cuatro apps, un teléfono con mala señal agotaba la cuota de las demás.</p>
+<ul>
+  <li>Siempre con backoff exponencial y techo.</li>
+  <li>El test mide <strong>los dos lados</strong>: techo de pedidos y <strong>piso</strong> (al menos 2). Si alguien "arregla" el bucle dejando de reintentar, los cambios quedan en el teléfono y la pantalla dice guardado, que es peor.</li>
+</ul>
+
+<h2 id="seguridad">6. Seguridad y clave compartida</h2>
+<ul>
+  <li>El token nunca está en el navegador. Un solo Worker y un solo token para todas las apps.</li>
+  <li><strong>Secret <code>APP_CLAVE</code> + cabecera <code>X-Clave</code></strong> en todos los <code>/api/*</code> salvo <code>/api/health</code>.</li>
+  <li><strong>Modo transición</strong>: si el secret no está cargado, el Worker deja pasar todo. Mientras <code>/api/health</code> diga <code>auth_activa: false</code>, el agujero sigue abierto. Es parte del arreglo, no un detalle.</li>
+  <li><strong>La clave es por dispositivo</strong>, no por app: las páginas comparten origen y <code>localStorage</code>.</li>
+  <li>Ante un 401, la app abre un diálogo propio (no <code>prompt()</code>), guarda la clave y reintenta. El reintento es un <code>while</code> que espera a una persona; cancelar devuelve el 401 para que el llamador aplique su backoff.</li>
+  <li>Los estáticos no piden clave: son la cáscara. El dato está detrás de <code>/api/</code>.</li>
+  <li><strong>Lo que se sirve desde <code>public/</code> es público</strong>. Si hay datos personales en un archivo estático, hay que servirlo por el Worker detrás de la clave. Para una app de gastos, <strong>los datos van siempre por <code>/api/</code></strong>, nunca como JSON dentro de <code>public/</code>.</li>
+  <li>Pendiente recomendado: límite de intentos a la clave (Rate Limiting Rule sobre <code>/api/*</code>).</li>
+  <li>Nunca poner secretos en el repo, en el chat ni en la documentación. El secret va en <em>Runtime variables and secrets</em>.</li>
+</ul>
+
+<h2 id="datos">7. Reglas de datos</h2>
+<h3>Fechas: siempre locales</h3>
+<pre>// MAL: se interpreta como UTC; en Argentina (UTC-3) cae el día anterior
+new Date('2026-10-02')
+
+// BIEN: parsear y formatear en hora local
+parsearFecha('2026-10-02')    // Date local
+fechaISO(new Date())          // 'YYYY-MM-DD' local</pre>
+<p>Tampoco usar <code>toISOString()</code> para "hoy" ni para comparar fechas de calendario. Los tests de UI corren en varias zonas horarias.</p>
+<h3>UTF-8 en base64</h3>
+<pre>// Lectura (Worker)
+decodeURIComponent(escape(atob(contenido)))
+// Escritura (Worker)
+btoa(unescape(encodeURIComponent(texto)))</pre>
+<p><code>atob</code>/<code>btoa</code> solos rompen tildes, ñ y emojis. No simplificar.</p>
+<h3>Números, montos y moneda</h3>
+<ul>
+  <li>Guardar montos como <strong>enteros en la unidad mínima</strong> (centavos) o como string decimal validado. Nunca flotantes para sumar dinero.</li>
+  <li>Formato local con <code>Intl.NumberFormat</code> y <code>font-variant-numeric: tabular-nums</code> para alinear columnas.</li>
+  <li>Límite explícito en todos los campos numéricos (en Seguimiento el plazo tiene tope de 999). Sin tope, un valor enorme colgaba la pantalla y se sincronizaba a todos los dispositivos. Recortar también en la función de cálculo, por si el dato ya viene mal.</li>
+</ul>
+<h3>Validación en una sola función</h3>
+<p>Cada regla de validación vive en una sola función. Ejemplo de la suite: el número de expediente se valida con <code>validarNumeroExpediente()</code>, que acepta guion normal, medio o largo, porque los textos pegados desde Word o PDF cambian el guion. Un bug histórico: la validación exigía un guion que el campo nunca producía, y era imposible cargar un registro. Si se toca la validación, que siga habiendo una sola función.</p>
+<h3>HTML: todo dato pasa por <code>esc()</code></h3>
+<p>Los datos son compartidos entre dispositivos. Un valor con <code>&lt;</code> o comillas es XSS almacenado o un campo roto. Todo dato que entra a una plantilla o a un atributo pasa por <code>esc()</code>. Los handlers leen <code>this.dataset.*</code> en vez de interpolar strings en <code>onclick</code> (un nombre con apóstrofe rompía el handler).</p>
+<h3>Ids</h3>
+<ul>
+  <li>Los ids llevan el prefijo de su contexto (por ejemplo <code>E001</code>, <code>L001</code>, <code>SE001</code>) y el máximo se calcula <strong>solo dentro del prefijo</strong>.</li>
+  <li>Nada se lista desde la colección cruda: siempre por un filtro (por ejemplo, por parque). Saltear el filtro mezcla datos y el total "se ve plausible", así que el bug no se nota.</li>
+</ul>
+
+<h2 id="css">8. Sistema de diseño: tokens (CSS)</h2>
+<p>Tres capas, en este orden. Solo se edita la capa 2.</p>
+<ol>
+  <li><strong>Primitivas</strong> (<code>--ds-c-*</code>): paleta cruda. Nadie las usa fuera de <code>design-system.css</code>.</li>
+  <li><strong>Semánticas</strong> (<code>--ds-accent</code>, <code>--ds-radius-button</code>…): qué significa cada valor. <strong>Esta es la capa que se edita.</strong></li>
+  <li><strong>Alias</strong> (<code>--accent</code>, <code>--fg</code>, <code>--muted</code>…): nombres viejos apuntados a la capa 2. Sin <code>#hex</code> propios.</li>
+</ol>
+<div class="callout">Dónde tocar: color principal → <code>--ds-accent</code>; radio de botones → <code>--ds-radius-button</code>; alto de controles → <code>--ds-control-height</code>; fondo → <code>--ds-bg</code>. Una línea cambia todas las pantallas.</div>
+<h3>Orden de carga (importa)</h3>
+<pre>&lt;link rel="stylesheet" href="/design-system.css"&gt;   &lt;!-- valores --&gt;
+&lt;link rel="stylesheet" href="/ui-kit.css"&gt;          &lt;!-- componentes --&gt;
+&lt;style&gt; … &lt;/style&gt;                                &lt;!-- lo propio de la página --&gt;</pre>
+<h3>Archivo <code>design-system.css</code> (extracto real, capa 1 y 2)</h3>
+<pre>:root {
+  /* Primitivas (no usar fuera de este archivo) */
+  --ds-c-white:#ffffff;  --ds-c-gray-50:#f9fafb;  --ds-c-gray-100:#f3f4f6;
+  --ds-c-gray-200:#e5e7eb; --ds-c-gray-300:#d1d5db;
+  --ds-c-ink:#1f2937;    --ds-c-ink-soft:#6b7280;
+  --ds-c-red:#a1392c;    --ds-c-red-soft:#f7e2dd;
+  --ds-c-green:#2f7a3c;  --ds-c-green-soft:#e4f3e5;
+  --ds-c-amber:#a8650f;  --ds-c-amber-soft:#fbead0;
+  --ds-c-clay:#b05a1a;   --ds-c-clay-soft:#fbe9d8;
+  --ds-c-teal:#1f6f78;   --ds-c-teal-soft:#dcf0f1;
+  /* Serie categórica para gráficos: orden fijo, no reordenar */
+  --ds-c-cat-1:#2a78d6; --ds-c-cat-2:#eb6834; --ds-c-cat-3:#1baf7a; --ds-c-cat-4:#eda100;
+  --ds-c-cat-5:#e87ba4; --ds-c-cat-6:#008300; --ds-c-cat-7:#8c5ccc; --ds-c-cat-8:#0aa2b0;
+
+  /* Tipografía: un solo stack para todas las pantallas */
+  --ds-font-sans: Roboto, Helvetica, -apple-system, BlinkMacSystemFont,
+                  "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+:root {
+  /* Semánticas (ESTA capa se edita) */
+  --ds-accent: var(--ds-c-ink);          /* color principal: neutro, sin color de marca */
+  --ds-accent-fg: var(--ds-c-white);
+  --ds-bg: var(--ds-c-white);
+  --ds-surface: var(--ds-c-white);
+  --ds-surface-2: var(--ds-c-gray-100); /* relleno de búsqueda y chips */
+  --ds-border: var(--ds-c-gray-200);
+  --ds-border-strong: var(--ds-c-gray-300);
+  --ds-fg: var(--ds-c-ink);
+  --ds-fg-muted: var(--ds-c-ink-soft);
+  --ds-danger: var(--ds-c-red);  --ds-danger-bg: var(--ds-c-red-soft);
+  --ds-ok: var(--ds-c-green);    --ds-ok-bg: var(--ds-c-green-soft);
+  --ds-warn: var(--ds-c-amber);  --ds-warn-bg: var(--ds-c-amber-soft);
+  --ds-idle: var(--ds-c-stone);  --ds-idle-bg: var(--ds-c-stone-soft);
+
+  /* Forma */
+  --ds-radius-pill: 999px;
+  --ds-radius-button: var(--ds-radius-pill);  /* pastilla */
+  --ds-radius-card: 10px;
+  --ds-radius-panel: 12px;
+  --ds-radius-nav: 10px;
+
+  /* Medida */
+  --ds-control-height: 40px;   /* alto visual del control */
+  --ds-touch-min: 44px;        /* área táctil mínima */
+  --ds-search-height: 48px;
+  --ds-content-max: 960px;     /* mismo ancho de contenido en escritorio */
+  --ds-field-font-size: 16px;  /* iOS no hace zoom con 16px */
+  --ds-field-min-height: 44px;
+  --ds-field-radius: 7px;
+  --ds-icon-size: 18px;
+  --ds-gap: 8px;
+  --ds-padding-x: 14px;
+
+  /* Escala tipográfica de fichas: tres niveles */
+  --ds-text-title: 18px;    --ds-text-title-lh: 24px;
+  --ds-text-subtitle: 14px; --ds-text-subtitle-lh: 20px;
+  --ds-text-info: 13px;     --ds-text-info-lh: 18px;
+
+  /* Diálogos de confirmación */
+  --ds-z-confirm: 30;
+  --ds-card-pad: 18px;
+  --ds-scrim-alpha: 55%;
+
+  /* Movimiento */
+  --ds-transition: 160ms ease;
+  --ds-transition-pantalla: 220ms;
+}
+/* Base compartida de pantalla */
+* { box-sizing: border-box; }
+body {
+  max-width: var(--ds-content-max); margin: 0 auto;
+  background: var(--ds-bg); color: var(--ds-fg);
+  font-family: var(--ds-font-sans); -webkit-font-smoothing: antialiased;
+}
+/* Un solo anillo de foco para toda la suite */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--ds-accent); outline-offset: 2px;
+}
+button { font-family: inherit; cursor: pointer; }
+
+/* Transición entre pantallas (View Transitions entre documentos) */
+.bottom-nav { view-transition-name: ds-barra-apps; }
+::view-transition-group(*) { animation-duration: var(--ds-transition-pantalla); }
+::view-transition-old(root) { animation: ds-pantalla-sale var(--ds-transition-pantalla) ease both; }
+::view-transition-new(root) { animation: ds-pantalla-entra var(--ds-transition-pantalla) ease both; }
+@keyframes ds-pantalla-sale { to { opacity: 0; } }
+@keyframes ds-pantalla-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }</pre>
+<div class="callout warn">La regla <code>@view-transition{navigation:auto}</code> va <strong>inline en el &lt;head&gt; de cada página</strong>, no en el archivo compartido. El navegador decide si anima al primer render del documento; una hoja externa llega tarde. Medido: 5 de 8 navegaciones animaban con la hoja externa, 8 de 8 inline. Una animación intermitente se lee como un error.</div>
+
+<h3>Regla de herencia controlada</h3>
+<ul>
+  <li>Una página puede desviarse de un token <strong>solo redeclarando ese token puntual</strong> en su propio <code>:root</code>, con un comentario que diga por qué.</li>
+  <li>Nunca copiar la paleta entera. Para un acento propio de una app: <code>[data-app="…"] { --ds-accent: …; }</code>.</li>
+  <li>Cada desviación se lista en un test: una desviación no anotada pone la suite en rojo.</li>
+</ul>
+
+<h3>Paleta de referencia</h3>
+<div class="swatches">
+  <div class="sw"><i style="background:#1f2937"></i><span>ink / accent<br>#1f2937</span></div>
+  <div class="sw"><i style="background:#ffffff;border-bottom:1px solid #e5e7eb"></i><span>bg / surface<br>#ffffff</span></div>
+  <div class="sw"><i style="background:#f3f4f6"></i><span>surface-2<br>#f3f4f6</span></div>
+  <div class="sw"><i style="background:#e5e7eb"></i><span>border<br>#e5e7eb</span></div>
+  <div class="sw"><i style="background:#6b7280"></i><span>fg-muted<br>#6b7280</span></div>
+  <div class="sw"><i style="background:#a1392c"></i><span>danger<br>#a1392c</span></div>
+  <div class="sw"><i style="background:#2f7a3c"></i><span>ok<br>#2f7a3c</span></div>
+  <div class="sw"><i style="background:#a8650f"></i><span>warn<br>#a8650f</span></div>
+</div>
+<p>Criterio: la marca es neutra. El color solo aparece para <strong>estados y categorías</strong> (codifican información; quitarlos borraría el dato). Los gráficos usan la serie <code>--ds-c-cat-*</code> en orden fijo.</p>
+
+<h2 id="componentes">9. Componentes: botones, búsqueda, nav</h2>
+<p><code>ui-kit.css</code> no tiene valores literales: solo consume tokens. Un componente nuevo se agrega como token en la capa 2 y se usa desde el kit.</p>
+<h3>Variantes de botón por acción</h3>
+<p>Un solo componente <code>.btn</code>. El tamaño <strong>nunca</strong> cambia entre variantes: Eliminar mide lo mismo que Guardar. Las variantes se nombran por <em>rol</em>, no por la etiqueta.</p>
+<table>
+  <tr><th>Acción</th><th>Clase</th><th>Aspecto</th></tr>
+  <tr><td>Guardar</td><td><code>.btn-primary</code></td><td>Relleno con el acento</td></tr>
+  <tr><td>Resolver / acción principal alternativa</td><td><code>.btn-success</code></td><td>Relleno con el acento (no verde)</td></tr>
+  <tr><td>Editar</td><td><code>.btn-outline</code></td><td>Contorno, fondo transparente. Siempre el mismo, nunca alterna.</td></tr>
+  <tr><td>Cancelar</td><td><code>.btn-secondary</code></td><td>Contorno sobre superficie</td></tr>
+  <tr><td>Eliminar</td><td><code>.btn-danger</code></td><td>Contorno rojo, no rojo pleno (se confirma después)</td></tr>
+</table>
+<p>Modificadores de ancho: <code>.btn-grow</code> (<code>flex: 1 1 0; min-width: 0</code>) para que todos los botones de una fila midan igual, y <code>.btn-full</code>. Aplicar <code>btn-grow</code> a <strong>todos</strong> los botones de la fila, no solo al principal.</p>
+<h3>Vista previa (mismo código que el kit)</h3>
+<div class="demo">
+  <button class="btn btn-primary">Guardar</button>
+  <button class="btn btn-outline">Editar</button>
+  <button class="btn btn-secondary">Cancelar</button>
+  <button class="btn btn-danger">Eliminar</button>
+  <button class="btn btn-success">Resolver</button>
+</div>
+<div class="demo"><div class="demo-row">
+  <button class="btn btn-secondary btn-grow">Cancelar</button>
+  <button class="btn btn-danger btn-grow">Eliminar</button>
+  <button class="btn btn-primary btn-grow">Guardar</button>
+</div></div>
+<h3>Clase base <code>.btn</code> (extracto)</h3>
+<pre>.btn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--ui-gap);
+  min-height: var(--ui-control-height); padding: 0 var(--ui-padding-x);
+  border: 1px solid transparent; border-radius: var(--ui-radius-button);
+  font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.2;
+  white-space: nowrap; cursor: pointer;
+  transition: background var(--ui-transition), color var(--ui-transition),
+              border-color var(--ui-transition), transform var(--ui-transition);
+}
+.btn:active { transform: scale(.98); }
+.btn:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; }
+
+/* Área táctil de 44px sin cambiar lo que se ve (solo a lo alto) */
+@media (pointer: coarse) {
+  .btn::after { content: ""; position: absolute; left: 0; right: 0; top: 50%;
+                transform: translateY(-50%); height: var(--ui-touch-min); }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }</pre>
+<h3>Barra de búsqueda</h3>
+<ul>
+  <li>Pastilla de fondo <code>--ui-surface-soft</code>, alto 48px, lupa SVG de 20px a la izquierda, botón de limpiar que aparece solo con texto.</li>
+  <li>Se aclara (fondo y borde) al enfocar: <code>:focus-within</code>.</li>
+  <li>Busca ignorando tildes y mirando todos los campos relevantes (por ejemplo, también los tags).</li>
+  <li>La X nativa de <code>type=search</code> se oculta y se usa la propia, igual en todos los navegadores.</li>
+  <li>Cada pestaña recuerda su búsqueda al salir.</li>
+</ul>
+<h3>Barra inferior y pestañas</h3>
+<ul>
+  <li>Barra inferior fija con las apps; el ítem activo se marca con el acento; anillo de foco propio con offset hacia adentro.</li>
+  <li>Pestañas: activa con <code>--ds-tab-active</code> (gris azulado suave), inactivas con <code>--ds-surface-2</code>. Pastilla, ≥ 44px de área táctil.</li>
+  <li>Chips de filtro: 38px visuales, 44px táctiles.</li>
+</ul>
+<h3>Campos de formulario</h3>
+<ul>
+  <li>Input de 16px (iOS no hace zoom), alto mínimo 44px, radio 7px, fondo <code>--ds-surface-2</code>, borde <code>--ds-border</code>.</li>
+  <li>Etiqueta de 14px encima del campo. Errores en <code>--ds-danger</code> junto al campo, no en un cartel general.</li>
+  <li>Un campo numérico o de código sanea en el evento <code>input</code>, <strong>no</strong> en <code>keydown</code>: filtrar teclas bloquea Ctrl+V y el teclado de Android.</li>
+</ul>
+<h3>Escala tipográfica de fichas</h3>
+<p>Tres niveles en píxeles: <strong>título</strong> 18px (nombre principal), <strong>subtítulo</strong> 14px (secciones en mayúsculas), <strong>información</strong> 13px (rótulos, datos, fechas, notas). El color lo decide el rol: rótulos y títulos en <code>--ds-fg</code>, datos complementarios en <code>--ds-fg-muted</code>.</p>
+<h3>Tarjetas de listado</h3>
+<ul>
+  <li>Padding 13px × 14px, título 15px, datos 11.5px, estado 12px en pastilla.</li>
+  <li>El mismo diseño de tarjeta en todas las listas de la suite.</li>
+</ul>
+
+<h2 id="ux">10. UX y patrones de interacción</h2>
+<ul>
+  <li><strong>Respuesta inmediata</strong>: lo que se muestra sale de <code>localStorage</code>. La red va en background y nunca bloquea la pantalla.</li>
+  <li><strong>Acciones destructivas con deshacer</strong>: toast con botón <em>Deshacer</em>, no <code>confirm()</code> ni modal bloqueante. La baja real se sube <strong>después</strong> de que venza el toast; así deshacer es real. Una segunda baja reemplaza el toast y confirma la primera.</li>
+  <li><strong>Un solo panel de configuración</strong>: el popup modal. Nada de paneles duplicados con los mismos <code>id</code>.</li>
+  <li><strong>Formulario en modal</strong> en todos los anchos (desktop incluido). Guardar y Cancelar viven en el footer del modal.</li>
+  <li><strong>Botón de alta (FAB)</strong> visible en todos los anchos, siempre por debajo del overlay de los modales (<code>z-index: 14</code>).</li>
+  <li><strong>Nunca paneles fijados con <code>top: NNpx</code></strong>: se desalinean al cambiar cualquier alto.</li>
+  <li><strong>Un tag, área o categoría que ya no está en la lista</strong> se conserva al editar, con la opción «ya no está en la lista». No se pierde el dato por un cambio de catálogo.</li>
+  <li><strong>Mensajes de error con causa</strong>: un 4xx dice «El servidor rechazó los datos», no «Sin conexión».</li>
+  <li><strong>Estado de sincronización honesto</strong>: <em>Al día</em>, <em>Pendiente</em>, <em>Sin conexión</em> o <em>Error</em>, reflejando el resultado real del último POST.</li>
+  <li><strong>Accesibilidad mínima obligatoria</strong>: objetivos táctiles de 44px, anillo de foco visible, <code>role="dialog"</code> en modales, Escape cierra, el foco entra al diálogo y vuelve a su origen al cerrar, Tab no sale del diálogo.</li>
+  <li><strong>Reducir movimiento</strong>: <code>prefers-reduced-motion</code> apaga transiciones y animaciones.</li>
+  <li><strong>Sin modo oscuro</strong> (decisión del usuario: "no sé qué hace"). La app es siempre clara.</li>
+  <li><strong>Impresión</strong>: si la app imprime, se arma un área oculta (<code>#printArea</code>) y en <code>@media print</code> se oculta lo demás con <code>display:none</code> (no con <code>visibility</code>, que genera hojas en blanco).</li>
+</ul>
+
+<h2 id="header">11. Header, FAB y confirmaciones</h2>
+<h3>Header global (<code>header.js</code>)</h3>
+<pre>HeaderGlobal.init({
+  titulo: "Gastos",
+  accion: { etiqueta: "Nuevo gasto", onClick: abrirAlta },   // crea el FAB
+  menu:   [{ etiqueta: "Actualizar datos", onClick: bajar }]  // menú ⋮
+});
+HeaderGlobal.setSync("Al día", "ok");   // ok | pendiente | error</pre>
+<ul>
+  <li>Título a la izquierda, menú ⋮ de 48×48 a la derecha, en la misma posición en todas las pantallas.</li>
+  <li>La alineación la resuelve el componente: <code>init()</code> lee el padding del contenedor y lo compensa.</li>
+  <li>El estado de sync vive en el menú. Solo si falla aparece un aviso sobre el contenido.</li>
+  <li>Los iconos son trazos Lucide dibujados a mano (<code>HeaderGlobal.icono</code>): save, x, trash-2, pencil, check-circle-2, rotate-ccw, search. Mismo trazo y tamaño (18px en botones).</li>
+  <li>Sin emojis como iconos de UI: se dibujan distinto en cada sistema.</li>
+</ul>
+<h3>Confirmar cambios sin guardar (<code>confirmar-cambios.js</code>)</h3>
+<pre>const decision = await ConfirmarCambios.pedir({ ... });
+// "guardar" | "descartar" | "seguir"</pre>
+<ul>
+  <li>Toda salida de una ficha con cambios sin guardar (×, Cancelar, Escape, clic en el fondo) pasa por esta tarjeta.</li>
+  <li>"Guardar" dispara el submit normal, así los errores de validación siguen apareciendo.</li>
+  <li>Escape dentro de la tarjeta = seguir editando, y corta la propagación para no cerrar la ficha de atrás.</li>
+</ul>
+<h3>Modales</h3>
+<ul>
+  <li>Abrir y cerrar con <code>abrirOverlay()</code> / <code>cerrarOverlay()</code> (foco inicial, trampa de Tab, Escape, retorno del foco). Ver <code>modal-foco.js</code>.</li>
+  <li>Los modales de consulta (fichas) tienen su propio overlay y sus propias reglas; no mezclar con el de confirmación.</li>
+</ul>
+
+<h2 id="pwa">12. PWA, Service Worker y caché</h2>
+<ul>
+  <li><strong>HTML, <code>header.js</code>, <code>design-system.css</code>, <code>ui-kit.css</code>, <code>manifest.json</code> y logos: network-first.</strong> Con red, siempre la última; sin red, la copia cacheada.</li>
+  <li><strong>Assets que no cambian de nombre</strong>: stale-while-revalidate.</li>
+  <li><strong><code>/api/*</code> nunca se cachea</strong>: el service worker sale del camino (<code>return</code>).</li>
+  <li><strong>Regla</strong>: si algo visible cambia sin cambiar de nombre (logos, íconos, el propio manifest con <code>theme_color</code>), no va en stale-while-revalidate.</li>
+  <li><strong>No cachear respuestas de error</strong>: chequear <code>res.ok</code> antes de <code>cache.put()</code>.</li>
+  <li><code>CACHE_VERSION</code> se incrementa en cada cambio incompatible. El <code>activate</code> borra los caches viejos.</li>
+  <li><code>theme-color</code> en <code>#ffffff</code> en todas las páginas y en el manifest (es lo que pinta la barra de estado del teléfono). Si una página nueva no lo declara, la franja queda de otro color.</li>
+  <li>Íconos de inicio (<code>icon-192.png</code>, <code>icon-512.png</code>) en la lista de precarga crítica. Un ícono ya instalado en la pantalla de inicio no se actualiza solo: hay que quitar el acceso y volver a agregarlo.</li>
+  <li>Los atajos del manifest (<code>shortcuts</code>) apuntan a las páginas de cada app.</li>
+  <li><code>/api/health</code> es el diagnóstico: si algo no carga, mirar ahí primero.</li>
+</ul>
+
+<h2 id="tests">13. Tests y disciplina de verificación</h2>
+<pre>npm run test          # todo
+npm run test:ids      # ids duplicados y getElementById huérfanos (rápido)
+npm run test:worker   # worker.js contra una API de GitHub simulada
+npm run test:ui       # Playwright/Chromium, desktop y mobile
+npm run test:concurrencia   # dos dispositivos simulados</pre>
+<ul>
+  <li><strong>Test que reproduce antes de arreglar</strong>: primero el test que falla con el código actual, después el arreglo, y el test debe pasar. Para los casos entre dispositivos: un archivo dedicado de concurrencia.</li>
+  <li><strong>Un fix de UI no se da por bueno sin abrirlo en un navegador real.</strong> Varios bugs pasaron los tests unitarios y solo aparecieron con Playwright.</li>
+  <li><strong>Verde = código de salida 0 y cero fallas</strong>. "1 fallas" al final no es verde.</li>
+  <li><strong>Los tests de UI verifican comportamiento, no CSS</strong>: pisan un token en caliente y preguntan al navegador qué pinta; miden el elemento renderizado; comprueban qué recibe un toque en el centro del botón (<code>elementFromPoint</code>).</li>
+  <li><strong>Uniformidad entre pantallas</strong>: un test compara alto, radio, tipografía, alineación y tamaño de icono de los botones entre todas las apps, y el ancho dentro de cada fila de acciones.</li>
+  <li><strong>Los tests de transición</strong> escuchan el evento <code>pagereveal</code> en navegaciones reales. No sacar capturas durante la navegación: interfiere con la transición.</li>
+  <li><strong>Tests de datos reales</strong>: los conteos se hardcodean con comentario de origen. Si una baja o un import los mueve, se actualizan el número y el comentario.</li>
+  <li><strong>Los tests sirven el archivo real</strong>: si no, el servidor cae al HTML y la página tira <code>SyntaxError</code>.</li>
+  <li><strong>Chequeos de posición frágiles</strong>: no usar <code>arreglo[0]</code> después de una fusión; buscar por contenido y mostrar qué había en el mensaje.</li>
+  <li><strong>Comparar contra la base con worktree</strong>, nunca con <code>git stash</code> en una cadena de comandos largos.</li>
+  <li><strong>Suite en segundo plano con log</strong>: <code>npm test &gt; /tmp/npmtest.log 2&gt;&amp;1; echo "exit $?" &gt;&gt; /tmp/npmtest.log</code>.</li>
+</ul>
+
+<h2 id="deploy">14. Deploy y verificación</h2>
+<ul>
+  <li><strong>Automático</strong>: push a <code>main</code> → Cloudflare Workers Builds → <code>npx wrangler deploy</code>. <strong>Cada merge a <code>main</code> es un deploy en producción.</strong></li>
+  <li><strong>Build command: None.</strong> <code>public/</code> es la fuente.</li>
+  <li>Ramas de trabajo; merge a <code>main</code> solo con la suite completa en verde sobre ese árbol. Si se mergea <code>main</code> a la rama después de la última corrida, la corrida ya no vale.</li>
+  <li>Después del deploy: <code>GET /api/health</code> → <code>tiene_github_token: true</code>, <code>tiene_binding_assets: true</code>, <code>auth_activa: true</code>; y <code>GET /api/sync</code> devuelve JSON.</li>
+</ul>
+<h3>Trampas de configuración</h3>
+<table>
+  <tr><th>Dónde</th><th>Qué pasa</th></tr>
+  <tr><td>Secret en <em>Builds → Variables and secrets</em></td><td>No llega a <code>env</code> en runtime. Se perdieron horas con "token no configurado" y el código estaba bien.</td></tr>
+  <tr><td>Secret en <em>Runtime variables and secrets</em></td><td>Es el lugar correcto.</td></tr>
+  <tr><td>Secret nuevo con un deploy ya activo</td><td>No se aplica retroactivamente: hace falta un push nuevo.</td></tr>
+</table>
+
+<h2 id="trampas">15. Trampas conocidas</h2>
+<table>
+  <tr><th>Trampa</th><th>Qué hacer</th></tr>
+  <tr><td>Dos elementos con el mismo <code>id</code> en una página</td><td><code>getElementById</code> devuelve el primero y el resto queda muerto en silencio. Verificar con <code>test:ids</code>.</td></tr>
+  <tr><td>Fecha como string sin zona</td><td>Usar siempre parseo y formato locales.</td></tr>
+  <tr><td>Reintento que se llama a sí mismo sin pausa</td><td>Backoff con techo y piso en el test.</td></tr>
+  <tr><td>Reemplazar en vez de fusionar un export nuevo</td><td>Fusionar: lo que el archivo trae limpio manda; lo que el archivo no tiene se conserva.</td></tr>
+  <tr><td>Guardar un estado de pantalla con el mismo camino que un dato</td><td>Separar <code>guardarLocal()</code> de <code>save()</code>.</td></tr>
+  <tr><td>Filtros o selectores con un valor que la UI no ofrece</td><td>Descartar el filtro guardado si el valor ya no existe; si no, el selector miente.</td></tr>
+  <tr><td>Un icono o color que cambia sin cambiar de nombre de archivo</td><td>Network-first y subir <code>CACHE_VERSION</code>.</td></tr>
+  <tr><td>Flotantes para dinero</td><td>Centavos enteros.</td></tr>
+  <tr><td>Cerrar un modal sin preguntar con cambios sin guardar</td><td>Pasar por <code>ConfirmarCambios.pedir()</code>.</td></tr>
+  <tr><td>Copia vieja de un registro que el usuario dio de baja</td><td>Lápidas (<code>bajas: true</code>) y, para el próximo import, preguntar ante cualquier conflicto de criterio.</td></tr>
+</table>
+
+<h2 id="gastos">16. Aplicación a Gastos personales</h2>
+<p>Lo que se traslada directamente, y lo que hay que decidir antes de construir.</p>
+<h3>Se traslada tal cual</h3>
+<ul>
+  <li>Stack: HTML/CSS/JS vanilla, Worker de Cloudflare con static assets, JSON en un repo como almacenamiento.</li>
+  <li>Design system de tres capas, con <code>design-system.css</code> y <code>ui-kit.css</code> (copiar y cambiar solo la capa 2).</li>
+  <li>Protocolo de sync con <code>_baseSha</code>, 409, base local y fusión por registro (cada gasto es un registro con id).</li>
+  <li>Montos en centavos; fechas locales; <code>esc()</code> en todo dato; validación en una sola función.</li>
+  <li>Clave compartida <code>APP_CLAVE</code> desde el día uno, con <code>/api/health</code>.</li>
+  <li>Header global, FAB para "Nuevo gasto", confirmación de cambios sin guardar, deshacer en lugar de confirmar, tests de concurrencia y uniformidad.</li>
+</ul>
+<h3>Decisiones a tomar en el chat nuevo</h3>
+<ol>
+  <li><strong>¿Usuario único o varios?</strong> Cambia el modelo de clave (una clave o cuentas).</li>
+  <li><strong>¿Sincronizar entre dispositivos?</strong> Si sí, usar el protocolo completo; si no, solo <code>localStorage</code> con exportación.</li>
+  <li><strong>Moneda(s)</strong> y si hay conversión. Recomendado: montos en centavos y moneda explícita en cada registro.</li>
+  <li><strong>Categorías</strong>: lista fija o editable. Si es editable, aplicar la regla de "ya no está en la lista".</li>
+  <li><strong>Presupuestos y reportes</strong>: qué gráficos y con qué serie de color (<code>--ds-c-cat-*</code>, orden fijo).</li>
+  <li><strong>Adjuntos</strong> (tickets, facturas): si existen, no van en <code>public/</code>; van detrás de <code>/api/</code>.</li>
+  <li><strong>Repositorio</strong>: ¿repo nuevo o carpeta en uno existente? Un repo nuevo evita mezclar datos personales con los de expedientes.</li>
+</ol>
+<div class="callout warn">Datos personales de finanzas: el repo y el token deben ser de uso privado. Verificar la visibilidad del repositorio antes del primer push con datos reales.</div>
+
+<h3>Estructura de archivos sugerida</h3>
+<pre>gastos/
+├── wrangler.toml                  # igual que el de expedientes, sin [env.*]
+├── worker.js                      # APPS + validación + clave + GitHub
+├── package.json                   # scripts test, test:ui, test:worker, test:concurrencia
+├── gastos.json                    # datos (en el repo de datos, no en public/)
+├── public/
+│   ├── index.html                 # landing o pantalla principal
+│   ├── gastos.html                # la app
+│   ├── manifest.json
+│   ├── sw.js                      # network-first para HTML, JS y CSS
+│   ├── header.js                  # compartido (copiado de la suite)
+│   ├── confirmar-cambios.js       # compartido
+│   ├── design-system.css          # capa 1 y 2 (valores)
+│   ├── ui-kit.css                 # componentes
+│   └── icon-192.png, icon-512.png
+└── tests/
+    ├── ids.test.mjs
+    ├── worker.test.mjs
+    ├── concurrencia-gastos.test.mjs
+    └── ui.test.mjs</pre>
+
+<h2 id="prompt">17. Texto sugerido para el chat nuevo</h2>
+<p>Pegar lo siguiente como primer mensaje, junto con este documento:</p>
+<pre>Quiero construir una app de gastos personales siguiendo los lineamientos del
+documento adjunto (Expedientes CRM). Usá el mismo stack (HTML/CSS/JS vanilla, MPA,
+Cloudflare Worker con static assets, JSON en GitHub), el mismo design system de
+tres capas (design-system.css + ui-kit.css), y el mismo protocolo de sincronización
+con _baseSha, 409 y fusión por registro.
+
+Reglas que no se negocian:
+- Montos en centavos enteros; fechas siempre locales; todo dato pasa por esc().
+- APP_CLAVE + X-Clave desde el día uno; /api/health sin clave.
+- Cada cambio de sincronización arranca con un test que falla con el código actual.
+- npm test en verde antes de mergear a main (el deploy es automático).
+- Ningún dato personal dentro de public/.
+
+Antes de codear, haceme estas preguntas: usuario único o varios, sincronización
+entre dispositivos sí o no, moneda(s), categorías fijas o editables, presupuestos
+y reportes, adjuntos, y si va en un repo nuevo (recomendado).</pre>
+
+<footer>
+  Documento generado a partir del código y la documentación del proyecto Expedientes CRM (CLAUDE.md, design-system.css, ui-kit.css, worker.js, sw.js, manifest.json, wrangler.toml, package.json). Los valores de los tokens son los vigentes a la fecha; si cambian en el repo, este documento queda desactualizado.
+</footer>
+
+</body>
+</html>
