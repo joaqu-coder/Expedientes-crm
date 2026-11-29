@@ -230,6 +230,19 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .barra-track{flex:1;height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden}
 .barra-fill{height:100%;border-radius:4px}
 .barra-val{flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+.tabla-wrap{overflow-x:auto}
+.tabla-analisis{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.tabla-analisis th,.tabla-analisis td{padding:7px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.tabla-analisis th{font-size:12px;color:var(--muted);font-weight:600}
+.tabla-analisis .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tabla-analisis tr.total td{font-weight:700;border-top:2px solid var(--border)}
+.torta-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.torta{width:150px;height:150px;flex:0 0 150px}
+.torta-leyenda{list-style:none;margin:0;padding:0;flex:1 1 180px;min-width:0;font-size:13px}
+.torta-leyenda li{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.torta-leyenda .sw{width:12px;height:12px;border-radius:3px;flex:0 0 12px}
+.torta-leyenda .lab{flex:1;min-width:0}
+.torta-leyenda .pc{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Impresión: el papel es #hojaImpresion. En pantalla no se ve; al imprimir
    se oculta todo lo demás (body.imprimiendo) y sale solo el papel. */
@@ -330,6 +343,18 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 <section class="view" id="viewDash" role="tabpanel" aria-labelledby="tabDash" hidden>
   <div class="kpi-grid" id="kpiGrid"></div>
   <div class="dash-section">
+    <h3>Situación de las empresas</h3>
+    <div id="dashSituacion"></div>
+  </div>
+  <div class="dash-section">
+    <h3>Alquileres</h3>
+    <div id="dashAlquiler"></div>
+  </div>
+  <div class="dash-section">
+    <h3>Superficie según la situación de su titular</h3>
+    <div id="dashSuperficie"></div>
+  </div>
+  <div class="dash-section">
     <h3>Lotes por estado</h3>
     <div id="dashEstados"></div>
   </div>
@@ -338,12 +363,16 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     <div id="dashEscrituracion"></div>
   </div>
   <div class="dash-section">
+    <h3>Rubros (10 principales)</h3>
+    <div id="dashRubros"></div>
+  </div>
+  <div class="dash-section">
     <h3>Empresas por superficie ocupada</h3>
     <div id="dashRankingEmpresas"></div>
   </div>
   <div class="dash-section">
-    <h3>Por rubro</h3>
-    <div id="dashRubros"></div>
+    <h3>Datos a completar</h3>
+    <div id="dashCalidad"></div>
   </div>
 </section>
 
@@ -2371,41 +2400,160 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   }
 
   // ---- Dashboard ----
+  // ---- Análisis ----
+  // Todo sale del parque activo. Base de los porcentajes de empresas: las
+  // empresas vinculadas (titulares o que alquilan), la misma cifra que el
+  // contador de Empresas. Los porcentajes de alquiler se cuentan aparte porque
+  // una empresa puede estar en las dos categorías a la vez.
+  var SIT_ORDEN = ["Activa","En construcción","Sin actividad","Sin dato"];
+  var SIT_COLOR = {"Activa":"var(--ok)","En construcción":"var(--c3)","Sin actividad":"var(--danger)","Sin dato":"var(--muted)"};
+  function pctTxt(n, base){
+    if(!base) return "0 %";
+    return (Math.round(n/base*1000)/10).toLocaleString("es-AR",{maximumFractionDigits:1})+" %";
+  }
+  function nombreRubro(e){
+    var r = String(e.rubro||"").replace(/\s+/g," ").trim().toUpperCase();
+    return (r && r!=="-") ? r : "SIN RUBRO";
+  }
+  // cabeceras: textos; filas: celdas ya escapadas; total: fila opcional.
+  function tablaAnalisis(cabeceras, filas, total){
+    function celdas(arr, tag){
+      return arr.map(function(c,i){ return "<"+tag+(i>0?' class="num"':"")+">"+c+"</"+tag+">"; }).join("");
+    }
+    var h = '<div class="tabla-wrap"><table class="tabla-analisis"><thead><tr>'+celdas(cabeceras,"th")+'</tr></thead><tbody>';
+    filas.forEach(function(f){ h += "<tr>"+celdas(f,"td")+"</tr>"; });
+    if(total) h += '<tr class="total">'+celdas(total,"td")+"</tr>";
+    return h + "</tbody></table></div>";
+  }
+  // Torta con SVG. filas: {label, n}. Los trozos de 0 no se dibujan.
+  function tortaAnalisis(filas, colorFn, titulo){
+    var total = filas.reduce(function(s,f){ return s+f.n; }, 0);
+    if(!total) return '<div class="view-empty">Sin datos.</div>';
+    var cx = 60, cy = 60, r = 56, ang = -Math.PI/2, trozos = "", leyenda = "";
+    filas.forEach(function(f){
+      if(!f.n) return;
+      var frac = f.n/total, color = colorFn(f.label), a2 = ang + frac*2*Math.PI;
+      if(f.n===total){
+        trozos += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" style="fill:'+color+'"/>';
+      } else {
+        var x1 = cx + r*Math.cos(ang), y1 = cy + r*Math.sin(ang);
+        var x2 = cx + r*Math.cos(a2),  y2 = cy + r*Math.sin(a2);
+        trozos += '<path d="M'+cx+' '+cy+' L'+x1.toFixed(2)+' '+y1.toFixed(2)+' A'+r+' '+r+' 0 '+(frac>0.5?1:0)+' 1 '+x2.toFixed(2)+' '+y2.toFixed(2)+' Z" style="fill:'+color+'"/>';
+      }
+      ang = a2;
+      leyenda += '<li><span class="sw" style="background:'+color+'"></span><span class="lab">'+esc(f.label)+'</span>'+
+        '<b>'+f.n+'</b><span class="pc">'+pctTxt(f.n,total)+'</span></li>';
+    });
+    return '<div class="torta-wrap"><svg class="torta" viewBox="0 0 120 120" role="img" aria-label="'+esc(titulo)+'">'+trozos+'</svg>'+
+      '<ul class="torta-leyenda">'+leyenda+'</ul></div>';
+  }
+
   function renderDashboard(){
     var lotes = lotesDelParque();
     var empresas = empresasConVinculo();
+    var nE = empresas.length;
     var idsLote = {};
     lotes.forEach(function(l){ idsLote[l.id_lote] = true; });
     var totalSup = lotes.reduce(function(s,l){ return s + (Number(l.superficie_m2)||0); }, 0);
-    var disponibles = lotes.filter(function(l){return l.disponible;});
+    var disponibles = lotes.filter(function(l){ return l.disponible; });
     var supDisponible = disponibles.reduce(function(s,l){ return s + (Number(l.superficie_m2)||0); }, 0);
-    var sublocados = state.ocupaciones.filter(function(o){ return o.vigente && idsLote[o.id_lote]; });
-    // Lotes que figuran alquilados pero sin ocupante cargado: el origen dice
-    // que están alquilados y no dice a quién. Se cuenta aparte en vez de
-    // mezclarlo con los que sí tienen el vínculo armado — si no, el total de
-    // alquilados queda bajo y parece un dato completo.
-    var alquiladosSinOcupante = lotes.filter(function(l){
-      return String(l.estado||"")==="Alquilada" && !ocupacionDeLote(l.id_lote);
-    });
 
+    // Situación de cada empresa (declarada o deducida de sus lotes).
+    var sitDe = {};
+    empresas.forEach(function(e){ sitDe[e.id_empresa] = situacionDe(e) || "Sin dato"; });
+    var conSit = SIT_ORDEN.map(function(k){
+      return { label:k, n: empresas.filter(function(e){ return sitDe[e.id_empresa]===k; }).length };
+    });
+    var nActiva = conSit[0].n;
+
+    // Alquileres.
+    var titularesAlq = empresas.filter(empresaTieneLoteAlquilado);
+    var ocupantes = {};
+    state.ocupaciones.forEach(function(o){ if(o.vigente && idsLote[o.id_lote]) ocupantes[o.id_empresa_ocupante] = true; });
+    var nOcupantes = Object.keys(ocupantes).length;
+    var alquilados = lotes.filter(function(l){ return String(l.estado||"")==="Alquilada"; });
+    var alquiladosConOcup = alquilados.filter(function(l){ return !!ocupacionDeLote(l.id_lote); });
+    var alquiladosSinOcup = alquilados.length - alquiladosConOcup.length;
+
+    // Calidad de datos.
+    var sinContacto = empresas.filter(function(e){ return !e.mail && !e.telefono; }).length;
+    var lotesSinEstado = lotes.filter(function(l){ return !l.estado; }).length;
+    var lotesSinSup = lotes.filter(function(l){ return !(Number(l.superficie_m2)>0); }).length;
+    var lotesSinEsc = lotes.filter(function(l){ return claseEscritura(l.escritura)==="Sin dato"; }).length;
+
+    // KPIs de cabecera.
+    var escrituradas = lotes.filter(function(l){ return claseEscritura(l.escritura)==="Escriturada"; }).length;
     document.getElementById("kpiGrid").innerHTML = [
-      ["Lotes", lotes.length],
-      ["Empresas", empresas.length],
-      ["Superficie total", fmtM2(totalSup)],
-      ["Disponibles", disponibles.length+" ("+fmtM2(supDisponible)+")"],
-      ["Alquilados a un tercero", sublocados.length],
-      ["Alquilados sin ocupante cargado", alquiladosSinOcupante.length]
+      ["Empresas", nE, ""],
+      ["Activas", nActiva, pctTxt(nActiva, nE)],
+      ["En construcción", conSit[1].n, pctTxt(conSit[1].n, nE)],
+      ["Sin actividad", conSit[2].n, pctTxt(conSit[2].n, nE)],
+      ["Titulares con lote alquilado", titularesAlq.length, pctTxt(titularesAlq.length, nE)],
+      ["Lotes", lotes.length, ""],
+      ["Superficie total", fmtM2(totalSup), ""],
+      ["Disponibles", disponibles.length, fmtM2(supDisponible)],
+      ["Lotes escriturados", escrituradas, pctTxt(escrituradas, lotes.length)],
+      ["Sin situación declarada", conSit[3].n, pctTxt(conSit[3].n, nE)]
     ].map(function(kv){
-      return '<div class="kpi-card"><div class="n">'+kv[1]+'</div><div class="l">'+esc(kv[0])+'</div></div>';
+      return '<div class="kpi-card"><div class="n">'+esc(kv[1])+'</div><div class="l">'+esc(kv[0])+
+        (kv[2] ? ' · '+esc(kv[2]) : '')+'</div></div>';
     }).join("");
+
+    // Situación: torta + tabla.
+    document.getElementById("dashSituacion").innerHTML =
+      tortaAnalisis(conSit, function(k){ return SIT_COLOR[k]; }, "Empresas por situación") +
+      tablaAnalisis(["Situación","Empresas","%"],
+        conSit.map(function(f){ return [esc(f.label), f.n, pctTxt(f.n,nE)]; }),
+        ["Total", nE, pctTxt(nE,nE)]);
+
+    // Alquileres: torta (titulares con lote alquilado) + tabla.
+    var alqFilas = [
+      {label:"Titular con lote alquilado", n:titularesAlq.length},
+      {label:"Sin lote alquilado", n:nE - titularesAlq.length}
+    ];
+    document.getElementById("dashAlquiler").innerHTML =
+      tortaAnalisis(alqFilas, function(k){ return k.indexOf("Sin")===0 ? "var(--muted)" : "var(--c4)"; }, "Empresas con lote alquilado") +
+      tablaAnalisis(["Indicador","Cantidad","%"], [
+        ["Titulares con lote alquilado a un tercero", titularesAlq.length, pctTxt(titularesAlq.length, nE)],
+        ["Empresas que alquilan un lote (ocupantes vigentes)", nOcupantes, pctTxt(nOcupantes, nE)],
+        ["Lotes alquilados", alquilados.length, pctTxt(alquilados.length, lotes.length)],
+        ["  · con ocupante cargado", alquiladosConOcup.length, pctTxt(alquiladosConOcup.length, alquilados.length)],
+        ["  · sin ocupante cargado", alquiladosSinOcup, pctTxt(alquiladosSinOcup, alquilados.length)]
+      ].map(function(f){ return [esc(f[0]), f[1], f[2]]; }));
+
+    // Superficie por situación del titular (lotes con titular en el parque).
+    var supPorSit = SIT_ORDEN.map(function(k){
+      var sup = lotes.filter(function(l){ return l.id_empresa && sitDe[l.id_empresa]===k; })
+        .reduce(function(s,l){ return s+(Number(l.superficie_m2)||0); }, 0);
+      return { label:k, n:sup };
+    });
+    var supCartera = lotes.filter(function(l){ return !l.id_empresa; })
+      .reduce(function(s,l){ return s+(Number(l.superficie_m2)||0); }, 0);
+    document.getElementById("dashSuperficie").innerHTML = tablaAnalisis(["Situación del titular","Superficie","%"],
+      supPorSit.map(function(f){ return [esc(f.label), fmtM2(f.n), pctTxt(f.n,totalSup)]; }).concat([
+        ["Sin titular (cartera comercial)", fmtM2(supCartera), pctTxt(supCartera,totalSup)]
+      ]),
+      ["Total", fmtM2(totalSup), pctTxt(totalSup,totalSup)]);
 
     renderBarras("dashEstados", lotesPorEstado(lotes), function(k){
       return k==="Sin dato" ? "var(--muted)" : "var(--"+claseEstado(k)+")";
     });
-
     renderBarras("dashEscrituracion", lotesPorEscritura(lotes), function(k){
       return k==="Escriturada" ? "var(--c2)" : k==="No escriturada" ? "var(--warn)" : "var(--muted)";
     });
+
+    // Rubros: top 10 con porcentaje sobre las empresas.
+    var porRubro = {};
+    empresas.forEach(function(e){ var k = nombreRubro(e); porRubro[k] = (porRubro[k]||0)+1; });
+    var rubros = Object.keys(porRubro).map(function(k){ return {label:k, n:porRubro[k]}; })
+      .sort(function(a,b){ return b.n-a.n || a.label.localeCompare(b.label); });
+    var top = rubros.slice(0,10);
+    var resto = rubros.slice(10).reduce(function(s,f){ return s+f.n; }, 0);
+    var filasRubros = top.map(function(f){ return [esc(f.label), f.n, pctTxt(f.n,nE)]; });
+    if(resto) filasRubros.push(["Otros ("+(rubros.length-10)+" rubros)", resto, pctTxt(resto,nE)]);
+    document.getElementById("dashRubros").innerHTML =
+      '<div class="barra-row" style="margin-bottom:4px"><div class="barra-label"></div><div class="barra-track"></div><div class="barra-val">'+rubros.length+' rubros distintos</div></div>'+
+      tablaAnalisis(["Rubro","Empresas","%"], filasRubros, ["Total", nE, pctTxt(nE,nE)]);
 
     var ranking = empresas.map(function(e){
       var sup = lotesDeEmpresa(e.id_empresa).reduce(function(s,l){ return s+(Number(l.superficie_m2)||0); }, 0);
@@ -2413,12 +2561,14 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     }).filter(function(r){ return r.n>0; }).sort(function(a,b){ return b.n-a.n; }).slice(0,8);
     renderBarras("dashRankingEmpresas", ranking, function(){ return "var(--c1)"; }, fmtM2);
 
-    var porRubro = {};
-    empresas.forEach(function(e){ var k=e.rubro||"Sin rubro"; porRubro[k]=(porRubro[k]||0)+1; });
-    renderBarras("dashRubros", Object.keys(porRubro).map(function(k){ return {label:k, n:porRubro[k]}; }), function(k){
-      return k==="Sin rubro" ? "var(--muted)" : "var(--c4)";
-    });
+    document.getElementById("dashCalidad").innerHTML = tablaAnalisis(["Dato","Cantidad","%"], [
+      ["Empresas sin mail ni teléfono", sinContacto, pctTxt(sinContacto, nE)],
+      ["Lotes sin estado", lotesSinEstado, pctTxt(lotesSinEstado, lotes.length)],
+      ["Lotes sin superficie", lotesSinSup, pctTxt(lotesSinSup, lotes.length)],
+      ["Lotes sin dato de escritura", lotesSinEsc, pctTxt(lotesSinEsc, lotes.length)]
+    ].map(function(f){ return [esc(f[0]), f[1], f[2]]; }));
   }
+
 
   // {label,n} -> fila con barra proporcional al máximo del propio grupo.
   // fmt formatea el valor mostrado (por defecto el número tal cual); color
@@ -2457,10 +2607,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
   // "Análisis" en stand by (pedido del usuario, 2026-10-19): los KPIs de hoy
   // mezclan cosas que no se usan para decidir nada y hacen ruido. No se borró
-  // nada — renderDashboard() y su marcado quedan intactos; esta constante
-  // oculta la pestaña y manda #dashboard a Empresas. Para volver a
-  // encenderla, una vez acordados los KPIs: poner false acá.
-  var DASH_STANDBY = true;
+  // Análisis activo (pedido 2026-11-29). Poner true la oculta de nuevo y
+  // manda #dashboard a Empresas.
+  var DASH_STANDBY = false;
   tabDash.hidden = DASH_STANDBY;
   function vistaDeHash(h){
     if(h==="#comercial") return "comercial";

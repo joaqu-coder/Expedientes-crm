@@ -3182,17 +3182,46 @@ async function testParques(viewport, puerto) {
      'un lote comercial abre la misma ficha de lote (con su sección Titularidad)');
   await page.click('#xCloseViewLote');
 
-  // "Análisis" está en stand by hasta definir los KPIs (DASH_STANDBY en
-  // parques.html). Se verifica que la pestaña no se vea y que un #dashboard
-  // viejo —un favorito, el historial— caiga en Empresas en vez de dejar la
-  // pantalla vacía. El dashboard en sí no se prueba: el código sigue ahí pero
-  // no hay forma de llegar, y cuando se reactive este bloque vuelve a ser la
-  // prueba de KPIs de arriba.
-  ok(await page.locator('#tabDash').isHidden(), 'la pestaña Análisis está oculta (stand by)');
-  await page.evaluate(() => { location.hash = '#dashboard'; });
+  // Análisis (pedido 2026-11-29): la pestaña está activa. Se verifica contra
+  // los datos del archivo: la tabla de situación suma el total de empresas
+  // vinculadas, sus porcentajes suman 100, la torta dibuja un trozo por
+  // situación presente y la tabla de alquileres coincide con el archivo.
+  // El Análisis es del parque activo: se vuelve a Güemes antes de mirarlo.
+  await abrirFiltros(page, 'Empresas');
+  await page.locator('[data-parque-switch]:visible [data-parque="guemes"]').click();
+  await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
+  ok(await page.locator('#tabDash').isVisible(), 'la pestaña Análisis está visible');
+  await page.click('#tabDash');
+  await page.waitForSelector('#viewDash:not([hidden]) #dashSituacion table');
+  const nVinc = await page.locator('#empresasCount').textContent();
+  const kpisAn = await page.locator('#kpiGrid .kpi-card').count();
+  ok(kpisAn >= 8, `Análisis: muestra los KPIs de cabecera (${kpisAn})`);
+  const filasSit = await page.locator('#dashSituacion table tbody tr:not(.total)').evaluateAll((trs) =>
+    trs.map((tr) => [tr.cells[0].textContent.trim(), Number(tr.cells[1].textContent), parseFloat(tr.cells[2].textContent.replace(',', '.'))]));
+  const totalSit = await page.locator('#dashSituacion table tr.total td').allTextContents();
+  const sumaEmp = filasSit.reduce((acc, f) => acc + f[1], 0);
+  const sumaPct = filasSit.reduce((acc, f) => acc + f[2], 0);
+  ok(String(sumaEmp) === totalSit[1] && nVinc.includes(String(sumaEmp)),
+     `Análisis: las situaciones suman las empresas vinculadas (${sumaEmp} = ${totalSit[1]} = Empresas ${nVinc})`);
+  ok(Math.abs(sumaPct - 100) < 0.5, `Análisis: los porcentajes de situación suman 100 (${sumaPct.toFixed(1)})`);
+  ok(filasSit.map((f) => f[0]).join('|') === 'Activa|En construcción|Sin actividad|Sin dato',
+     'Análisis: la tabla de situación tiene las cuatro categorías en orden');
+  const trozos = await page.locator('#dashSituacion svg.torta path, #dashSituacion svg.torta circle').count();
+  const presentes = filasSit.filter((f) => f[1] > 0).length;
+  ok(trozos === presentes, `Análisis: la torta dibuja un trozo por situación presente (${trozos} de ${presentes})`);
+  // Alquiler contra el archivo: titulares con lote alquilado (estado Alquilada u ocupación vigente).
+  const alqEsperados = datos.empresas.filter((e) => datos.lotes.some((l) =>
+    l.id_empresa === e.id_empresa && (l.estado === 'Alquilada' || datos.ocupaciones.some((o) => o.vigente && o.id_lote === l.id_lote)))
+    && (e.id_parque || 'guemes') === 'guemes').length;
+  const filaAlq = await page.locator('#dashAlquiler table tbody tr').first().locator('td').allTextContents();
+  ok(Number(filaAlq[1]) === alqEsperados,
+     `Análisis: titulares con lote alquilado en Güemes = ${alqEsperados} (se ve ${filaAlq[1]})`);
+  // Un #dashboard viejo sigue cayendo en una pantalla con contenido.
+  await page.evaluate(() => { location.hash = '#empresas'; });
   await page.waitForSelector('#empresasList .emp-tile');
-  ok(await page.locator('#viewDash').isHidden() && await page.locator('#viewEmpresas').isVisible(),
-     'un #dashboard viejo cae en Empresas, no en una pantalla vacía');
+  await page.evaluate(() => { location.hash = '#dashboard'; });
+  await page.waitForSelector('#viewDash:not([hidden])');
+  ok(await page.locator('#viewDash').isVisible(), 'un #dashboard abre el Análisis, sin pantalla vacía');
   await page.evaluate(() => { location.hash = '#empresas'; });
   await page.waitForSelector('#empresasList .emp-tile');
 
