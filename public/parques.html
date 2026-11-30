@@ -267,7 +267,11 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   #hojaImpresion .hoja-tabla tr{break-inside:avoid}
   #hojaImpresion h2{font-size:12pt;font-weight:700;line-height:1.3;margin:0 0 6pt;padding:0;border:0;break-after:avoid}
   #hojaImpresion section + section{margin-top:15pt}
-  #hojaImpresion .hoja-bloque{break-inside:avoid}
+  /* Empresa y Contacto son bloques cortos: no se parten entre hojas. Lotes sí
+     puede partirse (con el encabezado de la tabla repetido, y sin fila cortada):
+     si no, una tabla larga se corre entera a la hoja siguiente y deja la de
+     arriba casi en blanco. */
+  #hojaImpresion .hoja-datos{break-inside:avoid}
   #hojaImpresion .hoja-nota{font-size:9pt;margin:6pt 0 0}
   #hojaImpresion .hoja-falta{font-style:italic}
   #hojaImpresion .hoja-datos{display:grid;grid-template-columns:max-content 1fr;gap:0 10pt;margin:0}

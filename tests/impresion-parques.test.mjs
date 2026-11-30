@@ -35,6 +35,9 @@
  *   CA-28 jerarquía de tamaños: parque > título > sección > cuerpo
  *   CA-29 interlineado 1,5 en el cuerpo
  *   CA-30 entre bloques hay 1,5 veces el tamaño del cuerpo
+ *   CA-31 una tabla de lotes larga puede partirse entre hojas (no se corre entera)
+ *   CA-32 Empresa y Contacto no se parten entre hojas
+ *   CA-33 ALIMENTOS SOFIA (22 lotes) sale en 2 hojas como mucho, no deja hoja casi vacía
  *
  * Ids que usa la implementación: #btnImprimirListado, #btnImprimirEmpresa,
  * #hojaImpresion (data-tipo, data-orientacion), .hoja-tabla, .hoja-lotes-libres,
@@ -46,6 +49,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -218,7 +223,10 @@ async function medidasEnPapel(page) {
     const bloques = Array.from(h.querySelectorAll('.hoja-bloque'));
     const fsCuerpo = dd ? parseFloat(getComputedStyle(dd).fontSize) : NaN;
     const lh = dd ? parseFloat(getComputedStyle(dd).lineHeight) : NaN;
+    const tituloLotes = titulos.find((t) => t.textContent.trim() === 'Lotes');
     return {
+      romperLotes: tituloLotes ? getComputedStyle(tituloLotes.parentElement).breakInside : 'sin sección Lotes',
+      romperDatos: Array.from(h.querySelectorAll('.hoja-datos')).map((d) => getComputedStyle(d).breakInside),
       bordesEncabezado: ancho(h.querySelector('.hoja-encabezado')),
       bordesTitulos: titulos.map(ancho),
       etiquetas: dts.map((dt) => getComputedStyle(dt, '::after').content.replace(/["']/g, '')),
@@ -405,6 +413,9 @@ async function correrTodo(viewport, puerto) {
       ok(p.parque > p.titulo && p.titulo > p.seccion && p.seccion > p.cuerpo,
         `CA-28: jerarquía parque > título > sección > cuerpo (${p.parque}px > ${p.titulo}px > ${p.seccion}px > ${p.cuerpo}px)`);
       ok(Math.abs(m.interlineado - 1.5) < 0.01, `CA-29: interlineado 1,5 (es ${m.interlineado.toFixed(2)})`);
+      ok(m.romperLotes !== 'avoid', `CA-31: la sección Lotes puede partirse entre hojas (break-inside: ${m.romperLotes})`);
+      ok(m.romperDatos.length === 2 && m.romperDatos.every((b) => b === 'avoid'),
+        `CA-32: Empresa y Contacto no se parten entre hojas (${m.romperDatos.join(', ')})`);
       ok(Math.abs(m.separacion / p.cuerpo - 1.5) < 0.02,
         `CA-30: entre bloques hay 1,5 veces el tamaño del cuerpo (${m.separacion}px = ${(m.separacion / p.cuerpo).toFixed(2)} × cuerpo)`);
     }
@@ -416,6 +427,42 @@ async function correrTodo(viewport, puerto) {
     // Cerramos la ficha con Escape antes de seguir.
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);
+
+    // CA-33: una ficha con tabla de lotes larga no deja una hoja casi vacía.
+    // Se mide el PDF real con pdfinfo (poppler); sin pdfinfo no se puede contar.
+    const cantLotes = (e) => lotesDe('guemes').filter((l) => l.id_empresa === e.id_empresa).length;
+    const larga = empresasDe('guemes').find((e) => cantLotes(e) >= 15);
+    if (larga) {
+      await page.locator('#empresasList .emp-tile', { hasText: larga.nombre_empresa }).first().click().catch(() => {});
+      await page.waitForTimeout(250);
+      await page.locator('#btnImprimirEmpresa').click().catch(() => {});
+      await page.waitForTimeout(100);
+      const fl = await leerHoja(page);
+      ok(fl && fl.texto.includes(larga.nombre_empresa), `CA-33: ficha de "${larga.nombre_empresa}" (${cantLotes(larga)} lotes) preparada`);
+      await page.evaluate(() => document.body.classList.add('imprimiendo'));
+      await page.emulateMedia({ media: 'print' });
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      await page.emulateMedia({ media: 'screen' });
+      await page.evaluate(() => document.body.classList.remove('imprimiendo'));
+      const archivo = path.join(os.tmpdir(), `ficha-larga-${process.pid}-${viewport.width}.pdf`);
+      fs.writeFileSync(archivo, pdf);
+      let hojas = null;
+      try {
+        const salida = execFileSync('pdfinfo', [archivo], { encoding: 'utf8' });
+        hojas = Number((salida.match(/^Pages:\s+(\d+)/m) || [])[1]);
+      } catch {
+        console.log('  SKIP : CA-33 no se contó: pdfinfo no está disponible en este entorno');
+      } finally {
+        fs.rmSync(archivo, { force: true });
+      }
+      if (hojas !== null) {
+        ok(hojas <= 2, `CA-33: "${larga.nombre_empresa}" sale en ${hojas} hojas (máximo 2; antes salía en 3 con hoja 1 casi vacía)`);
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+    } else {
+      ok(false, 'CA-33: hay una empresa de Güemes con 15 o más lotes para verificar');
+    }
 
     // CA-17 en otra ficha: contacto incompleto.
     const sinContacto = empresasDe('guemes').find((e) => !e.telefono || !e.mail);
