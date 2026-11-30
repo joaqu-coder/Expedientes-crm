@@ -756,7 +756,7 @@
     {
       "id_empresa": "E064",
       "id_empresa_original": "E064",
-      "nombre_empresa": "GRUPO CN",
+      "nombre_empresa": "CN LOGÍSTICA",
       "rubro": "Servicio de clasificación acondicionado y embolsado de materias primas para industria minera",
       "propietario_matricula": "Egpais",
       "mail": "ji@gomeznaar.com.ar",
@@ -768,7 +768,7 @@
       "linkedin": "https://www.linkedin.com/company/transclor-s.a./?originalSubdomain=ar | https://www.linkedin.com/company/combustibles-del-norte-sa/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/transclor-s.a./?originalSubdomain=ar",
       "id_parque": "guemes",
-      "ubicacion": "avda.chile 1275",
+      "ubicacion": null,
       "situacion": "Activa"
     },
     {
