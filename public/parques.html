@@ -367,10 +367,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     <div id="dashEscrituracion"></div>
   </div>
   <div class="dash-section">
-    <h3>Rubros (10 principales)</h3>
-    <div id="dashRubros"></div>
-  </div>
-  <div class="dash-section">
     <h3>Empresas por superficie ocupada</h3>
     <div id="dashRankingEmpresas"></div>
   </div>
@@ -2445,10 +2441,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     if(!base) return "0 %";
     return (Math.round(n/base*1000)/10).toLocaleString("es-AR",{maximumFractionDigits:1})+" %";
   }
-  function nombreRubro(e){
-    var r = String(e.rubro||"").replace(/\s+/g," ").trim().toUpperCase();
-    return (r && r!=="-") ? r : "SIN RUBRO";
-  }
   // cabeceras: textos; filas: celdas ya escapadas; total: fila opcional.
   function tablaAnalisis(cabeceras, filas, total){
     function celdas(arr, tag){
@@ -2575,19 +2567,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     renderBarras("dashEscrituracion", lotesPorEscritura(lotes), function(k){
       return k==="Escriturada" ? "var(--c2)" : k==="No escriturada" ? "var(--warn)" : "var(--muted)";
     });
-
-    // Rubros: top 10 con porcentaje sobre las empresas.
-    var porRubro = {};
-    empresas.forEach(function(e){ var k = nombreRubro(e); porRubro[k] = (porRubro[k]||0)+1; });
-    var rubros = Object.keys(porRubro).map(function(k){ return {label:k, n:porRubro[k]}; })
-      .sort(function(a,b){ return b.n-a.n || a.label.localeCompare(b.label); });
-    var top = rubros.slice(0,10);
-    var resto = rubros.slice(10).reduce(function(s,f){ return s+f.n; }, 0);
-    var filasRubros = top.map(function(f){ return [esc(f.label), f.n, pctTxt(f.n,nE)]; });
-    if(resto) filasRubros.push(["Otros ("+(rubros.length-10)+" rubros)", resto, pctTxt(resto,nE)]);
-    document.getElementById("dashRubros").innerHTML =
-      '<div class="barra-row" style="margin-bottom:4px"><div class="barra-label"></div><div class="barra-track"></div><div class="barra-val">'+rubros.length+' rubros distintos</div></div>'+
-      tablaAnalisis(["Rubro","Empresas","%"], filasRubros, ["Total", nE, pctTxt(nE,nE)]);
 
     var ranking = empresas.map(function(e){
       var sup = lotesDeEmpresa(e.id_empresa).reduce(function(s,l){ return s+(Number(l.superficie_m2)||0); }, 0);
