@@ -22,7 +22,8 @@
       "cargo": "Encargado",
       "pagweb": "https://www.abev8.com.ar/",
       "instagram": "https://www.instagram.com/empresaabev8/",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E002",
@@ -36,7 +37,8 @@
       "cargo": "Socio - Gerente",
       "pagweb": "https://www.sanantonioenvases.com/",
       "observacion_contactos_2024": "Desadjudicado",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E003",
@@ -53,7 +55,8 @@
       "linkedin": "https://www.linkedin.com/in/elianacabrera88/?originalSubdomain=ar",
       "observacion": "Fusionada el 2026-10-13 con el registro duplicado E004 (mismo CUIT 30710439636, sin contacto/rubro/actividad cargados): su lote L007 (2.994 m²) se reasignó acá.",
       "observacion_contactos_2024": "Sigue estando?",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E005",
@@ -67,7 +70,8 @@
       "cargo": "Socio - Gerente",
       "instagram": "https://www.instagram.com/mikuy.srl/p/CYkKskgs1yP/?hl=en",
       "linkedin": "https://www.linkedin.com/company/manuchar/ | https://www.linkedin.com/in/ignacio-antonini-014001196?original_referer=https%3A%2F%2Fwww%2Egoogle%2Ecom%2F&originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E006",
@@ -82,7 +86,8 @@
       "pagweb": "https://alimar.com.ar/",
       "instagram": "https://www.instagram.com/alimar.sa/",
       "linkedin": "https://www.linkedin.com/company/alimentos-de-argentina-s-a/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E007",
@@ -98,7 +103,8 @@
       "instagram": "https://www.instagram.com/alimentosofia/?hl=es",
       "linkedin": "https://www.linkedin.com/company/productos-alimenticios-sof%C3%ADa/?originalSubdomain=ar",
       "observacion_contactos_2024": "Sigue estando?",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E008",
@@ -112,7 +118,8 @@
       "cargo": "Gerente",
       "pagweb": "http://www.alisansrl.com.ar/",
       "observacion": "Su fila del export 2026-10-19 vuelve a mezclar datos del inquilino: mail, contacto y links quedaron como estaban (desarmados el 2026-10-18).",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E009",
@@ -120,7 +127,8 @@
       "nombre_empresa": "ASOCIACION DE APICULTORES",
       "rubro": "Agroindustria y Alimentación",
       "propietario_matricula": "Egpais",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E010",
@@ -136,7 +144,8 @@
       "instagram": "https://www.instagram.com/ceramicasaltena/?hl=es",
       "linkedin": "https://www.linkedin.com/company/ceramica-saltena/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/ceramica-saltena/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E011",
@@ -145,7 +154,8 @@
       "propietario_matricula": "COMBUSTIBLES DEL NORTE SOCIEDAD ANONIMA",
       "linkedin": "https://www.linkedin.com/company/combustibles-del-norte-sa/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/combustibles-del-norte-sa/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E012",
@@ -159,7 +169,8 @@
       "cargo": "Socio - Gerente",
       "instagram": "https://www.instagram.com/supermercados.miguelito/",
       "ubicacion": "Alberdi 139, General Güemes, Salta",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E013",
@@ -171,7 +182,8 @@
       "contacto_nombre": "Damian Leonardo Manchini",
       "cargo": "Socio - Gerente",
       "observacion": "No figura en el export normalizado del 2026-10-19; se conserva el registro anterior.",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E014",
@@ -179,7 +191,8 @@
       "nombre_empresa": "COZOFRA",
       "rubro": "CONSORCIO ZONA FRANCA",
       "propietario_matricula": "PROVINCIA DE SALTA",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E014-2",
@@ -187,7 +200,8 @@
       "nombre_empresa": "EGPAIS",
       "rubro": "Oficina de Ente de Parques y Areas Industriales",
       "propietario_matricula": "Egpais",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E015",
@@ -199,7 +213,8 @@
       "contacto_nombre": "Facundo Agustín Martinez",
       "cargo": "Socio - Gerente",
       "pagweb": "https://elasticosmym.com.ar/",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E016",
@@ -234,7 +249,8 @@
       "instagram": "https://www.instagram.com/fmfargentina/",
       "linkedin": "https://www.linkedin.com/company/fmf-group/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/fmf-group/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E018",
@@ -248,7 +264,8 @@
       "pagweb": "https://fmfsa.com/",
       "instagram": "https://instagram.com/fmfargentina/?hl=es",
       "linkedin": "https://www.linkedin.com/showcase/fmf-composites/about/",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E019",
@@ -263,7 +280,8 @@
       "pagweb": "https://fullblock.com.ar/",
       "instagram": "https://www.instagram.com/fullblockarg/",
       "linkedin": "https://www.linkedin.com/in/pedro-ricardo-manzur-771a072a/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E020",
@@ -279,7 +297,7 @@
       "linkedin": "https://www.linkedin.com/in/pedro-ricardo-manzur-771a072a/?originalSubdomain=ar | https://www.linkedin.com/showcase/fmf-composites/about/",
       "observacion": "https://www.linkedin.com/showcase/fmf-composites/about/; https://www.linkedin.com/in/pedro-ricardo-manzur-771a072a/?originalSubdomain=ar",
       "id_parque": "guemes",
-      "situacion": null,
+      "situacion": "Activa",
       "ubicacion": "",
       "instagram": "",
       "facebook": ""
@@ -297,7 +315,8 @@
       "pagweb": "http://www.lafrancisca.com/",
       "instagram": "https://www.instagram.com/lafranciscaok/",
       "linkedin": "https://www.linkedin.com/company/industrias-frigorificas-norte-grande-s-a-/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E028",
@@ -309,7 +328,8 @@
       "contacto_nombre": "Daniel Pidoux",
       "cargo": "Socio - Gerente",
       "observacion": "Ocupante actual (alquiler) de: L038, titular E008",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E038",
@@ -326,7 +346,7 @@
       "linkedin": "https://www.linkedin.com/company/ganfenglithium-latam/posts/?feedView=all",
       "ubicacion": "Juramento 80",
       "id_parque": "guemes",
-      "situacion": null,
+      "situacion": "Activa",
       "facebook": ""
     },
     {
@@ -342,7 +362,8 @@
       "pagweb": "https://distribuidoramaestro.com/",
       "instagram": "https://www.instagram.com/distribuidoramaestro_srl/",
       "linkedin": "https://www.linkedin.com/company/distribuidora-maestro-s-r-l/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E040",
@@ -358,7 +379,7 @@
       "linkedin": "https://www.linkedin.com/company/distribuidora-maestro-s-r-l/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/ganfenglithium-latam/posts/?feedView=all; https://www.linkedin.com/company/distribuidora-maestro-s-r-l/?originalSubdomain=ar",
       "id_parque": "guemes",
-      "situacion": null,
+      "situacion": "Activa",
       "ubicacion": "",
       "pagweb": "",
       "facebook": ""
@@ -375,7 +396,8 @@
       "pagweb": "https://www.manuchar.com/sv/es",
       "instagram": "https://www.instagram.com/manuchar_belgium/?hl=nl",
       "linkedin": "https://www.linkedin.com/company/manuchar/",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E043",
@@ -390,7 +412,8 @@
       "pagweb": "https://marimarimodular.com/",
       "instagram": "https://www.instagram.com/marimarimodular/",
       "linkedin": "https://www.linkedin.com/company/marimari/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E044",
@@ -407,7 +430,8 @@
       "linkedin": "https://www.linkedin.com/company/mochec/?originalSubdomain=ar",
       "ubicacion": "San Juan 106",
       "observacion": "https://www.linkedin.com/company/marimari/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E045",
@@ -422,7 +446,7 @@
       "id_parque": "guemes",
       "telefono": "",
       "contacto_nombre": "",
-      "situacion": null,
+      "situacion": "Activa",
       "mail": "proveedores@nikron.com.ar",
       "ubicacion": "",
       "instagram": "",
@@ -444,7 +468,8 @@
       "ubicacion": "Caseros 238, piso primero, oficina 1",
       "observacion": "https://www.linkedin.com/company/mochec/?originalSubdomain=ar",
       "observacion_contactos_2024": "Que lote es?",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E047",
@@ -460,7 +485,8 @@
       "instagram": "http://instagram.com/oxitesa/",
       "linkedin": "https://www.linkedin.com/company/north-cool-s.a./ | https://www.linkedin.com/company/nikron/",
       "observacion": "https://www.linkedin.com/company/nikron/; https://www.linkedin.com/company/north-cool-s.a./",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E048",
@@ -474,7 +500,8 @@
       "cargo": "Socio - Gerente",
       "instagram": "https://www.instagram.com/petitplast_sa/",
       "linkedin": "https://www.linkedin.com/company/petit-plast/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E049",
@@ -488,7 +515,8 @@
       "cargo": "Encargado",
       "linkedin": "https://www.linkedin.com/company/petit-plast/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/petit-plast/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E050",
@@ -504,7 +532,8 @@
       "instagram": "https://www.instagram.com/grupopetroandina/",
       "linkedin": "https://www.linkedin.com/company/grupopetroandina/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/grupopetroandina/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E051",
@@ -519,7 +548,8 @@
       "pagweb": "http://www.poscoargentina.com/",
       "linkedin": "https://www.linkedin.com/company/posco-argentina/?originalSubdomain=ar",
       "observacion_contactos_2024": "Contacto apis/Leiva",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E052",
@@ -531,7 +561,8 @@
       "contacto_nombre": "Francisco Ferrero",
       "cargo": "Socio - Gerente",
       "observacion": "Repuesta el 2026-10-19 por decisión del usuario («mantener»): se había dado de baja desde la app el 2026-10-17 y la fusión del export del 2026-10-19 respetó esa baja, dejando L115 y L116 sin titular. Los datos salen del registro anterior a la baja (historia de git), sin cuit ni actividad, que ya no están en el esquema. El export la nombra «AGRO CONSTRUCCIONES LA POSTA», con espacio: en la próxima fusión es la misma empresa, no un alta.",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E053",
@@ -549,7 +580,7 @@
       "ubicacion": "Parque Ind. Güemes, MANZANA 3 - PARCELA 15/16, A4430 Gral. Guemes, Salta",
       "observacion": "https://www.linkedin.com/company/posco-argentina/?originalSubdomain=ar",
       "id_parque": "guemes",
-      "situacion": null,
+      "situacion": "Activa",
       "facebook": ""
     },
     {
@@ -562,7 +593,8 @@
       "contacto_nombre": "Jorge Ayala",
       "cargo": "Encargado",
       "pagweb": "https://www.refinor.com/",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E054-2",
@@ -575,7 +607,8 @@
       "contacto_nombre": "Dario Pellegrini",
       "cargo": "Socio - Gerente",
       "observacion": "https://www.linkedin.com/in/leandro-etchezar/?originalSubdomain=ar Su fila del export 2026-10-19 vuelve a mezclar datos del inquilino: mail, contacto y links quedaron como estaban (desarmados el 2026-10-18).",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E055",
@@ -590,7 +623,8 @@
       "pagweb": "https://www.saltapetrol.com.ar/",
       "instagram": "https://www.instagram.com/grupopetroandina/",
       "linkedin": "https://www.linkedin.com/company/grupopetroandina/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E056",
@@ -606,7 +640,8 @@
       "linkedin": "https://www.linkedin.com/company/grupopetroandina/?originalSubdomain=ar | https://www.linkedin.com/company/saltapor-srl/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/grupopetroandina/?originalSubdomain=ar",
       "observacion_contactos_2024": "Sigue estando?",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E057",
@@ -620,7 +655,8 @@
       "instagram": "https://www.instagram.com/p/CzoX2X2uzV9/",
       "linkedin": "https://www.linkedin.com/company/transporte-sanchez-huerta-s-r-l/?originalSubdomain=ar | https://www.linkedin.com/company/saltapor-srl/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/saltapor-srl/?originalSubdomain=ar; https://www.linkedin.com/company/transporte-sanchez-huerta-s-r-l/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E058",
@@ -634,7 +670,8 @@
       "cargo": "Socio - Gerente",
       "pagweb": "http://www.semix.com.ar/",
       "instagram": "https://www.instagram.com/semix.arg/?hl=es",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E059",
@@ -648,7 +685,8 @@
       "cargo": "Socio - Gerente",
       "pagweb": "https://www.serviciosandinos.com.ar/",
       "linkedin": "https://www.linkedin.com/in/jose-diaz-12237641/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E060",
@@ -661,7 +699,8 @@
       "contacto_nombre": "Luis Ritzer",
       "cargo": "Socio - Gerente",
       "observacion_contactos_2024": "Que lote es?",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E061",
@@ -672,7 +711,8 @@
       "mail": "alejandro.asfora@telefonica.com",
       "contacto_nombre": "Alejandro Asfora",
       "cargo": "Encargado",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E062",
@@ -688,7 +728,8 @@
       "instagram": "https://www.instagram.com/transclor/",
       "linkedin": "https://www.linkedin.com/company/transclor-s.a./?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/in/jose-diaz-12237641/?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E063",
@@ -701,7 +742,8 @@
       "contacto_nombre": "Juliana Leanza",
       "cargo": "Encargada",
       "pagweb": "https://productos-y-servicios.ypf.com/YPF-Gas.html",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E064",
@@ -718,7 +760,8 @@
       "linkedin": "https://www.linkedin.com/company/transclor-s.a./?originalSubdomain=ar | https://www.linkedin.com/company/combustibles-del-norte-sa/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/transclor-s.a./?originalSubdomain=ar",
       "id_parque": "guemes",
-      "ubicacion": "avda.chile 1275"
+      "ubicacion": "avda.chile 1275",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E065",
@@ -730,7 +773,8 @@
       "telefono": "387 - 5354127",
       "contacto_nombre": "Cecilia Borla /Ramiro Salazar",
       "cargo": "Socio - Gerente",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E066",
@@ -746,7 +790,8 @@
       "instagram": "https://www.instagram.com/sei_sas/ | https://www.instagram.com/sei.sistemastermicos/",
       "linkedin": "https://ar.linkedin.com/company/sei-sas",
       "observacion_contactos_2024": "Sin actividad",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E067",
@@ -758,7 +803,8 @@
       "contacto_nombre": "Elio Moreno",
       "cargo": "Socio - Gerente",
       "observacion": "Ocupante actual (alquiler) de: L052, L053, titular E013",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Activa"
     },
     {
       "id_empresa": "E068",
@@ -773,7 +819,7 @@
       "linkedin": "https://www.linkedin.com/company/adionics?originalSubdomain=ar",
       "observacion": "Ocupante actual (alquiler) de: L121, titular E054-2",
       "id_parque": "guemes",
-      "situacion": null,
+      "situacion": "Activa",
       "ubicacion": "Manuel A. Castro Nº 349",
       "instagram": "",
       "facebook": ""
