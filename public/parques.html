@@ -370,10 +370,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     <h3>Empresas por superficie ocupada</h3>
     <div id="dashRankingEmpresas"></div>
   </div>
-  <div class="dash-section">
-    <h3>Datos a completar</h3>
-    <div id="dashCalidad"></div>
-  </div>
 </section>
 
 <div id="hojaImpresion" aria-hidden="true"></div>
@@ -2501,12 +2497,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     var alquiladosConOcup = alquilados.filter(function(l){ return !!ocupacionDeLote(l.id_lote); });
     var alquiladosSinOcup = alquilados.length - alquiladosConOcup.length;
 
-    // Calidad de datos.
-    var sinContacto = empresas.filter(function(e){ return !e.mail && !e.telefono; }).length;
-    var lotesSinEstado = lotes.filter(function(l){ return !l.estado; }).length;
-    var lotesSinSup = lotes.filter(function(l){ return !(Number(l.superficie_m2)>0); }).length;
-    var lotesSinEsc = lotes.filter(function(l){ return claseEscritura(l.escritura)==="Sin dato"; }).length;
-
     // KPIs de cabecera.
     var escrituradas = lotes.filter(function(l){ return claseEscritura(l.escritura)==="Escriturada"; }).length;
     document.getElementById("kpiGrid").innerHTML = [
@@ -2573,13 +2563,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       return { label: e.nombre_empresa, n: sup };
     }).filter(function(r){ return r.n>0; }).sort(function(a,b){ return b.n-a.n; }).slice(0,8);
     renderBarras("dashRankingEmpresas", ranking, function(){ return "var(--c1)"; }, fmtM2);
-
-    document.getElementById("dashCalidad").innerHTML = tablaAnalisis(["Dato","Cantidad","%"], [
-      ["Empresas sin mail ni teléfono", sinContacto, pctTxt(sinContacto, nE)],
-      ["Lotes sin estado", lotesSinEstado, pctTxt(lotesSinEstado, lotes.length)],
-      ["Lotes sin superficie", lotesSinSup, pctTxt(lotesSinSup, lotes.length)],
-      ["Lotes sin dato de escritura", lotesSinEsc, pctTxt(lotesSinEsc, lotes.length)]
-    ].map(function(f){ return [esc(f[0]), f[1], f[2]]; }));
   }
 
 
