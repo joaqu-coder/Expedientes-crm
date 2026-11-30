@@ -248,7 +248,11 @@
       "pagweb": "https://fmfsa.com/",
       "instagram": "https://instagram.com/fmfargentina/?hl=es",
       "linkedin": "https://www.linkedin.com/showcase/fmf-composites/about/",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Sin actividad",
+      "mail": "",
+      "ubicacion": "",
+      "facebook": ""
     },
     {
       "id_empresa": "E019",
