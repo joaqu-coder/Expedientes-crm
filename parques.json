@@ -717,7 +717,8 @@
       "instagram": "https://www.instagram.com/cngrupo/?hl=es",
       "linkedin": "https://www.linkedin.com/company/transclor-s.a./?originalSubdomain=ar | https://www.linkedin.com/company/combustibles-del-norte-sa/?originalSubdomain=ar",
       "observacion": "https://www.linkedin.com/company/transclor-s.a./?originalSubdomain=ar",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "ubicacion": "avda.chile 1275"
     },
     {
       "id_empresa": "E065",
@@ -773,7 +774,7 @@
       "observacion": "Ocupante actual (alquiler) de: L121, titular E054-2",
       "id_parque": "guemes",
       "situacion": null,
-      "ubicacion": "",
+      "ubicacion": "Manuel A. Castro Nº 349",
       "instagram": "",
       "facebook": ""
     },
