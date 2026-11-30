@@ -761,7 +761,13 @@
       "contacto_nombre": "Elio Moreno",
       "cargo": "Socio - Gerente",
       "observacion": "Ocupante actual (alquiler) de: L052, L053, titular E013",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Sin actividad",
+      "ubicacion": "",
+      "pagweb": "",
+      "instagram": "",
+      "facebook": "",
+      "linkedin": ""
     },
     {
       "id_empresa": "E068",
