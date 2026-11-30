@@ -128,8 +128,13 @@ async function abrirParques(browser, puerto, viewport) {
 // El tag «Filtros» cierra su panel por defecto (y al recargar). Abrirlo es
 // idempotente: si ya está abierto, no hace nada.
 async function abrirFiltros(page, vista) {
-  const btn = page.locator('#btnFiltros' + vista);
+  const btn = page.locator('#btnFiltros');
   if ((await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
+}
+
+// Elige un chip del filtro de situación (valor vacío = «Todos los estados»).
+async function elegirSituacion(page, valor) {
+  await page.click(`#filterEstadoEmpresas [data-valor="${valor}"]`);
 }
 
 async function cambiarParque(page, nombre) {
@@ -218,9 +223,9 @@ async function correrTodo(viewport, puerto) {
 
     // ---------- CA-5: filtro por situación ----------
     await abrirFiltros(page, 'Empresas');
-    const hayActiva = await page.locator('#filterEstadoEmpresas option[value="Activa"]').count();
+    const hayActiva = await page.locator('#filterEstadoEmpresas [data-valor="Activa"]').count();
     if (hayActiva) {
-      await page.selectOption('#filterEstadoEmpresas', 'Activa').catch(() => {});
+      await elegirSituacion(page, 'Activa').catch(() => {});
       await page.waitForTimeout(150);
       await btnListado.click().catch(() => {});
       await page.waitForTimeout(150);
@@ -228,18 +233,18 @@ async function correrTodo(viewport, puerto) {
       const soloActivas = hojaActiva && hojaActiva.filasListado.length > 0 &&
         hojaActiva.filasListado.every((f) => f[2].startsWith('Activa'));
       ok(soloActivas, `CA-5: con el filtro "Activa", el papel solo tiene empresas activas (${hojaActiva && hojaActiva.filasListado.length} filas)`);
-      await page.selectOption('#filterEstadoEmpresas', '').catch(() => {});
+      await elegirSituacion(page, '').catch(() => {});
       await page.waitForTimeout(150);
     } else {
       ok(false, 'CA-5: existe la opción "Activa" en el filtro de situación');
     }
 
     // ---------- CA-22: imprimir no cambia la pantalla ----------
-    const filtroAntes = await page.locator('#filterEstadoEmpresas').inputValue();
+    const filtroAntes = await page.locator('#filterEstadoEmpresas [aria-pressed="true"]').getAttribute('data-valor');
     const cantAntes = await visiblesEmpresas();
     await btnListado.click().catch(() => {});
     await page.waitForTimeout(150);
-    const filtroDespues = await page.locator('#filterEstadoEmpresas').inputValue();
+    const filtroDespues = await page.locator('#filterEstadoEmpresas [aria-pressed="true"]').getAttribute('data-valor');
     const cantDespues = await visiblesEmpresas();
     ok(filtroAntes === filtroDespues && cantAntes === cantDespues, 'CA-22: imprimir no cambia el filtro ni la cantidad de empresas visibles');
 

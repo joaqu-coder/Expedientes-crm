@@ -53,35 +53,35 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .sticky-top{position:sticky;top:0;background:var(--bg);z-index:10;border-bottom:1px solid var(--border)}
 .sticky-top .app-tabs{padding-bottom:8px}
 
-/* Selector de parque. No es un filtro más del listado: cambia el alcance de
-   TODA la pantalla (lotes, empresas y análisis). Usa el mismo patrón de
-   pestañas que el resto de las apps (ui-kit.css, .app-tabs / .app-tab). Va
-   debajo de las pestañas, al principio del contenido, y con dos parques cada
-   chip ocupa la mitad del ancho. Si solo hay un parque, la fila no se dibuja. */
-.parque-switch{margin-bottom:8px}
-/* Dentro de la barra de filtros el selector ya tiene el espacio del card (gap 12px). */
-.toolbar-card .parque-switch{margin:0}
+/* ---- Filtros ----
+   El tag «Filtros» vive en la misma fila que Empresas / Comercial / Análisis
+   (es un botón de acción, no una vista). Al abrirlo aparece un panel plano
+   debajo de la barra: sin tarjeta ni borde, con chips chicos para el parque y
+   para el estado. Empresas y Comercial comparten el panel; su contenido sigue
+   a la vista activa. En Análisis no hay filtros y el tag se oculta. */
+.parque-switch{display:flex;flex-wrap:wrap;gap:6px}
 .parque-switch[hidden]{display:none}
-.parque-chip{flex:1 1 0;min-width:0;justify-content:center}
-.parque-chip .count{font-weight:400;margin-left:4px}
 .view[hidden]{display:none}
-
-/* ---- Toolbar ---- */
-.toolbar-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:20px;display:flex;flex-direction:column;gap:12px}
-/* El campo de búsqueda lo dibuja .search-bar de ui-kit.css: acá quedan
-   solo los desplegables de filtro. */
-.toolbar-card select{background:var(--surface-2);border:1px solid var(--border);color:var(--fg);border-radius:8px;padding:8px 10px;font-size:13px}
-.toolbar-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-/* Tag «Filtros»: despliega el selector de parque y los desplegables. Cerrado por
-   defecto, como en el resto de las apps. El contador cuenta solo los filtros
-   de lista activos (el parque no es un filtro). */
-.toolbar-panel{display:flex;flex-direction:column;gap:12px}
-.toolbar-panel[hidden]{display:none}
+/* Mismo tag que en Resoluciones: una pastilla de app-tab, sin borde ni icono.
+   Abierto usa el relleno de la pestaña activa. */
 .filtros-tag[aria-expanded="true"]{background:var(--ds-tab-active);color:var(--ui-text)}
 .filtros-tag .count{margin-left:4px}
 .filtros-tag .count[hidden]{display:none}
-.toolbar-filters select{flex:1 1 150px}
-.toolbar-check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+.filtros-panel{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.filtros-panel[hidden],.filtros-grupo[hidden]{display:none}
+.filtros-grupo{display:flex;flex-direction:column;gap:8px}
+.filtros-fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.filtro-chips{display:flex;flex-wrap:wrap;gap:6px}
+.filtro-chip{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 11px;border:1px solid var(--ui-border);border-radius:var(--ui-radius-pill);background:transparent;color:var(--ui-muted);font-family:inherit;font-size:12.5px;line-height:1;white-space:nowrap;cursor:pointer;transition:background var(--ui-transition),color var(--ui-transition)}
+.filtro-chip:hover{color:var(--ui-text)}
+.filtro-chip.active,.filtro-chip[aria-pressed="true"]{background:var(--ds-tab-active);border-color:transparent;color:var(--ui-text)}
+.filtro-chip:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+.filtro-chip .count{font-weight:400;margin-left:4px}
+.filtro-select{height:28px;max-width:100%;padding:0 8px;border:1px solid var(--ui-border);border-radius:8px;background:var(--surface);color:var(--fg);font-family:inherit;font-size:12.5px}
+/* Objetivo táctil de 44px sin agrandar lo que se ve (igual que .app-tab). */
+@media (pointer:coarse){
+  .filtro-chip::after{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:var(--ui-touch-min)}
+}
 
 /* ---- Listado de tarjetas ---- */
 .lista{display:flex;flex-direction:column;gap:8px}
@@ -284,13 +284,36 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   <div class="app-search" data-buscador="comercial" hidden>
     <div class="search-bar"><input type="search" id="searchComercial" placeholder="Buscar por lote, manzana, parcela o matrícula…"></div>
   </div>
-  <div class="app-tabs" role="tablist" aria-label="Vistas">
-    <button class="app-tab tab" id="tabEmpresas" role="tab" aria-selected="true" aria-controls="viewEmpresas">Empresas</button>
-    <button class="app-tab tab" id="tabComercial" role="tab" aria-selected="false" aria-controls="viewComercial">Comercial</button>
+  <!-- Fila de vistas. «Filtros» es un botón de acción dentro de la misma fila
+       (no una vista), por eso el contenedor es un grupo y no un tablist. -->
+  <div class="app-tabs" role="group" aria-label="Vistas">
+    <button class="app-tab tab" id="tabEmpresas" aria-current="true" aria-controls="viewEmpresas">Empresas</button>
+    <button class="app-tab tab" id="tabComercial" aria-current="false" aria-controls="viewComercial">Comercial</button>
+    <button type="button" class="app-tab filtros-tag" id="btnFiltros" aria-expanded="false" aria-controls="panelFiltros">Filtros <span class="count" id="conteoFiltros" hidden></span></button>
     <!-- "Análisis" arranca oculto: está en stand by hasta definir los KPIs
          (ver DASH_STANDBY en el script). El atributo acá evita que la pestaña
          parpadee antes de que corra el JS; el interruptor real es la constante. -->
-    <button class="app-tab tab" id="tabDash" role="tab" aria-selected="false" aria-controls="viewDash" hidden>Análisis</button>
+    <button class="app-tab tab" id="tabDash" aria-current="false" aria-controls="viewDash" hidden>Análisis</button>
+  </div>
+</div>
+
+<!-- Panel de Filtros: lo comparten Empresas y Comercial. Sin tarjeta: chips
+     chicos y, en Comercial, la manzana. El parque es el mismo para toda la
+     pantalla, así que su fila va primero. -->
+<div class="filtros-panel" id="panelFiltros" hidden>
+  <div class="parque-switch" data-parque-switch role="group" aria-label="Parque industrial" hidden></div>
+  <div class="filtros-grupo" id="filtrosEmpresas">
+    <!-- Filtra por la situación de la EMPRESA (`situacion`: Activa / Sin
+         actividad / En construcción), distinta del estado del lote: una
+         titular que alquila su lote puede seguir activa. -->
+    <div class="filtro-chips" id="filterEstadoEmpresas" role="group" aria-label="Estado de la empresa"></div>
+  </div>
+  <div class="filtros-grupo" id="filtrosComercial" hidden>
+    <div class="filtro-chips" id="filterEstadoComercial" role="group" aria-label="Estado del lote"></div>
+    <div class="filtros-fila">
+      <select id="filterManzanaComercial" class="filtro-select" aria-label="Manzana"><option value="">Todas las manzanas</option></select>
+      <button type="button" class="filtro-chip" id="filterDisponibleComercial" aria-pressed="false">Solo disponibles</button>
+    </div>
   </div>
 </div>
 
@@ -300,21 +323,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      de la ficha de cada empresa, en su sub-tab Lotes — ya no hay una
      pestaña "Lotes" suelta a este nivel. -->
 <section class="view" id="viewEmpresas" role="tabpanel" aria-labelledby="tabEmpresas">
-  <div class="toolbar-card">
-    <div class="toolbar-head">
-      <button type="button" class="app-tab filtros-tag" id="btnFiltrosEmpresas" aria-expanded="false" aria-controls="panelFiltrosEmpresas">Filtros <span class="count" id="conteoFiltrosEmpresas" hidden></span></button>
-    </div>
-    <div class="toolbar-panel" id="panelFiltrosEmpresas" hidden>
-    <div class="app-tabs parque-switch" data-parque-switch role="tablist" aria-label="Parque industrial" hidden></div>
-    <div class="toolbar-filters">
-      <!-- Filtra por la situación de la EMPRESA (`situacion`: Activa / Sin
-           actividad / En construcción), que es distinta del estado del lote:
-           una titular que alquila su lote puede seguir activa. Estuvo inerte
-           hasta el 2026-10-18, cuando el dato llegó con el Sistema Salta. -->
-      <select id="filterEstadoEmpresas"><option value="">Todos los estados</option></select>
-    </div>
-    </div>
-  </div>
   <div class="tarjeta-count" id="empresasCount"></div>
   <div class="lista" id="empresasList"></div>
 </section>
@@ -322,19 +330,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 <!-- ===== VISTA COMERCIAL: lotes sin empresa — disponibles para la venta
      (ex "LIBRE: ...") y los pendientes de revisión ===== -->
 <section class="view" id="viewComercial" role="tabpanel" aria-labelledby="tabComercial" hidden>
-  <div class="toolbar-card">
-    <div class="toolbar-head">
-      <button type="button" class="app-tab filtros-tag" id="btnFiltrosComercial" aria-expanded="false" aria-controls="panelFiltrosComercial">Filtros <span class="count" id="conteoFiltrosComercial" hidden></span></button>
-    </div>
-    <div class="toolbar-panel" id="panelFiltrosComercial" hidden>
-    <div class="app-tabs parque-switch" data-parque-switch role="tablist" aria-label="Parque industrial" hidden></div>
-    <div class="toolbar-filters">
-      <select id="filterEstadoComercial"><option value="">Todos los estados</option></select>
-      <select id="filterManzanaComercial"><option value="">Todas las manzanas</option></select>
-      <label class="toolbar-check"><input type="checkbox" id="filterDisponibleComercial"> Solo disponibles para la venta</label>
-    </div>
-    </div>
-  </div>
   <div class="tarjeta-count" id="comercialCount"></div>
   <div class="lista" id="comercialList"></div>
 </section>
@@ -1215,8 +1210,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     var html = !conParques ? "" : state.parques.map(function(p){
       var activo = p.id===state.parqueActivo;
       var cuantos = state.lotes.filter(function(l){ return parqueDe(l)===p.id; }).length;
-      return '<button type="button" class="app-tab parque-chip'+(activo?" active":"")+'" role="tab" '+
-        'aria-selected="'+activo+'" data-parque="'+esc(p.id)+'">'+esc(p.nombre)+
+      return '<button type="button" class="filtro-chip parque-chip'+(activo?" active":"")+'" '+
+        'aria-pressed="'+activo+'" data-parque="'+esc(p.id)+'">'+esc(p.nombre)+
         '<span class="count">'+cuantos+'</span></button>';
     }).join("");
     document.querySelectorAll("[data-parque-switch]").forEach(function(sw){
@@ -1235,7 +1230,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
         state.searchComercial=""; state.searchEmpresas="";
         var bc = document.getElementById("searchComercial"); if(bc) bc.value="";
         var be = document.getElementById("searchEmpresas"); if(be) be.value="";
-        var dc = document.getElementById("filterDisponibleComercial"); if(dc) dc.checked=false;
         guardarLocal(); // ver save(): elegir parque no es un cambio de datos
         renderParqueSwitch();
         renderFiltros();
@@ -1356,67 +1350,82 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   // sobre ese universo, no sobre los 138 lotes totales.
   function lotesSinEmpresa(){ return lotesDelParque().filter(function(l){ return !l.id_empresa; }); }
 
-  var selSituacionEmpresas = document.getElementById("filterEstadoEmpresas");
-  var selEstadoComercial = document.getElementById("filterEstadoComercial");
+  var chipsSituacion = document.getElementById("filterEstadoEmpresas");
+  var chipsEstadoComercial = document.getElementById("filterEstadoComercial");
   var selManzanaComercial = document.getElementById("filterManzanaComercial");
-  var chkDisponibleComercial = document.getElementById("filterDisponibleComercial");
-  // Tag «Filtros»: abre/cierra el panel de su pantalla. El contador cuenta
-  // solo los filtros de lista que están puestos (estado, manzana, disponibles).
-  function setPanelFiltros(vista, abierto){
-    var btn = document.getElementById("btnFiltros"+vista);
-    var panel = document.getElementById("panelFiltros"+vista);
-    if(!btn || !panel) return;
-    btn.setAttribute("aria-expanded", abierto ? "true" : "false");
-    panel.hidden = !abierto;
+  var chipDisponibleComercial = document.getElementById("filterDisponibleComercial");
+  var btnFiltros = document.getElementById("btnFiltros");
+  var panelFiltros = document.getElementById("panelFiltros");
+  var filtrosEmpresas = document.getElementById("filtrosEmpresas");
+  var filtrosComercial = document.getElementById("filtrosComercial");
+  var vistaFiltros = "empresas";
+
+  // Tag «Filtros»: abre/cierra el panel plano debajo de la barra. Su contenido
+  // sigue a la vista (Empresas: estado de la empresa; Comercial: estado del
+  // lote, manzana y disponibles). En Análisis no hay filtros: el tag se oculta.
+  function setPanelFiltros(abierto){
+    btnFiltros.setAttribute("aria-expanded", abierto ? "true" : "false");
+    panelFiltros.hidden = !abierto;
   }
+  // El contador cuenta solo los filtros de la vista activa.
   function actualizarTagFiltros(){
-    var n = {
-      Empresas: state.filterSituacionEmpresas ? 1 : 0,
-      Comercial: (state.filterEstadoComercial?1:0)+(state.filterManzanaComercial?1:0)+(state.filterDisponibleComercial?1:0)
-    };
-    ["Empresas","Comercial"].forEach(function(v){
-      var c = document.getElementById("conteoFiltros"+v);
-      if(!c) return;
-      c.hidden = !n[v]; c.textContent = n[v] ? String(n[v]) : "";
-    });
+    var n = vistaFiltros === "comercial"
+      ? (state.filterEstadoComercial?1:0)+(state.filterManzanaComercial?1:0)+(state.filterDisponibleComercial?1:0)
+      : (state.filterSituacionEmpresas?1:0);
+    var c = document.getElementById("conteoFiltros");
+    c.hidden = !n; c.textContent = n ? String(n) : "";
   }
-  ["Empresas","Comercial"].forEach(function(v){
-    var btn = document.getElementById("btnFiltros"+v);
-    if(btn) btn.addEventListener("click", function(){
-      setPanelFiltros(v, btn.getAttribute("aria-expanded") !== "true");
-    });
+  function mostrarFiltrosDe(vista){
+    vistaFiltros = vista;
+    var comercial = vista === "comercial";
+    filtrosEmpresas.hidden = comercial;
+    filtrosComercial.hidden = !comercial;
+    btnFiltros.hidden = vista === "dashboard";
+    if(vista === "dashboard") setPanelFiltros(false);
+    actualizarTagFiltros();
+  }
+  btnFiltros.addEventListener("click", function(){
+    setPanelFiltros(btnFiltros.getAttribute("aria-expanded") !== "true");
   });
 
+  // Chips de una sola elección. Cada uno lleva su valor en data-valor; el
+  // primero es «Todos» (valor vacío).
+  function chipsHtml(opciones, actual){
+    return opciones.map(function(o){
+      var activo = o.valor === (actual || "");
+      return '<button type="button" class="filtro-chip" data-valor="'+esc(o.valor)+'" aria-pressed="'+activo+'">'+esc(o.etiqueta)+'</button>';
+    }).join("");
+  }
+  function conTodos(valores, todos){
+    return [{valor:"", etiqueta:todos}].concat(valores.map(function(v){ return {valor:v, etiqueta:v}; }));
+  }
+
   function renderFiltros(){
-    var estadoActual = selEstadoComercial.value, manzanaActual = selManzanaComercial.value;
     var universo = lotesSinEmpresa();
+    // Filtros guardados que el parque no ofrece se descartan: si no, el chip
+    // «Todos» quedaría sin marcar mientras la lista sigue filtrada a ciegas.
     var estados = Array.from(new Set(universo.map(function(l){return l.estado;}).filter(Boolean)));
-    selEstadoComercial.innerHTML = '<option value="">Todos los estados</option>'+
-      estados.map(function(e){ return '<option value="'+esc(e)+'">'+esc(e)+'</option>'; }).join("");
+    if(state.filterEstadoComercial && estados.indexOf(state.filterEstadoComercial)===-1) state.filterEstadoComercial = "";
+    chipsEstadoComercial.innerHTML = chipsHtml(conTodos(estados, "Todos los estados"), state.filterEstadoComercial);
+
     var manzanas = Array.from(new Set(universo.map(function(l){return l.manzana;}).filter(Boolean)))
       .sort(function(a,b){ return Number(a)-Number(b) || String(a).localeCompare(String(b)); });
+    var manzanasTxt = manzanas.map(String);
+    if(state.filterManzanaComercial && manzanasTxt.indexOf(String(state.filterManzanaComercial))===-1) state.filterManzanaComercial = "";
     selManzanaComercial.innerHTML = '<option value="">Todas las manzanas</option>'+
       manzanas.map(function(m){ return '<option value="'+esc(m)+'">Manzana '+esc(m)+'</option>'; }).join("");
-    selEstadoComercial.value = estadoActual; selManzanaComercial.value = manzanaActual;
+    selManzanaComercial.value = state.filterManzanaComercial || "";
+    chipDisponibleComercial.setAttribute("aria-pressed", state.filterDisponibleComercial ? "true" : "false");
 
-    // Situaciones realmente presentes en las empresas de este parque: las de
-    // Güemes vinieron sin el dato, así que ahí el desplegable queda con la
-    // única opción "Todos" en vez de ofrecer filtros que no filtran nada.
-    // Siempre todos los estados (pedido 2026-11-28): una opción sin empresas
-    // en el parque muestra el listado vacío, no un desplegable incompleto.
+    // Siempre todas las situaciones, en cualquier parque (pedido 2026-11-28):
+    // una opción sin empresas en el parque da un listado vacío, no un menú
+    // incompleto. «Alquilada» y «Escrituradas» son criterios de lote, no
+    // situaciones (ver FILTRO_ALQUILADA).
     var sits = SITUACIONES.concat([FILTRO_ALQUILADA, FILTRO_ESCRITURADAS]);
-    // El filtro elegido sobrevive en localStorage. Si al volver no está
-    // entre las opciones de este parque, `select.value = ...` no prende
-    // nada y el desplegable dice "Todos los estados" mientras la lista
-    // sigue filtrada por un valor invisible: parece que el filtro no
-    // funciona y no hay forma de sacarlo. Se descarta antes de dibujar.
     if(state.filterSituacionEmpresas && sits.indexOf(state.filterSituacionEmpresas)===-1){
       state.filterSituacionEmpresas = "";
     }
-    selSituacionEmpresas.innerHTML = '<option value="">Todos los estados</option>'+
-      sits.map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'</option>'; }).join("");
-    selSituacionEmpresas.value = state.filterSituacionEmpresas || "";
-    selSituacionEmpresas.disabled = false;
+    chipsSituacion.innerHTML = chipsHtml(conTodos(sits, "Todos los estados"), state.filterSituacionEmpresas);
     actualizarTagFiltros();
   }
   function esEgpaisSinEsc(l){ return !l.escritura && l.propietario_matricula === "Egpais"; }
@@ -1436,12 +1445,22 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   function empresaEscriturada(e){
     return lotesDeEmpresa(e.id_empresa).some(loteEscrituradoAEmpresa);
   }
-  selSituacionEmpresas.addEventListener("change", function(){
-    state.filterSituacionEmpresas = this.value; renderEmpresas();
+  // Un toque elige el chip; el que queda marcado es el filtro vigente.
+  chipsSituacion.addEventListener("click", function(e){
+    var b = e.target.closest("[data-valor]"); if(!b) return;
+    state.filterSituacionEmpresas = b.getAttribute("data-valor") || "";
+    renderFiltros(); renderEmpresas();
   });
-  selEstadoComercial.addEventListener("change", function(){ state.filterEstadoComercial=this.value; renderComercial(); });
-  selManzanaComercial.addEventListener("change", function(){ state.filterManzanaComercial=this.value; renderComercial(); });
-  chkDisponibleComercial.addEventListener("change", function(){ state.filterDisponibleComercial=this.checked; renderComercial(); });
+  chipsEstadoComercial.addEventListener("click", function(e){
+    var b = e.target.closest("[data-valor]"); if(!b) return;
+    state.filterEstadoComercial = b.getAttribute("data-valor") || "";
+    renderFiltros(); renderComercial();
+  });
+  selManzanaComercial.addEventListener("change", function(){ state.filterManzanaComercial=this.value; renderFiltros(); renderComercial(); });
+  chipDisponibleComercial.addEventListener("click", function(){
+    state.filterDisponibleComercial = !state.filterDisponibleComercial;
+    renderFiltros(); renderComercial();
+  });
   document.getElementById("searchComercial").addEventListener("input", function(){ state.searchComercial=this.value.toLowerCase(); renderComercial(); });
   document.getElementById("searchEmpresas").addEventListener("input", function(){ state.searchEmpresas=this.value.toLowerCase(); renderEmpresas(); });
 
@@ -2625,9 +2644,12 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     tabEmpresas.classList.toggle("active", isEmpresas);
     tabComercial.classList.toggle("active", isComercial);
     tabDash.classList.toggle("active", isDash);
-    tabEmpresas.setAttribute("aria-selected", String(isEmpresas));
-    tabComercial.setAttribute("aria-selected", String(isComercial));
-    tabDash.setAttribute("aria-selected", String(isDash));
+    tabEmpresas.setAttribute("aria-current", String(isEmpresas));
+    tabComercial.setAttribute("aria-current", String(isComercial));
+    tabDash.setAttribute("aria-current", String(isDash));
+    // «Filtros» sigue a la vista: el panel de Empresas o el de Comercial. En
+    // Análisis no hay filtros y el tag se oculta (mostrarFiltrosDe lo cierra).
+    mostrarFiltrosDe(isComercial ? "comercial" : isDash ? "dashboard" : "empresas");
     // La búsqueda va debajo del título, arriba de las pestañas: muestra la de
     // la vista activa. El Análisis no tiene buscador.
     document.querySelector('[data-buscador="empresas"]').hidden = !isEmpresas;

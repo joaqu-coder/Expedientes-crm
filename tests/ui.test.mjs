@@ -2686,8 +2686,13 @@ async function testEscalaOtrasFichas() {
 // El tag «Filtros» cierra su panel por defecto (y al recargar). Abrirlo es
 // idempotente: si ya está abierto, no hace nada.
 async function abrirFiltros(page, vista) {
-  const btn = page.locator('#btnFiltros' + vista);
+  const btn = page.locator('#btnFiltros');
   if ((await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
+}
+
+// Elige un chip del filtro de situación (valor vacío = «Todos los estados»).
+async function elegirSituacion(page, valor) {
+  await page.click(`#filterEstadoEmpresas [data-valor="${valor}"]`);
 }
 
 async function testParques(viewport, puerto) {
@@ -2834,20 +2839,20 @@ async function testParques(viewport, puerto) {
      'E042 quedó como baja (lápida) y no vuelve a subir en una fusión');
   // Tag «Filtros» (pedido 2026-11-29): el selector de parque y "Todos los
   // estados" van dentro del panel que abre el tag, cerrado por defecto.
-  ok(!(await page.locator('#panelFiltrosEmpresas').isVisible()), 'Filtros: el panel arranca cerrado');
-  ok((await page.locator('#btnFiltrosEmpresas').textContent()).trim().startsWith('Filtros'), 'Filtros: el tag dice "Filtros"');
-  await page.click('#btnFiltrosEmpresas');
-  ok(await page.locator('#panelFiltrosEmpresas [data-parque-switch]:visible .parque-chip').count() === 2,
+  ok(!(await page.locator('#panelFiltros').isVisible()), 'Filtros: el panel arranca cerrado');
+  ok((await page.locator('#btnFiltros').textContent()).trim().startsWith('Filtros'), 'Filtros: el tag dice "Filtros"');
+  await page.click('#btnFiltros');
+  ok(await page.locator('#panelFiltros [data-parque-switch]:visible .parque-chip').count() === 2,
      'Filtros: el panel abierto contiene el selector de Güemes y Salta');
-  ok(await page.locator('#panelFiltrosEmpresas #filterEstadoEmpresas').isVisible(),
+  ok(await page.locator('#panelFiltros #filterEstadoEmpresas').isVisible(),
      'Filtros: "Todos los estados" está dentro del panel');
-  ok(!(await page.locator('#conteoFiltrosEmpresas').isVisible()), 'Filtros: sin filtros puestos el contador no se ve');
-  await page.selectOption('#filterEstadoEmpresas', 'Activa');
-  ok((await page.locator('#conteoFiltrosEmpresas').textContent()) === '1' && (await page.locator('#conteoFiltrosEmpresas').isVisible()),
+  ok(!(await page.locator('#conteoFiltros').isVisible()), 'Filtros: sin filtros puestos el contador no se ve');
+  await elegirSituacion(page, 'Activa');
+  ok((await page.locator('#conteoFiltros').textContent()) === '1' && (await page.locator('#conteoFiltros').isVisible()),
      'Filtros: con un estado elegido el contador marca 1');
-  await page.selectOption('#filterEstadoEmpresas', '');
-  await page.click('#btnFiltrosEmpresas');
-  ok(!(await page.locator('#panelFiltrosEmpresas').isVisible()), 'Filtros: el tag cierra el panel');
+  await elegirSituacion(page, '');
+  await page.click('#btnFiltros');
+  ok(!(await page.locator('#panelFiltros').isVisible()), 'Filtros: el tag cierra el panel');
   await abrirFiltros(page, 'Empresas');
   await abrirFiltros(page, 'Empresas');
   ok((await page.locator('[data-parque-switch]:visible .parque-chip').count()) === 2,
@@ -2856,8 +2861,43 @@ async function testParques(viewport, puerto) {
   ok((await page.locator('[data-parque-switch]:visible .parque-chip.active').textContent()).includes('Güemes'),
      'arranca en Güemes, con el chip activo marcado');
   await abrirFiltros(page, 'Empresas');
-  ok(await page.locator('#filterEstadoEmpresas option', { hasText: 'Todos los estados' }).count() === 1,
-     'el listado de Empresas tiene el filtro "Todos los estados"');
+  ok(await page.locator('#filterEstadoEmpresas [data-valor=""]', { hasText: 'Todos los estados' }).count() === 1,
+     'el listado de Empresas tiene el chip "Todos los estados"');
+
+  // Diseño de Filtros (pedido 2026-11-30): el tag va en la misma fila que las
+  // vistas, entre Comercial y Análisis; el panel es plano (sin tarjeta ni
+  // borde) y los chips de parque y de estado son chicos.
+  {
+    const orden = await page.evaluate(() => {
+      const a = document.getElementById('tabComercial');
+      const f = document.getElementById('btnFiltros');
+      const d = document.getElementById('tabDash');
+      return {
+        mismaFila: a.parentElement === f.parentElement && f.parentElement === d.parentElement,
+        entre: !!(a.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+               !!(f.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING),
+      };
+    });
+    ok(orden.mismaFila && orden.entre, 'Filtros va en la misma fila que las vistas, entre Comercial y Análisis');
+    const plano = await page.evaluate(() => {
+      const cs = getComputedStyle(document.getElementById('panelFiltros'));
+      return { borde: cs.borderTopWidth, fondo: cs.backgroundColor };
+    });
+    ok(plano.borde === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(plano.fondo),
+       `el panel de Filtros es plano, sin borde ni fondo (${JSON.stringify(plano)})`);
+    const alturas = await page.evaluate(() => {
+      const chips = [...document.querySelectorAll('#panelFiltros .parque-chip, #panelFiltros #filterEstadoEmpresas .filtro-chip')]
+        .filter((c) => c.offsetParent !== null);
+      return { tab: document.getElementById('tabEmpresas').getBoundingClientRect().height,
+               chips: chips.map((c) => Math.round(c.getBoundingClientRect().height)) };
+    });
+    ok(alturas.chips.length > 0 && alturas.chips.every((h) => h <= 30 && h < alturas.tab),
+       `los chips de parque y de estado son más chicos que las pestañas (${alturas.chips.join(', ')} px; pestaña ${alturas.tab} px)`);
+    await page.click('#tabDash');
+    ok(!(await page.locator('#btnFiltros').isVisible()), 'en Análisis el tag Filtros se oculta: no hay nada que filtrar');
+    await page.click('#tabEmpresas');
+    ok(await page.locator('#btnFiltros').isVisible(), 'al volver a Empresas el tag Filtros vuelve');
+  }
 
   // ======================================================================
   // El filtro de situación tiene que FILTRAR, en los dos parques
@@ -2894,8 +2934,8 @@ async function testParques(viewport, puerto) {
     await page.locator(`[data-parque-switch]:visible [data-parque="${parque}"]`).click();
     await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
     await abrirFiltros(page, 'Empresas');
-    const opciones = await page.locator('#filterEstadoEmpresas option').evaluateAll((os) =>
-      os.map((o) => o.value).filter(Boolean));
+    const opciones = await page.locator('#filterEstadoEmpresas [data-valor]').evaluateAll((os) =>
+      os.map((o) => o.getAttribute('data-valor')).filter(Boolean));
     // Pedido 2026-11-28: el desplegable ofrece siempre todos los estados, en
     // cualquier parque (un estado sin empresas da un listado vacío).
     const presentes = ['Activa', 'Sin actividad', 'En construcción', 'Alquilada', 'Escrituradas'];
@@ -2906,14 +2946,14 @@ async function testParques(viewport, puerto) {
        `${parque}: el filtro de situación está habilitado`);
     for (const valor of presentes) {
       await abrirFiltros(page, 'Empresas');
-      await page.selectOption('#filterEstadoEmpresas', valor);
+      await elegirSituacion(page, valor);
       await page.waitForTimeout(120);
       const esperadas = cuenta(empresasDel, valor);
       ok((await page.locator('#empresasList .emp-tile').count()) === esperadas,
          `${parque}: filtrar por "${valor}" deja las ${esperadas} empresas que corresponden`);
     }
     await abrirFiltros(page, 'Empresas');
-    await page.selectOption('#filterEstadoEmpresas', '');
+    await elegirSituacion(page, '');
     await page.waitForTimeout(120);
     ok((await page.locator('#empresasList .emp-tile').count()) === empresasDel.length,
        `${parque}: volver a "Todos los estados" muestra las ${empresasDel.length} empresas otra vez`);
@@ -2931,10 +2971,10 @@ async function testParques(viewport, puerto) {
     datos.lotes.some((l) => l.id_empresa === e.id_empresa && loteEscrituradoAEmpresa(l))
   );
   await abrirFiltros(page, 'Empresas');
-  ok((await page.locator('#filterEstadoEmpresas option[value="Escrituradas"]').count()) === 1,
+  ok((await page.locator('#filterEstadoEmpresas [data-valor="Escrituradas"]').count()) === 1,
      'el select de estado ofrece la opción "Escrituradas" en Güemes');
   await abrirFiltros(page, 'Empresas');
-  await page.selectOption('#filterEstadoEmpresas', 'Escrituradas');
+  await elegirSituacion(page, 'Escrituradas');
   await page.waitForTimeout(150);
   const conFiltroEsc = await page.locator('#empresasList .emp-tile').count();
   ok(conFiltroEsc === escrituradasEsperadas.length,
@@ -2945,7 +2985,7 @@ async function testParques(viewport, puerto) {
   );
   ok(todasCalifican, 'todas las tarjetas visibles con el filtro "Escrituradas" tienen al menos un lote no Egpais');
   await abrirFiltros(page, 'Empresas');
-  await page.selectOption('#filterEstadoEmpresas', '');
+  await elegirSituacion(page, '');
   await page.waitForTimeout(150);
   ok((await page.locator('#empresasList .emp-tile').count()) === vinculadasGuemes.length,
      'volver a "Todos los estados" restaura el listado completo de Güemes');
@@ -4355,7 +4395,7 @@ async function testEspaciadoYAncho(puerto) {
   const espacios = {
     seguimiento: { ref: '.area-btn', sig: '#expedientesList' },
     proyectos: { ref: '.app-tabs', sig: null },
-    parques: { ref: '.app-tabs', sig: null },
+    parques: { ref: '.parque-switch', sig: null },
     // Resoluciones no tiene fila de chips: la búsqueda con «Filtros» es lo que va sobre el listado.
     resoluciones: { ref: '.app-tabs', sig: null },
   };
@@ -4363,7 +4403,7 @@ async function testEspaciadoYAncho(puerto) {
     await movil.goto(`http://localhost:${puerto}/${p}.html`, { waitUntil: 'networkidle' });
     await movil.waitForTimeout(200);
     // Parques: el selector vive dentro del panel del tag «Filtros», cerrado por defecto.
-    if (p === 'parques') await movil.click('#btnFiltrosEmpresas');
+    if (p === 'parques') await movil.click('#btnFiltros');
     const medidas = await movil.evaluate((cfg) => {
       const visible = (el) => el && el.offsetParent !== null && el.getBoundingClientRect().height > 0;
       const filas = [...document.querySelectorAll(cfg.ref)].filter((f) => visible(f) && !f.closest('.sticky-top'));
@@ -4380,9 +4420,9 @@ async function testEspaciadoYAncho(puerto) {
     }, espacios[p]);
     // Seguimiento va a 16px (los chips se apretaban contra las tarjetas); las
     // demás siguen a 8px. Cada una se mide contra su propio valor pedido.
-    // Parques: el selector de parque vive dentro de la barra de filtros, así que
-    // su espacio es el del card (12px), no el de una fila suelta.
-    const esperado = p === 'seguimiento' ? 16 : p === 'parques' ? 12 : 8;
+    // Parques: el selector de parque es la primera fila del panel de Filtros;
+    // lo que sigue es el grupo de estado, a la distancia de la columna del panel (10px).
+    const esperado = p === 'seguimiento' ? 16 : p === 'parques' ? 10 : 8;
     for (const gap of medidas) {
       ok(Math.abs(gap - esperado) < 0.6, `${p} (390px): la fila de chips queda a ${esperado}px de lo que sigue (${gap}px)`);
     }

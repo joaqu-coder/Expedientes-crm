@@ -122,7 +122,8 @@
     "Patrón único de pestañas en ui-kit.css (.app-tabs / .app-tab), también para chips de parque, secciones del Análisis y sub-pestañas de la ficha.",
     "Proyectos: filtros avanzados en panel desplegable; plazo fuera del encabezado, con Guardar/Cancelar en Análisis › Urgencias.",
     "Logos entre dispositivos: /logos/* pasa a network-first en sw.js. Antes, stale-while-revalidate mostraba el logo viejo en un dispositivo con caché tras reemplazar el archivo con el mismo nombre. Sin conexión sigue el fallback a caché. CACHE_VERSION v11 limpia el caché v10. Test: tests/logos-dispositivos.test.mjs (en test:concurrencia).",
-    "Íconos: icon-512 reencuadrado y centrado (antes tocaba los bordes); icon-192 regenerado desde el 512 (no pixela); íconos network-first en sw.js. Test en tests/logos.test.mjs."
+    "Íconos: icon-512 reencuadrado y centrado (antes tocaba los bordes); icon-192 regenerado desde el 512 (no pixela); íconos network-first en sw.js. Test en tests/logos.test.mjs.",
+    "2026-11-30 (Parques, filtros): Filtros pasa a la fila de vistas (Empresas, Comercial, Filtros, Análisis) con el mismo tag que Resoluciones; el panel es plano, sin tarjeta, con chips chicos de parque y de estado (Comercial: estado, manzana y disponibles). En Análisis el tag se oculta. Tests: testParques() en tests/ui.test.mjs y tests/impresion-parques.test.mjs actualizados al nuevo marcado. Pendiente: en celular la fila de vistas se desplaza en horizontal (el texto Filtros no entra con el padding de las pestañas); decidir si el tag pasa a icono en pantallas angostas."
   ],
   "verificado_con": "npm test en verde (exit 0, 973 OK, 0 fallas) sobre fc04d74, antes del merge fast-forward a main. Ícono: 512 reencuadrado (márgenes 61/62/63/64 px), 192 reducido desde el 512.",
   "endpoints": {
