@@ -26,6 +26,16 @@
  *   CA-22 imprimir no cambia los filtros de la pantalla
  *   CA-23 menú ⋮ y Ctrl+P imprimen directo: la ficha si hay una abierta, si no el listado
  *
+ * Ajuste del 2026-11-30 (ficha de empresa en papel):
+ *   CA-24 sin «Impreso el…» en el encabezado (la fecha no se imprime)
+ *   CA-25 encabezado: «Parque Industrial de Güemes» (Salta: «Parque Industrial Salta»),
+ *         «Ficha de empresa» y, abajo, el nombre de la empresa
+ *   CA-26 sin líneas: ni bajo el encabezado ni bajo Empresa, Lotes y Contacto
+ *   CA-27 cada etiqueta de Empresa y Contacto lleva dos puntos
+ *   CA-28 jerarquía de tamaños: parque > título > sección > cuerpo
+ *   CA-29 interlineado 1,5 en el cuerpo
+ *   CA-30 entre bloques hay 1,5 veces el tamaño del cuerpo
+ *
  * Ids que usa la implementación: #btnImprimirListado, #btnImprimirEmpresa,
  * #hojaImpresion (data-tipo, data-orientacion), .hoja-tabla, .hoja-lotes-libres,
  * .hoja-encabezado, .hoja-parque.
@@ -70,6 +80,8 @@ const lotesDe = (p) => DATOS.lotes.filter((l) => delParque(l, p));
 const empresasDe = (p) => DATOS.empresas.filter((e) => delParque(e, p));
 const libresDe = (p) => lotesDe(p).filter((l) => !l.id_empresa);
 const nombreEmp = (id) => (DATOS.empresas.find((e) => e.id_empresa === id) || {}).nombre_empresa;
+// Cómo se llama cada parque en el papel (encabezado), no en los chips de pantalla.
+const parqueEsperado = { guemes: 'Parque Industrial de Güemes', salta: 'Parque Industrial Salta' };
 
 function servidor() {
   return http.createServer((req, res) => {
@@ -153,6 +165,7 @@ async function leerHoja(page) {
       tipo: h.dataset.tipo,
       orientacion: h.dataset.orientacion,
       parque: (h.querySelector('.hoja-parque') || {}).textContent || '',
+      meta: (h.querySelector('.hoja-meta') || {}).textContent || '',
       filasListado: filas(':scope > .hoja-tabla tbody tr'),
       texto: h.textContent,
       html: h.outerHTML,
@@ -189,6 +202,36 @@ async function estadoEnPapel(page) {
   return estado;
 }
 
+// Medidas del papel de la ficha en media print: líneas, dos puntos, tamaños,
+// interlineado y separación entre bloques. Se leen con getComputedStyle, así
+// que miden lo que el navegador va a imprimir, no lo que dice el CSS.
+async function medidasEnPapel(page) {
+  await page.evaluate(() => document.body.classList.add('imprimiendo'));
+  await page.emulateMedia({ media: 'print' });
+  const medidas = await page.evaluate(() => {
+    const h = document.getElementById('hojaImpresion');
+    const px = (el) => (el ? parseFloat(getComputedStyle(el).fontSize) : NaN);
+    const ancho = (el) => (el ? parseFloat(getComputedStyle(el).borderBottomWidth) || 0 : 0);
+    const titulos = Array.from(h.querySelectorAll('h2'));
+    const dts = Array.from(h.querySelectorAll('.hoja-datos dt'));
+    const dd = h.querySelector('.hoja-datos dd');
+    const bloques = Array.from(h.querySelectorAll('.hoja-bloque'));
+    const fsCuerpo = dd ? parseFloat(getComputedStyle(dd).fontSize) : NaN;
+    const lh = dd ? parseFloat(getComputedStyle(dd).lineHeight) : NaN;
+    return {
+      bordesEncabezado: ancho(h.querySelector('.hoja-encabezado')),
+      bordesTitulos: titulos.map(ancho),
+      etiquetas: dts.map((dt) => getComputedStyle(dt, '::after').content.replace(/["']/g, '')),
+      px: { parque: px(h.querySelector('.hoja-parque')), titulo: px(h.querySelector('.hoja-titulo')), seccion: px(titulos[0]), cuerpo: fsCuerpo },
+      interlineado: lh / fsCuerpo,
+      separacion: bloques[1] ? parseFloat(getComputedStyle(bloques[1]).marginTop) : NaN,
+    };
+  });
+  await page.emulateMedia({ media: 'screen' });
+  await page.evaluate(() => document.body.classList.remove('imprimiendo'));
+  return medidas;
+}
+
 async function correrTodo(viewport, puerto) {
   const etiqueta = viewport.width >= 1000 ? 'DESKTOP' : 'MOBILE';
   console.log(`\n=== IMPRESIÓN PARQUES (${etiqueta} ${viewport.width}x${viewport.height}) ===`);
@@ -218,8 +261,7 @@ async function correrTodo(viewport, puerto) {
       `CA-4: las filas del papel coinciden con las empresas visibles (${hoja ? hoja.filasListado.length : 0} de ${visibles})`);
 
     // ---------- CA-3: parque ----------
-    const parqueActivoNombre = (DATOS.parques.find((p) => p.id === 'guemes') || {}).nombre;
-    ok(hoja && hoja.parque === parqueActivoNombre, `CA-3: el papel dice el parque activo ("${hoja && hoja.parque}")`);
+    ok(hoja && hoja.parque === parqueEsperado.guemes, `CA-3: el papel dice el parque activo ("${hoja && hoja.parque}")`);
 
     // ---------- CA-5: filtro por situación ----------
     await abrirFiltros(page, 'Empresas');
@@ -347,6 +389,24 @@ async function correrTodo(viewport, puerto) {
       ok(['Empresa', 'Lotes', 'Contacto'].every((t) => ficha.html.includes(`<h2>${t}</h2>`)),
         'CA-18: la ficha tiene los bloques Empresa, Lotes y Contacto');
       ok(ficha.texto.includes(empresaFicha.nombre_empresa), 'CA-2: la ficha es de la empresa abierta');
+
+      // Ajuste del 2026-11-30: encabezado, líneas, dos puntos, tamaños y espacios.
+      ok(!ficha.texto.includes('Impreso'), 'CA-24: el papel no dice "Impreso el…"');
+      ok(ficha.parque === parqueEsperado.guemes, `CA-25: el encabezado dice "${parqueEsperado.guemes}" (dice "${ficha.parque}")`);
+      ok(ficha.html.includes('<div class="hoja-titulo">Ficha de empresa</div>'), 'CA-25: debajo del parque, "Ficha de empresa"');
+      ok(ficha.meta === empresaFicha.nombre_empresa, `CA-25: debajo, el nombre de la empresa (dice "${ficha.meta}")`);
+
+      const m = await medidasEnPapel(page);
+      ok(m.bordesEncabezado === 0 && m.bordesTitulos.every((b) => b === 0),
+        `CA-26: sin líneas bajo el encabezado ni bajo Empresa, Lotes y Contacto (anchos: ${[m.bordesEncabezado, ...m.bordesTitulos].join(', ')})`);
+      ok(m.etiquetas.length === 9 && m.etiquetas.every((c) => c === ':'),
+        `CA-27: cada etiqueta lleva dos puntos (${m.etiquetas.length} etiquetas: ${m.etiquetas.join(' ')})`);
+      const p = m.px;
+      ok(p.parque > p.titulo && p.titulo > p.seccion && p.seccion > p.cuerpo,
+        `CA-28: jerarquía parque > título > sección > cuerpo (${p.parque}px > ${p.titulo}px > ${p.seccion}px > ${p.cuerpo}px)`);
+      ok(Math.abs(m.interlineado - 1.5) < 0.01, `CA-29: interlineado 1,5 (es ${m.interlineado.toFixed(2)})`);
+      ok(Math.abs(m.separacion / p.cuerpo - 1.5) < 0.02,
+        `CA-30: entre bloques hay 1,5 veces el tamaño del cuerpo (${m.separacion}px = ${(m.separacion / p.cuerpo).toFixed(2)} × cuerpo)`);
     }
     const papelFicha = await estadoEnPapel(page);
     ok(papelFicha.pagina === 'ficha', `CA-20: la ficha usa la página vertical (page: "${papelFicha.pagina}")`);
@@ -415,7 +475,7 @@ async function correrTodo(viewport, puerto) {
       const soloSalta = hojaSalta && hojaSalta.filasListado.length > 0 &&
         hojaSalta.filasListado.every((f) => nombresSalta.includes(f[0]));
       ok(soloSalta, `parque: el listado de Salta tiene filas y ninguna es de Güemes (${hojaSalta && hojaSalta.filasListado.length} filas)`);
-      ok(hojaSalta && hojaSalta.parque === 'Salta', `parque: el papel de Salta dice "Salta" (dice "${hojaSalta && hojaSalta.parque}")`);
+      ok(hojaSalta && hojaSalta.parque === parqueEsperado.salta, `parque: el papel de Salta dice "${parqueEsperado.salta}" (dice "${hojaSalta && hojaSalta.parque}")`);
       const visiblesSalta = await visiblesEmpresas();
       ok(hojaSalta && hojaSalta.filasListado.length === visiblesSalta,
         `borde: el listado de Salta tiene todas las empresas visibles (${hojaSalta && hojaSalta.filasListado.length} de ${visiblesSalta})`);
