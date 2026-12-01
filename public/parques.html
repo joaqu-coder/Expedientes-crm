@@ -108,6 +108,19 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .emp-logo{display:block;width:auto;height:auto;max-width:72%;max-height:72%;margin:auto;background:#fff;border-radius:8px}
 .emp-tile-nombre{width:100%;height:100%;display:grid;place-items:center;padding:12px;text-align:center;overflow-wrap:anywhere;font-weight:700;font-size:13.5px;line-height:1.3;color:var(--text)}
 .emp-tile .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* Enviar contactos (2026-12-01): mismo patrón que Biblioteca de Proyectos. */
+.emp-tile.is-sel{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.emp-head-acciones{display:flex;gap:6px;margin-left:auto}
+.emp-head-acciones[hidden]{display:none}
+.emp-head-acciones .emp-head-btn:disabled{opacity:.4;cursor:default}
+.emp-head-acciones .emp-head-btn.is-on{background:var(--surface-2)}
+.emp-head-btn{flex:0 0 auto;width:48px;height:48px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--text);border-radius:10px;cursor:pointer;padding:0}
+.emp-head-btn:hover{background:var(--surface-2)}
+.emp-head-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.emp-head-btn svg{width:24px;height:24px;display:block}
+.emp-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.emp-barra:empty{display:none}
+.emp-barra-txt{font-size:12.5px;color:var(--muted);margin-right:auto;font-variant-numeric:tabular-nums}
 
 /* Bloque "a revisar": inconsistencia conocida del dato de origen (Excel de
    Güemes), no un error de la app — ámbar, no rojo. */
@@ -343,6 +356,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      pestaña "Lotes" suelta a este nivel. -->
 <section class="view" id="viewEmpresas" role="tabpanel" aria-labelledby="tabEmpresas">
   <div class="tarjeta-count" id="empresasCount"></div>
+  <div class="emp-barra" id="empBarra"></div>
   <div class="lista" id="empresasList"></div>
 </section>
 
@@ -1234,6 +1248,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
         if(id===state.parqueActivo) return;
         state.parqueActivo = id;
         if(!veil.hidden) closeModal();
+        // El modo de envío es de un parque: la selección de uno no vale en el otro.
+        empSeleccionando = false; empSel.clear();
         // Los filtros del listado comercial son de un parque: las manzanas y
         // los estados del otro no existen acá.
         state.filterEstadoComercial=""; state.filterManzanaComercial="";
@@ -1569,8 +1585,11 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   }
 
   // ---- Listado: Empresas ----
+  // Enviar contactos (ver «Enviar contactos por WhatsApp o mail» más abajo).
+  var empSel = new Set(), empSeleccionando = false, empHeadEl = null;
   function renderEmpresas(){
     actualizarTagFiltros();
+    empPintarBarra();
     var cont = document.getElementById("empresasList");
     var cuenta = document.getElementById("empresasCount");
     var filtradas = empresasFiltradas().slice().sort(function(a,b){
@@ -1607,12 +1626,101 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       var contenido = logo
         ? '<img class="emp-logo" src="'+esc(logo)+'" alt="" loading="lazy">'
         : '<span class="emp-tile-nombre" aria-hidden="true">'+esc(e.nombre_empresa)+'</span>';
-      return '<button class="emp-tile" data-open-empresa="'+esc(e.id_empresa)+'">'+
+      var sel = empSeleccionando && empSel.has(e.id_empresa);
+      return '<button class="emp-tile'+(sel?' is-sel':'')+'" data-open-empresa="'+esc(e.id_empresa)+'"'+(empSeleccionando?' aria-pressed="'+sel+'"':'')+'>'+
         contenido+resumen+
         '</button>';
     }).join("");
     cont.querySelectorAll("[data-open-empresa]").forEach(function(btn){
-      btn.addEventListener("click", function(){ openModal("empresa", btn.getAttribute("data-open-empresa")); });
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-open-empresa");
+        if(empSeleccionando) empAlternar(id); else openModal("empresa", id);
+      });
+    });
+  }
+
+  // ---- Enviar contactos por WhatsApp o mail (2026-12-01) ----
+  // Mismo patrón que Biblioteca de Proyectos: dos íconos en el encabezado, solo en
+  // Empresas. El primer toque entra a «Seleccionar para enviar» con todo lo visible
+  // marcado; tocar una baldosa la marca o la desmarca; otro toque manda lo marcado.
+  // El texto sale de los cuatro campos del listado impreso (Empresa, Representante,
+  // Teléfono y Mail). Es texto, sin archivos: WhatsApp y mail lo reciben por enlace y
+  // el destinatario se elige en la app que se abre.
+  var ICON_WA_HEAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20l1.3-5.2A8.4 8.4 0 1 1 21 11.5z"/></svg>';
+  function empSeleccionadas(){
+    return empresasDelParque().filter(function(e){ return empSel.has(e.id_empresa); })
+      .sort(function(a,b){ return String(a.nombre_empresa||"").localeCompare(String(b.nombre_empresa||"")); });
+  }
+  // Un bloque por empresa. Campo vacío = línea omitida (no «—»: el mensaje va a otra persona).
+  function empBloqueContacto(e){
+    var rep = [e.contacto_nombre, e.cargo].filter(Boolean).join(" · ");
+    var lineas = [e.nombre_empresa || "(sin nombre)"];
+    if(rep) lineas.push("Representante: " + rep);
+    if(e.telefono) lineas.push("Teléfono: " + e.telefono);
+    if(e.mail) lineas.push("Mail: " + e.mail);
+    return lineas.join("\n");
+  }
+  function empTitulo(lista){
+    return lista.length===1 ? (lista[0].nombre_empresa || "Contacto")
+      : "Contactos · " + nombreParqueEnPapel() + " (" + lista.length + ")";
+  }
+  function empEnviar(canal){
+    var lista = empSeleccionadas();
+    if(!lista.length) return;
+    var titulo = empTitulo(lista);
+    var cuerpo = lista.map(empBloqueContacto).join("\n\n");
+    var url = canal==="wa"
+      ? "https://wa.me/?text=" + encodeURIComponent(titulo + "\n\n" + cuerpo)
+      : "mailto:?subject=" + encodeURIComponent(titulo) + "&body=" + encodeURIComponent(cuerpo);
+    window.open(url, "_blank", "noopener");
+  }
+  function empAlternar(id){
+    if(empSel.has(id)) empSel.delete(id); else empSel.add(id);
+    renderEmpresas();
+  }
+  function empSalir(){
+    empSeleccionando = false; empSel.clear();
+    renderEmpresas();
+  }
+  function empPintarBarra(){
+    var barra = document.getElementById("empBarra");
+    if(!barra) return;
+    if(!empSeleccionando){ barra.innerHTML = ""; }
+    else {
+      var n = empSeleccionadas().length;
+      barra.innerHTML = '<span class="emp-barra-txt" role="status" aria-live="polite">'+
+        (n===0 ? "Tocá las empresas que querés mandar" : n===1 ? "1 seleccionada" : n+" seleccionadas")+'</span>'+
+        '<button type="button" class="btn btn-outline" id="empCancelar">Cancelar</button>';
+      document.getElementById("empCancelar").addEventListener("click", empSalir);
+    }
+    if(empHeadEl) empHeadEl.classList.toggle("is-on", empSeleccionando);
+    empPintarEnvio();
+  }
+  // Fuera del modo los íconos están activos: el primer toque entra al modo.
+  function empPintarEnvio(){
+    var apagado = empSeleccionando && empSeleccionadas().length===0;
+    var wa = document.getElementById("empWa"), mail = document.getElementById("empMail");
+    if(wa) wa.disabled = apagado;
+    if(mail) mail.disabled = apagado;
+  }
+  function montarAccionesEmpresas(){
+    var h = document.querySelector(".app-header"), menu = h.querySelector(".app-header__menu");
+    var g = document.createElement("div");
+    g.id = "empHeadAcciones"; g.className = "emp-head-acciones"; g.hidden = true;
+    g.innerHTML =
+      '<button type="button" class="emp-head-btn" id="empWa" data-accion="wa" aria-label="Enviar contactos por WhatsApp" title="Enviar contactos por WhatsApp">'+ICON_WA_HEAD+'</button>'+
+      '<button type="button" class="emp-head-btn" id="empMail" data-accion="mail" aria-label="Enviar contactos por mail" title="Enviar contactos por mail">'+ICON_MAIL+'</button>';
+    h.insertBefore(g, menu); empHeadEl = g;
+    g.addEventListener("click", function(e){
+      var b = e.target.closest("[data-accion]");
+      if(!b || b.disabled) return;
+      if(!empSeleccionando){
+        empSeleccionando = true;
+        empSel = new Set(empresasFiltradas().map(function(x){ return x.id_empresa; }));
+        renderEmpresas();
+        return;
+      }
+      empEnviar(b.dataset.accion);
     });
   }
 
@@ -2623,6 +2731,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   function showView(name, desdeHash){
     var isComercial = name==="comercial", isDash = name==="dashboard" && !DASH_STANDBY;
     var isEmpresas = !isComercial && !isDash;
+    // El modo de envío no sobrevive al cambio de pestaña, y sus íconos solo se ven en Empresas.
+    if(empHeadEl) empHeadEl.hidden = !isEmpresas;
+    if(!isEmpresas && (empSeleccionando || empSel.size)) empSalir();
     viewEmpresas.hidden = !isEmpresas;
     viewComercial.hidden = !isComercial;
     viewDash.hidden = !isDash;
@@ -2662,6 +2773,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     ]
   });
 
+  montarAccionesEmpresas();
   renderParqueSwitch();
   renderFiltros();
   renderComercial();
