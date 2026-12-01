@@ -14,7 +14,7 @@
  *   CA-10 cada fila trae representante, teléfono y mail de su empresa
  *   CA-11 ninguna celda vacía (dice "Sin dato")
  *   CA-34 cada celda del listado lleva el centrado en línea (no depende de la hoja de estilos)
- *   CA-12 el listado va centrado: el texto de cada celda, centrado en su columna
+ *   CA-12 el listado va alineado: encabezados centrados; Empresa, Representante y Mail a la izquierda; Teléfono centrado
  *   CA-13 lotes libres en sección aparte, con su título y cantidad
  *   CA-14 lote libre sin superficie: "A revisar"
  *   CA-15 encabezado de tabla repetido en cada hoja; filas que no se cortan
@@ -200,9 +200,21 @@ async function centradoEnPapel(page) {
       rango.selectNodeContents(c);
       const t = rango.getBoundingClientRect();
       const b = c.getBoundingClientRect();
+      const texto = `"${c.textContent.trim().slice(0, 24)}"`;
+      // Columnas de datos de empresas: Empresa, Representante y Mail van a la
+      // izquierda (el texto arranca en el borde izquierdo de la celda); el resto
+      // va centrado en su columna. Los encabezados van centrados.
+      const enEmpresas = c.closest('.hoja-tabla-empresas');
+      const aIzquierda = enEmpresas && c.tagName === 'TD' && c.cellIndex !== 2;
+      if (aIzquierda) {
+        const corrimiento = t.left - b.left;
+        if (corrimiento >= 0 && corrimiento <= 24) alineadas++;
+        else fuera.push(`${texto} (a la izquierda: ${corrimiento.toFixed(1)}px del borde)`);
+        continue;
+      }
       const desvio = Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2);
       if (desvio <= 2) alineadas++;
-      else fuera.push(`"${c.textContent.trim().slice(0, 24)}" (${desvio.toFixed(1)}px)`);
+      else fuera.push(`${texto} (${desvio.toFixed(1)}px)`);
     }
     return { total: celdas.length, alineadas, fuera };
   });
@@ -402,20 +414,24 @@ async function correrTodo(viewport, puerto) {
     ok(papelListado.theadRepite && !papelListado.filaPartida && filas.length > 0,
       'CA-15: el encabezado de la tabla se repite y ninguna fila se corta entre hojas');
 
-    // ---------- CA-34: el centrado va en cada celda, no en la hoja de estilos ----------
-    // Un centrado que depende de una regla de hoja de estilos se pierde si el
-    // navegador no la aplica al imprimir: el encabezado (centrado por defecto)
-    // queda centrado y los datos, a la izquierda. Por eso va en la celda.
-    const sinCentroEnCelda = await page.evaluate(() => Array.from(
-      document.querySelectorAll('#hojaImpresion .hoja-tabla-empresas th, #hojaImpresion .hoja-tabla-empresas td')
-    ).filter((c) => c.style.textAlign !== 'center').map((c) => c.textContent.trim().slice(0, 20)));
-    ok(sinCentroEnCelda.length === 0,
-      `CA-34: cada celda del listado lleva text-align:center en línea (${sinCentroEnCelda.length} sin él: ${sinCentroEnCelda.slice(0, 3).join(', ')})`);
+    // ---------- CA-34: la alineación va en cada celda, no en la hoja de estilos ----------
+    // Una alineación que depende de una regla de hoja de estilos se pierde si el
+    // navegador no la aplica al imprimir. Por eso va en la celda: encabezados
+    // centrados; Empresa, Representante y Mail a la izquierda; Teléfono centrado.
+    const sinAlineacionEnCelda = await page.evaluate(() => Array.from(
+      document.querySelectorAll('#hojaImpresion .hoja-tabla-empresas tr')
+    ).flatMap((tr) => Array.from(tr.children)).filter((c) => {
+      const esperado = c.tagName === 'TH' ? 'center'
+        : (c.cellIndex === 2 ? 'center' : 'left');
+      return c.style.textAlign !== esperado;
+    }).map((c) => c.textContent.trim().slice(0, 20)));
+    ok(sinAlineacionEnCelda.length === 0,
+      `CA-34: cada celda del listado lleva su alineación en línea (${sinAlineacionEnCelda.length} sin ella: ${sinAlineacionEnCelda.slice(0, 3).join(', ')})`);
 
-    // ---------- CA-12: listado centrado ----------
+    // ---------- CA-12: listado alineado (encabezados centrados; datos según columna) ----------
     const centrado = await centradoEnPapel(page);
     ok(centrado.total > 0 && centrado.fuera.length === 0,
-      `CA-12: el texto de cada celda va centrado en su columna (${centrado.alineadas} de ${centrado.total}${centrado.fuera.length ? '; fuera: ' + centrado.fuera.slice(0, 3).join(', ') : ''})`);
+      `CA-12: cada celda va en su alineación (encabezados y Teléfono centrados; Empresa, Representante y Mail a la izquierda) (${centrado.alineadas} de ${centrado.total}${centrado.fuera.length ? '; fuera: ' + centrado.fuera.slice(0, 3).join(', ') : ''})`);
 
     // ---------- Ficha: CA-2, CA-16, CA-17, CA-18, CA-20 ----------
     // Ficha de una empresa de Güemes: bloques y datos.

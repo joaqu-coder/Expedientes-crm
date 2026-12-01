@@ -2207,14 +2207,16 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   // la ficha de cada empresa.
   // El centrado va en cada celda (en línea), no solo en la hoja de estilos: si el
   // navegador no aplica la regla de impresión, la celda queda a la izquierda.
+  // Encabezados centrados; Empresa, Representante y Mail a la izquierda; Teléfono centrado.
   var CENTRO = ' style="text-align:center"';
+  var IZQUIERDA = ' style="text-align:left"';
   function filaListado(e){
     var rep = [e.contacto_nombre, e.cargo].filter(Boolean).join(" · ");
     return '<tr>'+
-      '<td'+CENTRO+'><strong>'+celda(e.nombre_empresa)+'</strong></td>'+
-      '<td'+CENTRO+'>'+celda(rep)+'</td>'+
+      '<td'+IZQUIERDA+'><strong>'+celda(e.nombre_empresa)+'</strong></td>'+
+      '<td'+IZQUIERDA+'>'+celda(rep)+'</td>'+
       '<td'+CENTRO+'>'+celda(e.telefono)+'</td>'+
-      '<td'+CENTRO+'>'+celda(e.mail)+'</td>'+
+      '<td'+IZQUIERDA+'>'+celda(e.mail)+'</td>'+
     '</tr>';
   }
   // Superficie vacía = falta el dato: se dice "A revisar", no "—".
