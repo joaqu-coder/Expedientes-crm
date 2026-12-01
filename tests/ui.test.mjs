@@ -927,10 +927,9 @@ async function testMovilTactil() {
   ok(Math.max(...filaAcciones.anchos) - Math.min(...filaAcciones.anchos) <= 1,
      `Archivar y Editar miden lo mismo de ancho (${filaAcciones.anchos.join(' / ')}px)`);
 
-  // Distancias pedidas (2026-10-21): 0,5 mm entre el ⋮ y la búsqueda (2px) y
-  // 16px entre los chips y las tarjetas, sin línea divisoria. Subió de 8 a 16
-  // porque en el celular los chips quedaban pegados a la primera tarjeta. El
-  // área táctil de 44px del chip (.area-btn::after) ocupa 3px de esos 16px.
+  // Distancias (2026-12-01): 0,5 mm entre el ⋮ y la búsqueda (2px) y 8px entre
+  // la fila de chips y la primera tarjeta, la misma que en las demás apps. Los
+  // chips ya están en el bloque fijo, así que la separación la da ese bloque.
   const distancias = await page.evaluate(() => {
     // Arriba de todo: el test anterior bajó la página para medir Resolver, y
     // con la página bajada el ⋮ ya no está al lado de la búsqueda.
@@ -943,24 +942,20 @@ async function testMovilTactil() {
   });
   ok(Math.abs(distancias.menuBusqueda - 2) < 0.6,
      `el ⋮ y la búsqueda quedan a 2px, 0,5 mm (${distancias.menuBusqueda.toFixed(2)}px)`);
-  ok(Math.abs(distancias.chipTarjeta - 16) < 0.6,
-     `los chips de área y la primera tarjeta quedan a 16px (${distancias.chipTarjeta.toFixed(2)}px)`);
-  ok(await page.evaluate(() => getComputedStyle(document.querySelector('.panel-areas')).borderBottomWidth) === '0px',
-     'no hay línea divisoria entre los chips y las tarjetas');
-  // La barra de desplazamiento de los chips queda debajo de un recorte de altura
-  // fija (4 + 38 + 4). Los chips entran completos (4px de aire arriba y abajo,
-  // que es el área táctil) y lo que pasa de esa altura se corta. No depende de
-  // que el navegador respete scrollbar-width (el del celular no lo respetó).
-  const recorte = await page.evaluate(() => {
-    const clip = document.querySelector('.area-buttons-clip');
-    if (!clip) return null;
-    const r = clip.getBoundingClientRect();
-    const chip = document.querySelector('.area-btn').getBoundingClientRect();
-    return { overflow: getComputedStyle(clip).overflow, alto: r.height, arriba: chip.top - r.top, abajo: r.bottom - chip.bottom };
+  ok(Math.abs(distancias.chipTarjeta - 8) < 0.6,
+     `los chips de área y la primera tarjeta quedan a 8px (${distancias.chipTarjeta.toFixed(2)}px)`);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector('#areaBotones')).borderBottomWidth) === '0px',
+     'no hay línea divisoria bajo los chips de área');
+  // Los chips de área son una fila con scroll horizontal en el celular, sin
+  // recorte propio: la barra de desplazamiento queda oculta (scrollbar-width y
+  // ::-webkit-scrollbar), igual que las pestañas. Lo que no entra se desplaza.
+  const filaChips = await page.evaluate(() => {
+    const fila = document.querySelector('#areaBotones');
+    const cs = getComputedStyle(fila);
+    return { overflowX: cs.overflowX, enFijo: !!fila.closest('.sticky-top'), sinBarra: cs.scrollbarWidth === 'none' };
   });
-  ok(recorte && recorte.overflow === 'hidden' && Math.abs(recorte.alto - 46) < 0.6
-     && Math.abs(recorte.arriba - 4) < 0.6 && Math.abs(recorte.abajo - 4) < 0.6,
-     `la barra de desplazamiento de los chips queda cortada fuera del panel (recorte ${recorte ? `${recorte.alto}px, aire ${recorte.arriba}/${recorte.abajo}px` : 'inexistente'})`);
+  ok(filaChips.overflowX === 'auto' && filaChips.enFijo && filaChips.sinBarra,
+     `la fila de chips de área scrollea sin barra y está en el bloque fijo (overflow-x ${filaChips.overflowX})`);
 
   // Orden de la presentación de la tarjeta: Tema, Expediente, Vencimiento. El
   // fondo de alarma se mantiene (el color del semáforo, no blanco).
@@ -2886,13 +2881,13 @@ async function testParques(viewport, puerto) {
     ok(plano.borde === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(plano.fondo),
        `el panel de Filtros es plano, sin borde ni fondo (${JSON.stringify(plano)})`);
     const alturas = await page.evaluate(() => {
-      const chips = [...document.querySelectorAll('#panelFiltros .parque-chip, #panelFiltros #filterEstadoEmpresas .filtro-chip')]
+      const chips = [...document.querySelectorAll('#panelFiltros .parque-chip, #panelFiltros #filterEstadoEmpresas .app-chip')]
         .filter((c) => c.offsetParent !== null);
       return { tab: document.getElementById('tabEmpresas').getBoundingClientRect().height,
                chips: chips.map((c) => Math.round(c.getBoundingClientRect().height)) };
     });
-    ok(alturas.chips.length > 0 && alturas.chips.every((h) => h <= 30 && h < alturas.tab),
-       `los chips de parque y de estado son más chicos que las pestañas (${alturas.chips.join(', ')} px; pestaña ${alturas.tab} px)`);
+    ok(alturas.chips.length > 0 && alturas.chips.every((h) => h === Math.round(alturas.tab)),
+       `los chips de parque y de estado miden lo mismo que las pestañas (${alturas.chips.join(', ')} px; pestaña ${alturas.tab} px)`);
     await page.click('#tabDash');
     ok(!(await page.locator('#btnFiltros').isVisible()), 'en Análisis el tag Filtros se oculta: no hay nada que filtrar');
     await page.click('#tabEmpresas');
@@ -4410,28 +4405,35 @@ async function testEspaciadoYAncho(puerto) {
     if (p === 'parques') await movil.click('#btnFiltros');
     const medidas = await movil.evaluate((cfg) => {
       const visible = (el) => el && el.offsetParent !== null && el.getBoundingClientRect().height > 0;
-      const filas = [...document.querySelectorAll(cfg.ref)].filter((f) => visible(f) && !f.closest('.sticky-top') || (visible(f) && f.closest('.sticky-top') && cfg.ref === '.app-tabs'));
+      // Las filas de pestañas y chips viven dentro del bloque fijo (.sticky-top):
+      // se mide desde el borde de lo que se ve (la píldora), no desde el de la
+      // caja, que incluye el relleno de abajo.
+      const filas = [...document.querySelectorAll(cfg.ref)].filter(visible);
       return filas.map((f) => {
         let s = cfg.sig ? document.querySelector(cfg.sig) : f.nextElementSibling;
         while (s && !visible(s)) s = s.nextElementSibling;
-        // Las pestañas viven dentro del bloque fijo (.sticky-top): lo que sigue es lo que viene después de ese bloque.
+        // Lo que sigue al bloque fijo, si la fila es lo último que tiene antes.
         if (!s && f.closest('.sticky-top')) {
           s = f.closest('.sticky-top').nextElementSibling;
           while (s && !visible(s)) s = s.nextElementSibling;
         }
         if (!s) return null;
-        // La fila de chips de Seguimiento termina en el último chip, no en su contenedor.
-        const bajaFila = cfg.ref === '.area-btn'
-          ? Math.max(...[...document.querySelectorAll('.area-btn')].map((b) => b.getBoundingClientRect().bottom))
+        // Seguimiento: la fila de chips termina en el último chip, no en su contenedor.
+        // Las demás: en el último hijo visible de la fila.
+        const hijos = cfg.ref === '.area-btn'
+          ? [...document.querySelectorAll('.area-btn')]
+          : [...f.children].filter(visible);
+        const bajaFila = hijos.length
+          ? Math.max(...hijos.map((h) => h.getBoundingClientRect().bottom))
           : f.getBoundingClientRect().bottom;
         return Math.round((s.getBoundingClientRect().top - bajaFila) * 10) / 10;
       }).filter((g) => g !== null);
     }, espacios[p]);
-    // Seguimiento va a 16px (los chips se apretaban contra las tarjetas); las
-    // demás siguen a 8px. Cada una se mide contra su propio valor pedido.
+    // Todas las filas del bloque fijo van a 8px hasta lo que sigue. Parques
+    // mide contra la columna de su panel (10px).
     // Parques: el selector de parque es la primera fila del panel de Filtros;
     // lo que sigue es el grupo de estado, a la distancia de la columna del panel (10px).
-    const esperado = p === 'seguimiento' ? 16 : p === 'parques' ? 10 : 8;
+    const esperado = p === 'parques' ? 10 : 8;
     for (const gap of medidas) {
       ok(Math.abs(gap - esperado) < 0.6, `${p} (390px): la fila de chips queda a ${esperado}px de lo que sigue (${gap}px)`);
     }

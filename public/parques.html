@@ -50,8 +50,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .nav-item.active{color:var(--accent)}
 .nav-item.active .nav-icon{background:color-mix(in srgb, var(--accent) 16%, transparent)}
 
-.sticky-top{position:sticky;top:0;background:var(--bg);z-index:10}
-.sticky-top .app-tabs{padding-bottom:8px}
 
 /* ---- Filtros ----
    El tag «Filtros» vive en la misma fila que Empresas / Comercial / Análisis
@@ -71,17 +69,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .filtros-panel[hidden],.filtros-grupo[hidden]{display:none}
 .filtros-grupo{display:flex;flex-direction:column;gap:8px}
 .filtros-fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.filtro-chips{display:flex;flex-wrap:wrap;gap:6px}
-.filtro-chip{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 11px;border:1px solid var(--ui-border);border-radius:var(--ui-radius-pill);background:transparent;color:var(--ui-muted);font-family:inherit;font-size:12.5px;line-height:1;white-space:nowrap;cursor:pointer;transition:background var(--ui-transition),color var(--ui-transition)}
-.filtro-chip:hover{color:var(--ui-text)}
-.filtro-chip.active,.filtro-chip[aria-pressed="true"]{background:var(--ds-tab-active);border-color:transparent;color:var(--ui-text)}
-.filtro-chip:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
-.filtro-chip .count{font-weight:400;margin-left:4px}
-.filtro-select{height:28px;max-width:100%;padding:0 8px;border:1px solid var(--ui-border);border-radius:8px;background:var(--surface);color:var(--fg);font-family:inherit;font-size:12.5px}
-/* Objetivo táctil de 44px sin agrandar lo que se ve (igual que .app-tab). */
-@media (pointer:coarse){
-  .filtro-chip::after{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:var(--ui-touch-min)}
-}
+.filtro-chips{display:flex;flex-wrap:wrap;gap:8px}
+/* Los chips de filtro son .app-chip (ui-kit.css), igual que en Seguimiento y Biblioteca. */
+.filtro-select{height:38px;max-width:100%;padding:0 14px;border:1px solid var(--ui-border);border-radius:var(--ui-radius-pill);background:var(--surface);color:var(--fg);font-family:inherit;font-size:14px}
 
 /* ---- Listado de tarjetas ---- */
 .lista{display:flex;flex-direction:column;gap:8px}
@@ -344,7 +334,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     <div class="filtro-chips" id="filterEstadoComercial" role="group" aria-label="Estado del lote"></div>
     <div class="filtros-fila">
       <select id="filterManzanaComercial" class="filtro-select" aria-label="Manzana"><option value="">Todas las manzanas</option></select>
-      <button type="button" class="filtro-chip" id="filterDisponibleComercial" aria-pressed="false">Solo disponibles</button>
+      <button type="button" class="app-chip filtro-chip" id="filterDisponibleComercial" aria-pressed="false">Solo disponibles</button>
     </div>
   </div>
 </div>
@@ -1235,7 +1225,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     var html = !conParques ? "" : state.parques.map(function(p){
       var activo = p.id===state.parqueActivo;
       var cuantos = state.lotes.filter(function(l){ return parqueDe(l)===p.id; }).length;
-      return '<button type="button" class="filtro-chip parque-chip'+(activo?" active":"")+'" '+
+      return '<button type="button" class="app-chip parque-chip'+(activo?" active":"")+'" '+
         'aria-pressed="'+activo+'" data-parque="'+esc(p.id)+'">'+esc(p.nombre)+
         '<span class="count">'+cuantos+'</span></button>';
     }).join("");
@@ -1430,7 +1420,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   function chipsHtml(opciones, actual){
     return opciones.map(function(o){
       var activo = o.valor === (actual || "");
-      return '<button type="button" class="filtro-chip" data-valor="'+esc(o.valor)+'" aria-pressed="'+activo+'">'+esc(o.etiqueta)+'</button>';
+      return '<button type="button" class="app-chip" data-valor="'+esc(o.valor)+'" aria-pressed="'+activo+'">'+esc(o.etiqueta)+'</button>';
     }).join("");
   }
   function conTodos(valores, todos){

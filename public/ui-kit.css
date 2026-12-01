@@ -198,6 +198,10 @@
    todo el bloque queda arriba, como la barra de WhatsApp. El fondo es opaco para
    que el contenido que pasa por debajo no se vea a través. */
 .sticky-top { position: sticky; top: 0; z-index: 10; background: var(--ds-bg); }
+/* Mismo bloque en las cuatro apps: búsqueda, pestañas y, si la pantalla tiene
+   filtros de categoría, su fila de chips. Cada fila va con el mismo relleno. */
+.sticky-top .app-tabs,
+.sticky-top .app-chips { padding: 4px 0 8px; margin: 0; }
 .app-search { padding: 2px 0 8px; }
 .app-search[hidden] { display: none; }
 
@@ -317,7 +321,26 @@
 }
 .app-tabs::-webkit-scrollbar { display: none; }
 
-.app-tab {
+/* Fila de chips de filtro (Áreas, Biblioteca, parques). En celular va en una
+   sola fila con scroll horizontal; desde 900px envuelve. */
+.app-chips {
+  display: flex;
+  gap: var(--ui-gap);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.app-chips::-webkit-scrollbar { display: none; }
+.app-chips[hidden] { display: none; }
+@media (min-width: 900px) {
+  .app-chips { flex-wrap: wrap; overflow-x: visible; }
+}
+
+/* Chip de filtro: la misma pieza que una pestaña (38px, pastilla, sin borde),
+   para que Áreas, Biblioteca y Parques se vean iguales. Activo = relleno de
+   pestaña activa, o aria-pressed="true". */
+.app-tab,
+.app-chip {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -335,17 +358,24 @@
   cursor: pointer;
   transition: background var(--ui-transition), color var(--ui-transition);
 }
-.app-tab:hover { background: color-mix(in srgb, var(--ui-text) 6%, var(--ui-surface-soft)); }
+.app-tab:hover,
+.app-chip:hover { background: color-mix(in srgb, var(--ui-text) 6%, var(--ui-surface-soft)); }
 .app-tab.active,
-.app-tab[aria-selected="true"] { background: var(--ds-tab-active); color: var(--ui-text); }
-.app-tab:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.app-tab .count { font-weight: 400; margin-left: 4px; }
+.app-tab[aria-selected="true"],
+.app-chip.active,
+.app-chip[aria-pressed="true"] { background: var(--ds-tab-active); color: var(--ui-text); }
+.app-tab:focus-visible,
+.app-chip:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.app-tab .count,
+.app-chip .count { font-weight: 400; margin-left: 4px; }
 .app-tab[hidden] { display: none; }
 
 /* Objetivo táctil de 44px sin agrandar lo que se ve (ver .btn). */
 @media (pointer: coarse) {
-  .app-tab { position: relative; }
-  .app-tab::after {
+  .app-tab,
+  .app-chip { position: relative; }
+  .app-tab::after,
+  .app-chip::after {
     content: "";
     position: absolute;
     left: 0;

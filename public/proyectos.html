@@ -302,10 +302,8 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
 
 /* ---- Biblioteca: plantillas, notas y normativa (pestaña de Proyectos) ---- */
 #viewBiblio[hidden],#bibOv[hidden]{display:none}
-.bib-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.bib-chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--bg);
-  color:var(--fg);font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.bib-chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+/* Los chips de categoría son .app-chip (ui-kit.css) dentro de #bibChips, que vive
+   en el bloque fijo y solo se muestra en Biblioteca (ver showView). */
 .bib-n{font-size:12px;opacity:.7;font-variant-numeric:tabular-nums}
 .bib-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media (min-width:700px){.bib-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -366,6 +364,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
   <button class="app-tab tab" id="tabDash" role="tab" aria-selected="false" aria-controls="viewDash">Análisis</button>
   <button class="app-tab tab" id="tabBiblio" role="tab" aria-selected="false" aria-controls="viewBiblio">Biblioteca</button>
 </div>
+<div class="app-chips" id="bibChips" role="group" aria-label="Categorías" hidden></div>
 </div>
 
 <div class="alerta" id="alertaSync" hidden>
@@ -421,7 +420,6 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
      y los archivos de biblioteca/archivos/ (estáticos: se suman con un commit).
      La búsqueda de arriba es la misma caja que la de Listado; cambia de texto. -->
 <section class="view" id="viewBiblio" role="tabpanel" aria-labelledby="tabBiblio" hidden>
-  <div class="bib-chips" id="bibChips" role="group" aria-label="Categorías"></div>
   <div class="list-count" id="bibCount" role="status" aria-live="polite"></div>
   <div class="bib-barra" id="bibBarra"></div>
   <p class="bib-aviso" id="bibSelAviso" role="status" hidden>No se pudo enviar el archivo. Probá de nuevo.</p>
@@ -1325,6 +1323,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
       bibSeleccionando = false; bibSel.clear();
       var acc = bibHeadEl;
       if(acc) acc.hidden = !isBiblio;
+      document.getElementById("bibChips").hidden = !isBiblio;
       // Una sola caja de búsqueda: cada pestaña recuerda lo suyo al salir.
       if(isBiblio){
         busquedaLista = cajaBusqueda.value;
@@ -1526,7 +1525,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
     var opciones = Object.keys(BIB_CATS).map(function(k){ return [k, BIB_CATS[k]]; });
     chips.innerHTML = opciones.map(function(o){
       var n = bibDocs.filter(function(d){ return (o[0]==="todas" || d.categoria===o[0]) && bibCoincide(d, terminos); }).length;
-      return '<button type="button" class="bib-chip" aria-pressed="'+(bibCat===o[0])+'" data-cat="'+o[0]+'">'+esc(o[1])+' <span class="bib-n">'+n+'</span></button>';
+      return '<button type="button" class="app-chip" aria-pressed="'+(bibCat===o[0])+'" data-cat="'+o[0]+'">'+esc(o[1])+' <span class="bib-n">'+n+'</span></button>';
     }).join("");
     var lista = bibFiltrados();
     count.textContent = lista.length===1 ? "1 documento" : lista.length+" documentos";

@@ -10,6 +10,10 @@
  *   CF-3  la barra de búsqueda sigue visible
  *   CF-4  las pestañas siguen visibles
  *   CF-5  el bloque fijo ocupa como mucho 260 px (no tapa la pantalla)
+ *   CF-6  el título tiene el mismo tamaño en las cuatro apps
+ *   CF-7  título, búsqueda, pestañas y chips arrancan en el mismo gutter (16 px)
+ *   CF-8  los chips de filtro son iguales en las cuatro apps (38 px, pastilla, sin borde, 14 px)
+ *   CF-9  los chips de filtro que están en el bloque fijo siguen dentro de él
  *
  * Se corre con: node tests/cabecera-fija.test.mjs
  */
@@ -57,11 +61,14 @@ function servidor() {
 }
 
 const APPS = [
-  { nombre: 'Seguimiento', pagina: '/seguimiento.html', buscador: '.search-bar input', tabs: '.app-tabs' },
-  { nombre: 'Proyectos', pagina: '/proyectos.html', buscador: '#search', tabs: '.app-tabs' },
+  { nombre: 'Seguimiento', pagina: '/seguimiento.html', buscador: '.search-bar input', tabs: '.app-tabs', chips: '#areaBotones .app-chip', chipsFijos: true },
+  // Biblioteca es la pestaña con chips de categoría: se abre antes de medir.
+  { nombre: 'Proyectos', pagina: '/proyectos.html', buscador: '#search', tabs: '.app-tabs', chips: '#bibChips .app-chip', chipsFijos: true, antes: (p) => p.click('#tabBiblio') },
   { nombre: 'Resoluciones', pagina: '/resoluciones.html', buscador: '#search', tabs: '.app-tabs' },
-  { nombre: 'Parques', pagina: '/parques.html', buscador: '#searchEmpresas', tabs: '.app-tabs' },
+  // Parques: los chips de filtro están en el panel «Filtros», que se despliega antes de medir.
+  { nombre: 'Parques', pagina: '/parques.html', buscador: '#searchEmpresas', tabs: '.app-tabs', chips: '.app-chip', antes: (p) => p.click('#btnFiltros') },
 ];
+const titulos = {}, gutters = {}, chipsMedidos = {};
 
 let fallas = 0;
 const ok = (cond, msg) => { if (!cond) fallas++; console.log((cond ? '  OK   ' : '  FALLA') + ': ' + msg); };
@@ -78,6 +85,40 @@ async function run() {
       p.setDefaultTimeout(3000);
       const errores = [];
       p.on('pageerror', (e) => errores.push(e.message));
+      await p.goto('http://localhost:8801' + app.pagina, { waitUntil: 'networkidle' });
+      await p.waitForTimeout(400);
+      // Gutter y tamaño en la vista inicial (antes de abrir ninguna pestaña ni panel).
+      const uniforme = await p.evaluate((sel) => {
+        const x = (el) => (el ? Math.round(el.getBoundingClientRect().left) : null);
+        const titulo = document.querySelector('.app-header__titulo');
+        const caja = document.querySelector(sel.buscador).closest('.search-bar');
+        const tab = document.querySelector(sel.tabs + ' > *');
+        return { tituloFs: getComputedStyle(titulo).fontSize, x: { titulo: x(titulo), buscador: x(caja), tab: x(tab) } };
+      }, { buscador: app.buscador, tabs: app.tabs });
+      titulos[app.nombre] = uniforme.tituloFs;
+      ok(uniforme.x.titulo === 16 && uniforme.x.buscador === 16 && uniforme.x.tab === 16,
+        `CF-7: gutter de 16 px (título ${uniforme.x.titulo}, búsqueda ${uniforme.x.buscador}, pestañas ${uniforme.x.tab})`);
+      // Chips: en la pestaña o el panel que los muestra (Biblioteca, Filtros).
+      if (app.antes) { await app.antes(p); await p.waitForTimeout(200); }
+      const chip = await p.evaluate((sel) => {
+        const el = sel ? [...document.querySelectorAll(sel)].find((c) => c.offsetParent !== null) : null;
+        if (!el) return null;
+        const cs = getComputedStyle(el);
+        return {
+          x: Math.round(el.getBoundingClientRect().left),
+          alto: Math.round(el.getBoundingClientRect().height),
+          fs: cs.fontSize, borde: cs.borderTopWidth, radio: cs.borderTopLeftRadius,
+          enFijo: !!el.closest('.sticky-top'),
+        };
+      }, app.chips || null);
+      chipsMedidos[app.nombre] = chip;
+      if (chip) {
+        ok(chip.x === 16, `CF-7: los chips arrancan en 16 px (${chip.x})`);
+        ok(chip.alto === 38 && chip.fs === '14px' && chip.borde === '0px' && chip.radio !== '0px',
+          `CF-8: chip de 38 px, 14 px, sin borde y redondeado (alto ${chip.alto}, fuente ${chip.fs}, borde ${chip.borde}, radio ${chip.radio})`);
+        if (app.chipsFijos) ok(chip.enFijo, 'CF-9: los chips están dentro del bloque fijo');
+      }
+      // Se recarga para desplazar la vista inicial, que es la que tiene contenido.
       await p.goto('http://localhost:8801' + app.pagina, { waitUntil: 'networkidle' });
       await p.waitForTimeout(400);
       const desplazable = await p.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
@@ -114,6 +155,10 @@ async function run() {
       ok(errores.length === 0, 'sin errores de página' + (errores.length ? ': ' + errores.join(' | ') : ''));
       await ctx.close();
     }
+    const tituloRef = Object.values(titulos)[0];
+    ok(Object.values(titulos).every((t) => t === tituloRef), `CF-6: el título tiene el mismo tamaño en las cuatro apps (${JSON.stringify(titulos)})`);
+    const alturas = Object.values(chipsMedidos).filter(Boolean).map((c) => c.alto);
+    ok(alturas.length >= 3 && alturas.every((a) => a === 38), `CF-8: todos los chips miden 38 px (${JSON.stringify(Object.fromEntries(Object.entries(chipsMedidos).map(([k, v]) => [k, v && v.alto])))})`);
   } finally {
     server.close();
     await browser.close();
