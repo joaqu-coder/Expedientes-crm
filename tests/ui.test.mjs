@@ -4410,10 +4410,15 @@ async function testEspaciadoYAncho(puerto) {
     if (p === 'parques') await movil.click('#btnFiltros');
     const medidas = await movil.evaluate((cfg) => {
       const visible = (el) => el && el.offsetParent !== null && el.getBoundingClientRect().height > 0;
-      const filas = [...document.querySelectorAll(cfg.ref)].filter((f) => visible(f) && !f.closest('.sticky-top'));
+      const filas = [...document.querySelectorAll(cfg.ref)].filter((f) => visible(f) && !f.closest('.sticky-top') || (visible(f) && f.closest('.sticky-top') && cfg.ref === '.app-tabs'));
       return filas.map((f) => {
         let s = cfg.sig ? document.querySelector(cfg.sig) : f.nextElementSibling;
         while (s && !visible(s)) s = s.nextElementSibling;
+        // Las pestañas viven dentro del bloque fijo (.sticky-top): lo que sigue es lo que viene después de ese bloque.
+        if (!s && f.closest('.sticky-top')) {
+          s = f.closest('.sticky-top').nextElementSibling;
+          while (s && !visible(s)) s = s.nextElementSibling;
+        }
         if (!s) return null;
         // La fila de chips de Seguimiento termina en el último chip, no en su contenedor.
         const bajaFila = cfg.ref === '.area-btn'

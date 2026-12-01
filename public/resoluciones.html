@@ -179,12 +179,14 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      El alta vive ahora en el botón flotante (+), como en Seguimiento. -->
 
 <!-- Orden de la pantalla, igual que Proyectos: título → búsqueda → pestañas → contenido. -->
+<div class="sticky-top">
 <div class="app-search">
   <div class="search-bar"><input type="search" id="search" placeholder="Buscar por N° de resolución, expediente, autoridad o texto de la resolución…"></div>
 </div>
 <div class="app-tabs" role="tablist" aria-label="Vistas">
   <button class="app-tab tab" id="tabList" role="tab" aria-selected="true" aria-controls="viewList">Listado</button>
   <button class="app-tab tab" id="tabDash" role="tab" aria-selected="false" aria-controls="viewDash">Análisis</button>
+</div>
 </div>
 <section class="view" id="viewList" role="tabpanel" aria-labelledby="tabList">
 <button type="button" class="app-tab filtros-toggle" id="btnFiltros" aria-expanded="false" aria-controls="filtrosPanel">Filtros</button>

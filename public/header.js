@@ -351,8 +351,18 @@
     header.style.marginTop = -padT + "px";
     header.style.padding = "20px 16px 0";
 
-    ancla.insertBefore(avisoEl, ancla.firstChild);
-    ancla.insertBefore(header, ancla.firstChild);
+    // Si la página tiene un bloque .sticky-top (título + búsqueda + pestañas), el
+    // título va dentro: así se queda arriba al desplazar. Sin bloque, va en el flujo.
+    // El aviso de sync va después del bloque fijo: si estuviera antes, empujaría
+    // el título hacia abajo cada vez que aparece.
+    var fijo = !cfg.montarEn ? document.querySelector(".sticky-top") : null;
+    if (fijo) {
+      fijo.insertBefore(header, fijo.firstChild);
+      fijo.parentNode.insertBefore(avisoEl, fijo.nextSibling);
+    } else {
+      ancla.insertBefore(avisoEl, ancla.firstChild);
+      ancla.insertBefore(header, ancla.firstChild);
+    }
 
     botonEl = header.querySelector(".app-header__menu");
 

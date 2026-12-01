@@ -355,6 +355,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
 <!-- Orden de la pantalla: título (header.js) → búsqueda → pestañas → contenido.
      Una sola búsqueda para Listado y Archivo: filtra la pestaña que se ve.
      Solo se oculta en Análisis (ver showView). -->
+<div class="sticky-top">
 <div class="app-search" id="busquedaListado">
   <div class="search-bar"><input type="search" id="search" placeholder="Buscar empresa, expediente o representante…"></div>
 </div>
@@ -364,6 +365,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
   <button class="app-tab tab" id="tabArchivo" role="tab" aria-selected="false" aria-controls="viewArchivo">Archivo</button>
   <button class="app-tab tab" id="tabDash" role="tab" aria-selected="false" aria-controls="viewDash">Análisis</button>
   <button class="app-tab tab" id="tabBiblio" role="tab" aria-selected="false" aria-controls="viewBiblio">Biblioteca</button>
+</div>
 </div>
 
 <div class="alerta" id="alertaSync" hidden>

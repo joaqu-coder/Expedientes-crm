@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/ids.test.mjs && node tests/logos.test.mjs && node tests/biblioteca.test.mjs && node tests/calendario.test.mjs && node tests/worker.test.mjs && node tests/worker-github.test.mjs && node tests/ui.test.mjs && node tests/impresion-parques.test.mjs && node tests/envio-contactos-parques.test.mjs && npm run test:concurrencia",
+    "test": "node tests/ids.test.mjs && node tests/logos.test.mjs && node tests/biblioteca.test.mjs && node tests/calendario.test.mjs && node tests/worker.test.mjs && node tests/worker-github.test.mjs && node tests/ui.test.mjs && node tests/impresion-parques.test.mjs && node tests/envio-contactos-parques.test.mjs && node tests/cabecera-fija.test.mjs && npm run test:concurrencia",
     "test:ids": "node tests/ids.test.mjs",
     "test:worker": "node tests/worker.test.mjs && node tests/worker-github.test.mjs && node tests/hostil-worker.test.mjs",
     "test:ui": "node tests/ui.test.mjs",

@@ -193,6 +193,11 @@
    única fuente de la separación header → búsqueda (2px, 0,5 mm, desde el
    borde inferior del ⋮) y búsqueda → pestañas. El header no lleva padding
    inferior (lo fija header.js). Se usa con la clase .app-search. */
+/* Bloque fijo de arriba (título + búsqueda + pestañas). Lo usan las cuatro apps:
+   header.js monta el título dentro de .sticky-top, así que al desplazar la lista
+   todo el bloque queda arriba, como la barra de WhatsApp. El fondo es opaco para
+   que el contenido que pasa por debajo no se vea a través. */
+.sticky-top { position: sticky; top: 0; z-index: 10; background: var(--ds-bg); }
 .app-search { padding: 2px 0 8px; }
 .app-search[hidden] { display: none; }
 
