@@ -2907,8 +2907,12 @@ async function testParques(viewport, puerto) {
   // Güemes estaba deshabilitado (sus 53 empresas tenían `situacion: null`,
   // el dato había quedado en el estado de los lotes). La cuenta esperada se
   // calcula acá contra el archivo, con la misma regla pero escrita aparte.
+  // Regla del 2026-11-30: una empresa que ALQUILA un lote (ocupación vigente)
+  // está en actividad. Si no declara situación, se deduce como Activa; si
+  // declara una, la declarada gana (igual que con la deducción por lotes).
   const situacionEsperada = (e) => {
     if (e.situacion) return e.situacion;
+    if (datos.ocupaciones.some((o) => o.vigente && o.id_empresa_ocupante === e.id_empresa)) return 'Activa';
     const estados = datos.lotes.filter((l) => l.id_empresa === e.id_empresa).map((l) => l.estado);
     // "Alquilada" describe al LOTE, no dice si su titular sigue operando.
     return ['Activa', 'En construcción', 'Sin actividad'].find((x) => estados.includes(x)) || null;

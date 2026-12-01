@@ -1291,11 +1291,21 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     }
     return null;
   }
+  // Una empresa que ALQUILA un lote (ocupación vigente) está en actividad:
+  // si toma un lote en alquiler es porque quiere trabajar. Va antes que la
+  // deducción por lotes, pero después de la situación declarada.
+  function alquilaVigente(idEmpresa){
+    return state.ocupaciones.some(function(o){ return o.vigente && o.id_empresa_ocupante===idEmpresa; });
+  }
+  function situacionDerivada(idEmpresa){
+    if(alquilaVigente(idEmpresa)) return "Activa";
+    return situacionSegunLotes(idEmpresa);
+  }
   function situacionDe(e){
     if(!e) return null;
-    return e.situacion || situacionSegunLotes(e.id_empresa);
+    return e.situacion || situacionDerivada(e.id_empresa);
   }
-  function situacionEsDerivada(e){ return !!e && !e.situacion && !!situacionSegunLotes(e.id_empresa); }
+  function situacionEsDerivada(e){ return !!e && !e.situacion && !!situacionDerivada(e.id_empresa); }
 
   // «Alquilada» y «Escrituradas» en el filtro de Empresas. NO son situaciones
   // de la empresa (describen al lote o su titularidad registral): por eso no
@@ -2119,7 +2129,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
           // Si la situación se dedujo del estado de sus lotes se dice, para
           // que no se lea como un dato declarado en el registro.
           infoRow("Situación", situacionDe(e),
-                  situacionEsDerivada(e) ? "según el estado de sus lotes" : null)+
+                  situacionEsDerivada(e) ? (alquilaVigente(e.id_empresa) ? "por alquilar un lote" : "según el estado de sus lotes") : null)+
         '</dl>';
     }
 
@@ -2339,7 +2349,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
           }).join("")+
         '</select>'+
         (situacionEsDerivada(e) ? '<p class="field-hint">Hoy figura como «'+esc(situacionDe(e))+
-          '», deducida del estado de sus lotes. Elegí un valor para dejarlo declarado.</p>' : '')+
+          '», deducida '+(alquilaVigente(e.id_empresa)?'por alquilar un lote':'del estado de sus lotes')+'. Elegí un valor para dejarlo declarado.</p>' : '')+
         '</div>'+
         field("mail","Mail","text",e)+
         field("ubicacion","Ubicación","text",e)+

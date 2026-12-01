@@ -296,7 +296,12 @@ async function recorrido() {
     {
       const { ctx, page } = await abrir({ documentos: [] });
       await page.click('#tabBiblio');
-      await page.waitForSelector('#bibList .bib-vacio');
+      // Espera el mensaje final: el índice todavía puede mostrar «Cargando…»
+      // y la carrera hacía fallar el test en frío (también en HEAD).
+      await page.waitForFunction(() => {
+        const v = document.querySelector('#bibList .bib-vacio');
+        return !!v && !/Cargando/.test(v.textContent);
+      }, null, { timeout: 15000 });
       const vacio = await page.textContent('#bibList .bib-vacio');
       if (!/Todavía no hay documentos/.test(vacio)) falla(`Biblioteca vacía: mensaje inesperado «${vacio}»`);
       await ctx.close();
