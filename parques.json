@@ -256,7 +256,11 @@
       "pagweb": "https://fmfsa.com/",
       "instagram": "https://instagram.com/fmfargentina/?hl=es",
       "linkedin": "https://www.linkedin.com/showcase/fmf-composites/about/",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Sin actividad",
+      "mail": "",
+      "ubicacion": "",
+      "facebook": ""
     },
     {
       "id_empresa": "E019",
@@ -287,7 +291,7 @@
       "linkedin": "https://www.linkedin.com/in/pedro-ricardo-manzur-771a072a/?originalSubdomain=ar | https://www.linkedin.com/showcase/fmf-composites/about/",
       "observacion": "https://www.linkedin.com/showcase/fmf-composites/about/; https://www.linkedin.com/in/pedro-ricardo-manzur-771a072a/?originalSubdomain=ar",
       "id_parque": "guemes",
-      "situacion": null,
+      "situacion": "Activa",
       "ubicacion": "",
       "instagram": "",
       "facebook": ""
@@ -334,7 +338,7 @@
       "linkedin": "https://www.linkedin.com/company/ganfenglithium-latam/posts/?feedView=all",
       "ubicacion": "Juramento 80",
       "id_parque": "guemes",
-      "situacion": null,
+      "situacion": "Activa",
       "facebook": ""
     },
     {
@@ -430,7 +434,7 @@
       "id_parque": "guemes",
       "telefono": "",
       "contacto_nombre": "",
-      "situacion": null,
+      "situacion": "Activa",
       "mail": "proveedores@nikron.com.ar",
       "ubicacion": "",
       "instagram": "",
@@ -765,7 +769,13 @@
       "contacto_nombre": "Elio Moreno",
       "cargo": "Socio - Gerente",
       "observacion": "Ocupante actual (alquiler) de: L052, L053, titular E013",
-      "id_parque": "guemes"
+      "id_parque": "guemes",
+      "situacion": "Sin actividad",
+      "ubicacion": "",
+      "pagweb": "",
+      "instagram": "",
+      "facebook": "",
+      "linkedin": ""
     },
     {
       "id_empresa": "E068",
