@@ -265,6 +265,16 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   #hojaImpresion .hoja-tabla th,#hojaImpresion .hoja-tabla td{border:0.5pt solid #000;padding:4pt 5pt;text-align:left;vertical-align:top}
   #hojaImpresion .hoja-tabla thead{display:table-header-group}
   #hojaImpresion .hoja-tabla tr{break-inside:avoid}
+  /* Listado (2026-12-01): el texto de todas sus tablas va centrado en la celda
+     y el ancho de las cuatro columnas de empresas se reparte a mano (tabla de
+     ancho fijo), así cada columna cae en el mismo lugar en todas las hojas.
+     Va acotado al listado: la ficha conserva su alineación a la izquierda. */
+  #hojaImpresion.hoja-listado .hoja-tabla th,#hojaImpresion.hoja-listado .hoja-tabla td{text-align:center;vertical-align:middle;overflow-wrap:anywhere}
+  #hojaImpresion .hoja-tabla-empresas{table-layout:fixed}
+  #hojaImpresion .col-empresa{width:30%}
+  #hojaImpresion .col-representante{width:26%}
+  #hojaImpresion .col-telefono{width:16%}
+  #hojaImpresion .col-mail{width:28%}
   #hojaImpresion h2{font-size:12pt;font-weight:700;line-height:1.3;margin:0 0 6pt;padding:0;border:0;break-after:avoid}
   #hojaImpresion section + section{margin-top:15pt}
   /* Empresa y Contacto son bloques cortos: no se parten entre hojas. Lotes sí
@@ -2192,30 +2202,13 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       '<div class="hoja-titulo">'+esc(titulo)+'</div>'+
       '<div class="hoja-meta">'+esc(detalle)+'</div></header>';
   }
-  function descLote(l){
-    var mats = matriculasDe(l);
-    var txt = "Mz "+(l.manzana||"—")+" · Parc. "+(l.parcela||"—")+" · Mat. "+(mats.length>1 ? mats.length+" matrículas" : (l.matricula||"—"));
-    var oc = ocupacionDeLote(l.id_lote);
-    if(oc) txt += " · Alquilado a "+(nombreEmpresa(oc.id_empresa_ocupante)||"—");
-    return txt;
-  }
-  // Columna Lotes del listado: lo propio, o lo que la empresa alquila de otra.
-  // Una empresa puede tener lote propio y además alquilar otro: se dicen los dos.
-  function textoLotesListado(e){
-    var propios = lotesDeEmpresa(e.id_empresa);
-    var alquila = lotesOcupadosPor(e.id_empresa);
-    var txt = propios.length===1 ? descLote(propios[0])
-      : (propios.length>1 ? propios.length+" lotes" : "Sin lote propio");
-    if(alquila.length) txt += " · Alquila lote de "+alquila.map(function(l){ return nombreEmpresa(l.id_empresa)||"—"; }).join(", ");
-    return txt;
-  }
+  // Listado (2026-12-01): cuatro columnas, Empresa, Representante, Teléfono y
+  // Mail. Lotes y Situación ya no van en el papel; el detalle de lotes está en
+  // la ficha de cada empresa.
   function filaListado(e){
-    var situ = situacionDe(e);
     var rep = [e.contacto_nombre, e.cargo].filter(Boolean).join(" · ");
     return '<tr>'+
       '<td><strong>'+celda(e.nombre_empresa)+'</strong></td>'+
-      '<td>'+esc(textoLotesListado(e))+'</td>'+
-      '<td>'+(situ ? esc(situ)+(situacionEsDerivada(e) ? "*" : "") : sinDato())+'</td>'+
       '<td>'+celda(rep)+'</td>'+
       '<td>'+celda(e.telefono)+'</td>'+
       '<td>'+celda(e.mail)+'</td>'+
@@ -2237,14 +2230,14 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       return String(a.nombre_empresa||"").localeCompare(String(b.nombre_empresa||""));
     });
     var libres = lotesSinEmpresa();
-    var tabla = '<table class="hoja-tabla"><thead><tr><th>Empresa</th><th>Lotes</th><th>Situación</th>'+
-      '<th>Representante</th><th>Teléfono</th><th>Mail</th></tr></thead><tbody>'+
+    var tabla = '<table class="hoja-tabla hoja-tabla-empresas"><colgroup>'+
+      '<col class="col-empresa"><col class="col-representante"><col class="col-telefono"><col class="col-mail">'+
+      '</colgroup><thead><tr><th>Empresa</th><th>Representante</th><th>Teléfono</th><th>Mail</th></tr></thead><tbody>'+
       lista.map(filaListado).join("")+'</tbody></table>';
-    var nota = lista.some(situacionEsDerivada) ? '<p class="hoja-nota">* Situación deducida del estado de sus lotes.</p>' : '';
     var libresHtml = libres.length ? '<section class="hoja-lotes-libres"><h2>Lotes libres ('+libres.length+')</h2>'+
       '<table class="hoja-tabla"><thead><tr><th>Lote</th><th>Manzana</th><th>Matrícula</th><th>Superficie</th><th>Estado</th></tr></thead>'+
       '<tbody>'+libres.map(filaLibre).join("")+'</tbody></table></section>' : '';
-    return cabeceraHoja("Listado de empresas", lista.length+" empresas · "+libres.length+" lotes libres") + tabla + nota + libresHtml;
+    return cabeceraHoja("Listado de empresas", lista.length+" empresas · "+libres.length+" lotes libres") + tabla + libresHtml;
   }
   function filasLoteFicha(l){
     var mats = matriculasDe(l);

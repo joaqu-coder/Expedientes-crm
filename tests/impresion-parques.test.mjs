@@ -10,10 +10,10 @@
  *   CA-5  filtrar por situación cambia el papel
  *   CA-6  sin empresas, el botón está deshabilitado
  *   CA-8  una fila por empresa, orden alfabético
- *   CA-9  "N lotes" o matrícula, nunca vacío
- *   CA-10 alquiler: el ocupante dice "Alquila lote de…", el titular "Alquilado a…"
+ *   CA-9  el listado tiene solo Empresa, Representante, Teléfono y Mail
+ *   CA-10 cada fila trae representante, teléfono y mail de su empresa
  *   CA-11 ninguna celda vacía (dice "Sin dato")
- *   CA-12 situación deducida con "*" y nota al pie
+ *   CA-12 el listado va centrado: el texto de cada celda, centrado en su columna
  *   CA-13 lotes libres en sección aparte, con su título y cantidad
  *   CA-14 lote libre sin superficie: "A revisar"
  *   CA-15 encabezado de tabla repetido en cada hoja; filas que no se cortan
@@ -172,10 +172,43 @@ async function leerHoja(page) {
       parque: (h.querySelector('.hoja-parque') || {}).textContent || '',
       meta: (h.querySelector('.hoja-meta') || {}).textContent || '',
       filasListado: filas(':scope > .hoja-tabla tbody tr'),
+      encabezados: Array.from(h.querySelectorAll(':scope > .hoja-tabla thead th')).map((th) => th.textContent.trim()),
       texto: h.textContent,
       html: h.outerHTML,
     };
   });
+}
+
+// Centrado del texto en el papel (media print): para cada celda con texto,
+// el centro del texto tiene que caer en el centro de la celda (±2px).
+// Se mide con Range sobre el texto, no con el valor de text-align.
+async function centradoEnPapel(page) {
+  // Se mide con el ancho del papel, no con el de la pantalla: A4 apaisado con
+  // márgenes de 12 mm son 1032 px a 96 dpi, también en un celular.
+  const pantalla = page.viewportSize();
+  await page.setViewportSize({ width: 1032, height: pantalla.height });
+  await page.evaluate(() => document.body.classList.add('imprimiendo'));
+  await page.emulateMedia({ media: 'print' });
+  const resultado = await page.evaluate(() => {
+    const h = document.getElementById('hojaImpresion');
+    const celdas = Array.from(h.querySelectorAll('.hoja-tabla th, .hoja-tabla td')).filter((c) => c.textContent.trim());
+    const fuera = [];
+    let alineadas = 0;
+    for (const c of celdas) {
+      const rango = document.createRange();
+      rango.selectNodeContents(c);
+      const t = rango.getBoundingClientRect();
+      const b = c.getBoundingClientRect();
+      const desvio = Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2);
+      if (desvio <= 2) alineadas++;
+      else fuera.push(`"${c.textContent.trim().slice(0, 24)}" (${desvio.toFixed(1)}px)`);
+    }
+    return { total: celdas.length, alineadas, fuera };
+  });
+  await page.emulateMedia({ media: 'screen' });
+  await page.evaluate(() => document.body.classList.remove('imprimiendo'));
+  await page.setViewportSize(pantalla);
+  return resultado;
 }
 
 // Simula el papel: body.imprimiendo + media print, como lo ve el navegador al imprimir.
@@ -280,9 +313,12 @@ async function correrTodo(viewport, puerto) {
       await btnListado.click().catch(() => {});
       await page.waitForTimeout(150);
       const hojaActiva = await leerHoja(page);
+      // El listado ya no tiene columna Situación: se compara la cantidad con la
+      // pantalla filtrada (y que sea menos que sin filtro).
+      const visiblesActiva = await visiblesEmpresas();
       const soloActivas = hojaActiva && hojaActiva.filasListado.length > 0 &&
-        hojaActiva.filasListado.every((f) => f[2].startsWith('Activa'));
-      ok(soloActivas, `CA-5: con el filtro "Activa", el papel solo tiene empresas activas (${hojaActiva && hojaActiva.filasListado.length} filas)`);
+        hojaActiva.filasListado.length === visiblesActiva && visiblesActiva < visibles;
+      ok(soloActivas, `CA-5: con el filtro "Activa", el papel trae solo esas empresas (${hojaActiva && hojaActiva.filasListado.length} filas; ${visiblesActiva} visibles de ${visibles})`);
       await elegirSituacion(page, '').catch(() => {});
       await page.waitForTimeout(150);
     } else {
@@ -316,48 +352,31 @@ async function correrTodo(viewport, puerto) {
     const filas = hoja ? hoja.filasListado : [];
 
     // ---------- CA-8 a CA-12: contenido del listado ----------
+    const encabezadosEsperados = ['Empresa', 'Representante', 'Teléfono', 'Mail'];
+    ok(hoja && JSON.stringify(hoja.encabezados) === JSON.stringify(encabezadosEsperados),
+      `CA-9: el listado tiene solo Empresa, Representante, Teléfono y Mail (dice ${JSON.stringify(hoja && hoja.encabezados)})`);
+
     if (filas.length) {
       const nombres = filas.map((f) => f[0]);
       const orden = [...nombres].sort((a, b) => a.localeCompare(b));
       ok(JSON.stringify(nombres) === JSON.stringify(orden), 'CA-8: las filas están en orden alfabético');
       ok(nombres.length === visibles, `CA-8: una fila por empresa (${nombres.length} filas, ${visibles} visibles)`);
 
-      const empConVarios = empresasDe('guemes').find((e) => lotesDe('guemes').filter((l) => l.id_empresa === e.id_empresa).length > 1);
-      if (empConVarios) {
-        const n = lotesDe('guemes').filter((l) => l.id_empresa === empConVarios.id_empresa).length;
-        const fila = filas.find((f) => f[0] === empConVarios.nombre_empresa);
-        ok(fila && fila[1].includes(`${n} lotes`), `CA-9: "${empConVarios.nombre_empresa}" dice "${n} lotes" (dice "${fila && fila[1]}")`);
-      } else {
-        ok(false, 'CA-9: hay una empresa de Güemes con varios lotes para verificar');
-      }
-
-      const ocup = DATOS.ocupaciones.find((o) => o.vigente && lotesDe('guemes').some((l) => l.id_lote === o.id_lote));
-      if (ocup) {
-        const nomOcupante = nombreEmp(ocup.id_empresa_ocupante);
-        const nomTitular = nombreEmp(ocup.id_empresa_titular);
-        const filaOcup = filas.find((f) => f[0] === nomOcupante);
-        ok(filaOcup && filaOcup[1].includes('Alquila lote de') && filaOcup[1].includes(nomTitular),
-          `CA-10: "${nomOcupante}" dice que alquila lote de "${nomTitular}" (dice "${filaOcup && filaOcup[1]}")`);
-        const filaTit = filas.find((f) => f[0] === nomTitular);
-        ok(filaTit && filaTit[1].includes('Alquilado a') && filaTit[1].includes(nomOcupante),
-          `CA-10: "${nomTitular}" muestra "Alquilado a ${nomOcupante}"`);
-      } else {
-        ok(false, 'CA-10: hay un lote alquilado de Güemes para verificar');
-      }
+      // Cada fila = [empresa, representante, teléfono, mail] según parques.json.
+      const esperados = new Map(empresasDe('guemes').map((e) => [e.nombre_empresa, [
+        e.nombre_empresa,
+        [e.contacto_nombre, e.cargo].map((v) => String(v ?? '').trim()).filter(Boolean).join(' · ') || 'Sin dato',
+        String(e.telefono ?? '').trim() || 'Sin dato',
+        String(e.mail ?? '').trim() || 'Sin dato',
+      ]]));
+      const malas = filas.filter((f) => JSON.stringify(esperados.get(f[0])) !== JSON.stringify(f));
+      ok(malas.length === 0,
+        `CA-10: cada fila trae representante, teléfono y mail de su empresa (${malas.length} no coinciden${malas[0] ? ': ' + JSON.stringify(malas[0]) : ''})`);
 
       const vacias = filas.flat().filter((c) => c === '');
       ok(vacias.length === 0, `CA-11: ninguna celda vacía (${vacias.length} vacías)`);
-
-      const deducidas = empresasDe('guemes').filter((e) => !e.situacion && lotesDe('guemes').some((l) => l.id_empresa === e.id_empresa && ['Activa', 'Sin actividad', 'En construcción'].includes(l.estado)));
-      if (deducidas.length) {
-        const fila = filas.find((f) => f[0] === deducidas[0].nombre_empresa);
-        ok(fila && fila[2].includes('*'), `CA-12: "${deducidas[0].nombre_empresa}" lleva "*" (situación deducida)`);
-        ok(hoja.texto.includes('Situación deducida del estado de sus lotes'), 'CA-12: aparece la nota al pie de situación deducida');
-      } else {
-        ok(false, 'CA-12: hay empresas con situación deducida de Güemes para verificar');
-      }
     } else {
-      for (const c of ['CA-8: orden alfabético', 'CA-8: una fila por empresa', 'CA-9: "N lotes"', 'CA-10: alquiler', 'CA-11: sin celdas vacías', 'CA-12: situación deducida']) {
+      for (const c of ['CA-8: orden alfabético', 'CA-8: una fila por empresa', 'CA-10: representante, teléfono y mail', 'CA-11: sin celdas vacías']) {
         ok(false, c + ' (no se verifica: el listado no tiene filas)');
       }
     }
@@ -381,6 +400,11 @@ async function correrTodo(viewport, puerto) {
     ok(papelListado.colores.length === 0, `CA-21: texto en escala de grises (${papelListado.colores.length} con color: ${papelListado.colores.slice(0, 2).join(', ')})`);
     ok(papelListado.theadRepite && !papelListado.filaPartida && filas.length > 0,
       'CA-15: el encabezado de la tabla se repite y ninguna fila se corta entre hojas');
+
+    // ---------- CA-12: listado centrado ----------
+    const centrado = await centradoEnPapel(page);
+    ok(centrado.total > 0 && centrado.fuera.length === 0,
+      `CA-12: el texto de cada celda va centrado en su columna (${centrado.alineadas} de ${centrado.total}${centrado.fuera.length ? '; fuera: ' + centrado.fuera.slice(0, 3).join(', ') : ''})`);
 
     // ---------- Ficha: CA-2, CA-16, CA-17, CA-18, CA-20 ----------
     // Ficha de una empresa de Güemes: bloques y datos.
