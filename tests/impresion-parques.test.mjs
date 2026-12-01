@@ -13,6 +13,7 @@
  *   CA-9  el listado tiene solo Empresa, Representante, Teléfono y Mail
  *   CA-10 cada fila trae representante, teléfono y mail de su empresa
  *   CA-11 ninguna celda vacía (dice "Sin dato")
+ *   CA-34 cada celda del listado lleva el centrado en línea (no depende de la hoja de estilos)
  *   CA-12 el listado va centrado: el texto de cada celda, centrado en su columna
  *   CA-13 lotes libres en sección aparte, con su título y cantidad
  *   CA-14 lote libre sin superficie: "A revisar"
@@ -400,6 +401,16 @@ async function correrTodo(viewport, puerto) {
     ok(papelListado.colores.length === 0, `CA-21: texto en escala de grises (${papelListado.colores.length} con color: ${papelListado.colores.slice(0, 2).join(', ')})`);
     ok(papelListado.theadRepite && !papelListado.filaPartida && filas.length > 0,
       'CA-15: el encabezado de la tabla se repite y ninguna fila se corta entre hojas');
+
+    // ---------- CA-34: el centrado va en cada celda, no en la hoja de estilos ----------
+    // Un centrado que depende de una regla de hoja de estilos se pierde si el
+    // navegador no la aplica al imprimir: el encabezado (centrado por defecto)
+    // queda centrado y los datos, a la izquierda. Por eso va en la celda.
+    const sinCentroEnCelda = await page.evaluate(() => Array.from(
+      document.querySelectorAll('#hojaImpresion .hoja-tabla-empresas th, #hojaImpresion .hoja-tabla-empresas td')
+    ).filter((c) => c.style.textAlign !== 'center').map((c) => c.textContent.trim().slice(0, 20)));
+    ok(sinCentroEnCelda.length === 0,
+      `CA-34: cada celda del listado lleva text-align:center en línea (${sinCentroEnCelda.length} sin él: ${sinCentroEnCelda.slice(0, 3).join(', ')})`);
 
     // ---------- CA-12: listado centrado ----------
     const centrado = await centradoEnPapel(page);

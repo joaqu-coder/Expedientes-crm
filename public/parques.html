@@ -2205,13 +2205,16 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   // Listado (2026-12-01): cuatro columnas, Empresa, Representante, Teléfono y
   // Mail. Lotes y Situación ya no van en el papel; el detalle de lotes está en
   // la ficha de cada empresa.
+  // El centrado va en cada celda (en línea), no solo en la hoja de estilos: si el
+  // navegador no aplica la regla de impresión, la celda queda a la izquierda.
+  var CENTRO = ' style="text-align:center"';
   function filaListado(e){
     var rep = [e.contacto_nombre, e.cargo].filter(Boolean).join(" · ");
     return '<tr>'+
-      '<td><strong>'+celda(e.nombre_empresa)+'</strong></td>'+
-      '<td>'+celda(rep)+'</td>'+
-      '<td>'+celda(e.telefono)+'</td>'+
-      '<td>'+celda(e.mail)+'</td>'+
+      '<td'+CENTRO+'><strong>'+celda(e.nombre_empresa)+'</strong></td>'+
+      '<td'+CENTRO+'>'+celda(rep)+'</td>'+
+      '<td'+CENTRO+'>'+celda(e.telefono)+'</td>'+
+      '<td'+CENTRO+'>'+celda(e.mail)+'</td>'+
     '</tr>';
   }
   // Superficie vacía = falta el dato: se dice "A revisar", no "—".
@@ -2232,7 +2235,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     var libres = lotesSinEmpresa();
     var tabla = '<table class="hoja-tabla hoja-tabla-empresas"><colgroup>'+
       '<col class="col-empresa"><col class="col-representante"><col class="col-telefono"><col class="col-mail">'+
-      '</colgroup><thead><tr><th>Empresa</th><th>Representante</th><th>Teléfono</th><th>Mail</th></tr></thead><tbody>'+
+      '</colgroup><thead><tr><th'+CENTRO+'>Empresa</th><th'+CENTRO+'>Representante</th><th'+CENTRO+'>Teléfono</th><th'+CENTRO+'>Mail</th></tr></thead><tbody>'+
       lista.map(filaListado).join("")+'</tbody></table>';
     var libresHtml = libres.length ? '<section class="hoja-lotes-libres"><h2>Lotes libres ('+libres.length+')</h2>'+
       '<table class="hoja-tabla"><thead><tr><th>Lote</th><th>Manzana</th><th>Matrícula</th><th>Superficie</th><th>Estado</th></tr></thead>'+
