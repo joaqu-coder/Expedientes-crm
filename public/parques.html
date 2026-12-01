@@ -1640,9 +1640,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   }
 
   // ---- Enviar contactos por WhatsApp o mail (2026-12-01) ----
-  // Mismo patrón que Biblioteca de Proyectos: dos íconos en el encabezado, solo en
-  // Empresas. El primer toque entra a «Seleccionar para enviar» con todo lo visible
-  // marcado; tocar una baldosa la marca o la desmarca; otro toque manda lo marcado.
+  // Dos íconos en el encabezado, solo en Empresas. El primer toque entra a
+  // «Seleccionar para enviar» con nada marcado; tocar una baldosa la marca o la
+  // desmarca (una por una, para mandar 1, 4 o las que sean); otro toque manda lo marcado.
   // El texto sale de los cuatro campos del listado impreso (Empresa, Representante,
   // Teléfono y Mail). Es texto, sin archivos: WhatsApp y mail lo reciben por enlace y
   // el destinatario se elige en la app que se abre.
@@ -1715,8 +1715,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       var b = e.target.closest("[data-accion]");
       if(!b || b.disabled) return;
       if(!empSeleccionando){
+        // Entrar al modo no marca nada: se toca una por una lo que se quiere mandar.
         empSeleccionando = true;
-        empSel = new Set(empresasFiltradas().map(function(x){ return x.id_empresa; }));
+        empSel = new Set();
         renderEmpresas();
         return;
       }

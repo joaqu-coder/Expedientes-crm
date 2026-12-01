@@ -127,39 +127,38 @@ async function run() {
     ok(ocultosEnComercial, 'CE-1: los íconos se ocultan en Comercial');
     await p.click('#tabEmpresas');
 
-    // CE-2
+    // CE-2: entrar al modo no marca nada; la persona elige una por una
     const totalVisibles = await p.$$eval('#empresasList .emp-tile', (els) => els.length);
     await p.click('#empWa');
     const marcadasTrasEntrar = (await nombresMarcados(p)).length;
-    ok(marcadasTrasEntrar === totalVisibles && totalVisibles > 0,
-      `CE-2: el primer toque marca todo lo visible (${marcadasTrasEntrar} de ${totalVisibles})`);
-    const barraEntrada = await p.textContent('#empBarra');
-    ok(barraEntrada.includes(String(totalVisibles)), 'CE-2: la barra dice cuántas hay seleccionadas');
+    ok(marcadasTrasEntrar === 0 && totalVisibles > 0,
+      `CE-2: entrar al modo no marca ninguna (${marcadasTrasEntrar} marcadas de ${totalVisibles} visibles)`);
+    const barraEntrada = (await p.textContent('#empBarra')).trim();
+    ok(barraEntrada.includes('Tocá'), 'CE-2: la barra pide que se toque cada empresa');
+    const apagadosAlEntrar = await p.$eval('#empWa', (b) => b.disabled) && await p.$eval('#empMail', (b) => b.disabled);
+    ok(apagadosAlEntrar, 'CE-2: con cero marcadas, los dos íconos de envío están apagados');
 
-    // CE-3: tocar una baldosa la desmarca; no abre la ficha
+    // CE-3: tocar una baldosa la marca y no abre la ficha; otro toque la desmarca
     const primera = await p.$eval('#empresasList .emp-tile', (el) => el.getAttribute('data-open-empresa'));
     await p.click(`#empresasList .emp-tile[data-open-empresa="${primera}"]`);
     const tras1 = await nombresMarcados(p);
     const fichaAbierta = await p.$eval('#veil', (v) => !v.hidden);
-    ok(!tras1.includes(primera) && tras1.length === totalVisibles - 1 && !fichaAbierta,
-      'CE-3: tocar una baldosa en el modo la desmarca y no abre la ficha');
+    ok(JSON.stringify(tras1) === JSON.stringify([primera]) && !fichaAbierta,
+      `CE-3: tocar una baldosa en el modo la marca y no abre la ficha (marcadas: ${tras1.length})`);
     await p.click(`#empresasList .emp-tile[data-open-empresa="${primera}"]`);
     const tras2 = await nombresMarcados(p);
-    ok(tras2.includes(primera) && tras2.length === totalVisibles, 'CE-3: otro toque la vuelve a marcar');
+    ok(tras2.length === 0, 'CE-3: otro toque la desmarca');
 
-    // Dejamos marcadas solo tres empresas con datos completos para verificar el texto.
+    // Marcamos a mano solo tres empresas con datos completos (dos) y una sin mail.
     const conDatos = DATOS.empresas.filter((e) => parqueDe(e) === 'guemes' && e.nombre_empresa && e.telefono && e.mail && e.contacto_nombre).slice(0, 2);
     const sinMail = DATOS.empresas.find((e) => parqueDe(e) === 'guemes' && e.nombre_empresa && !e.mail && e.telefono);
     const elegidas = [...conDatos, ...(sinMail ? [sinMail] : [])].map((e) => e.id_empresa);
-    for (const id of tras2) {
-      if (!elegidas.includes(id)) await p.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
-    }
     for (const id of elegidas) {
-      if (!(await nombresMarcados(p)).includes(id)) await p.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
+      await p.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
     }
     const marcadasAhora = (await nombresMarcados(p)).sort();
     ok(JSON.stringify(marcadasAhora) === JSON.stringify([...elegidas].sort()),
-      'CE-3: quedan marcadas solo las empresas elegidas para la prueba');
+      'CE-3: quedan marcadas solo las tres empresas elegidas a mano');
 
     // CE-4: WhatsApp
     await p.click('#empWa');
@@ -226,6 +225,9 @@ async function run() {
       // Entrar de nuevo en Salta marca solo lo visible de Salta, y el envío lo trae.
       await p.click('#empWa');
       const visiblesSalta = await p.$$eval('#empresasList .emp-tile', (els) => els.length);
+      // Tocamos cuatro, una por una, y mandamos: el envío trae exactamente esas cuatro.
+      const cuatro = await p.$$eval('#empresasList .emp-tile', (els) => els.slice(0, 4).map((el) => el.getAttribute('data-open-empresa')));
+      for (const id of cuatro) await p.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
       const marcadasSalta = await nombresMarcados(p);
       await p.click('#empWa');
       const urlSalta = (await p.evaluate(() => window.__abiertos.slice())).pop() || '';
@@ -233,8 +235,9 @@ async function run() {
       // Un bloque por empresa más el título. Se cuentan bloques porque hay nombres repetidos entre parques.
       // Se compara contra lo que el listado muestra (147 de 150 en Salta: el listado oculta las
       // que no tienen vínculo con lotes), no contra el total del archivo.
-      ok(marcadasSalta.length === visiblesSalta && visiblesSalta > 0 && textoSalta.split('\n\n').length === visiblesSalta + 1,
-        `CE-10: en Salta se marcan y envían solo las ${visiblesSalta} empresas que muestra el listado (Güemes tenía ${totalGuemes})`);
+      const trae = cuatro.every((id) => textoSalta.includes(empresaPorId(id).nombre_empresa));
+      ok(visiblesSalta > 4 && marcadasSalta.length === 4 && trae && textoSalta.split('\n\n').length === 4 + 1,
+        `CE-10: en Salta, tocar 4 manda 4 (de ${visiblesSalta} visibles; Güemes tenía ${totalGuemes})`);
       await p.click('#empCancelar');
     } else {
       console.log('  (CE-10 omitido: no hay chip de Salta en esta vista)');
@@ -244,9 +247,7 @@ async function run() {
     // CE-12: una sola empresa, el asunto es su nombre. Volvemos a Güemes, donde está conDatos[0].
     await p.evaluate(() => document.querySelector('[data-parque="guemes"]').click());
     await p.click('#empWa');
-    for (const id of await nombresMarcados(p)) {
-      if (id !== conDatos[0].id_empresa) await p.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
-    }
+    await p.click(`#empresasList .emp-tile[data-open-empresa="${conDatos[0].id_empresa}"]`);
     await p.click('#empMail');
     const asunto = decodeURIComponent(((await p.evaluate(() => window.__abiertos.slice())).pop() || '').match(/subject=([^&]*)/)?.[1] || '');
     ok(asunto === conDatos[0].nombre_empresa, 'CE-12: con una sola empresa, el asunto es su nombre');
