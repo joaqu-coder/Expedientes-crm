@@ -100,17 +100,10 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .emp-tile .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* Enviar contactos (2026-12-01): mismo patrón que Biblioteca de Proyectos. */
 .emp-tile.is-sel{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
-.emp-head-acciones{display:flex;gap:6px;margin-left:auto}
-.emp-head-acciones[hidden]{display:none}
-.emp-head-acciones .emp-head-btn:disabled{opacity:.4;cursor:default}
-.emp-head-acciones .emp-head-btn.is-on{background:var(--surface-2)}
-.emp-head-btn{flex:0 0 auto;width:48px;height:48px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--text);border-radius:10px;cursor:pointer;padding:0}
-.emp-head-btn:hover{background:var(--surface-2)}
-.emp-head-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.emp-head-btn svg{width:24px;height:24px;display:block}
 .emp-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 .emp-barra:empty{display:none}
 .emp-barra-txt{font-size:12.5px;color:var(--muted);margin-right:auto;font-variant-numeric:tabular-nums}
+.emp-barra .btn svg{width:18px;height:18px;display:block;flex:0 0 auto}
 
 /* Bloque "a revisar": inconsistencia conocida del dato de origen (Excel de
    Güemes), no un error de la app — ámbar, no rojo. */
@@ -411,6 +404,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   // Íconos de la pestaña Contacto — mismo trazo gris neutro para todos,
   // sin un color propio por red (pedido explícito del usuario).
   var ICON_MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-10 5L2 7"></path></svg>';
+  var ICON_WA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20l1.3-5.2A8.4 8.4 0 1 1 21 11.5z"/></svg>';
   var ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z"></path></svg>';
   var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
   var ICON_WEB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"></path></svg>';
@@ -1576,7 +1570,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
   // ---- Listado: Empresas ----
   // Enviar contactos (ver «Enviar contactos por WhatsApp o mail» más abajo).
-  var empSel = new Set(), empSeleccionando = false, empHeadEl = null;
+  var empSel = new Set(), empSeleccionando = false;
   function renderEmpresas(){
     actualizarTagFiltros();
     empPintarBarra();
@@ -1629,14 +1623,13 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     });
   }
 
-  // ---- Enviar contactos por WhatsApp o mail (2026-12-01) ----
-  // Mismo patrón que Biblioteca de Proyectos: dos íconos en el encabezado, solo en
-  // Empresas. El primer toque entra a «Seleccionar para enviar» con todo lo visible
-  // marcado; tocar una baldosa la marca o la desmarca; otro toque manda lo marcado.
+  // ---- Enviar contactos por WhatsApp o mail (2026-12-01; figura de Resoluciones 2026-12-02) ----
+  // Igual que «Seleccionar para imprimir» en Resoluciones: la barra de Empresas tiene el
+  // botón «Seleccionar para enviar». Entrar no marca nada; tocar una baldosa la marca o la
+  // desmarca; WhatsApp y Mail están en la misma barra, apagados sin selección.
   // El texto sale de los cuatro campos del listado impreso (Empresa, Representante,
   // Teléfono y Mail). Es texto, sin archivos: WhatsApp y mail lo reciben por enlace y
   // el destinatario se elige en la app que se abre.
-  var ICON_WA_HEAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20l1.3-5.2A8.4 8.4 0 1 1 21 11.5z"/></svg>';
   function empSeleccionadas(){
     return empresasDelParque().filter(function(e){ return empSel.has(e.id_empresa); })
       .sort(function(a,b){ return String(a.nombre_empresa||"").localeCompare(String(b.nombre_empresa||"")); });
@@ -1668,6 +1661,10 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     if(empSel.has(id)) empSel.delete(id); else empSel.add(id);
     renderEmpresas();
   }
+  function empEntrar(){
+    empSeleccionando = true; empSel = new Set();
+    renderEmpresas();
+  }
   function empSalir(){
     empSeleccionando = false; empSel.clear();
     renderEmpresas();
@@ -1675,43 +1672,21 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   function empPintarBarra(){
     var barra = document.getElementById("empBarra");
     if(!barra) return;
-    if(!empSeleccionando){ barra.innerHTML = ""; }
-    else {
-      var n = empSeleccionadas().length;
-      barra.innerHTML = '<span class="emp-barra-txt" role="status" aria-live="polite">'+
-        (n===0 ? "Tocá las empresas que querés mandar" : n===1 ? "1 seleccionada" : n+" seleccionadas")+'</span>'+
-        '<button type="button" class="btn btn-outline" id="empCancelar">Cancelar</button>';
-      document.getElementById("empCancelar").addEventListener("click", empSalir);
+    if(!empSeleccionando){
+      barra.innerHTML = '<button type="button" class="btn btn-outline" id="empSeleccionar">Seleccionar para enviar</button>';
+      document.getElementById("empSeleccionar").addEventListener("click", empEntrar);
+      return;
     }
-    if(empHeadEl) empHeadEl.classList.toggle("is-on", empSeleccionando);
-    empPintarEnvio();
-  }
-  // Fuera del modo los íconos están activos: el primer toque entra al modo.
-  function empPintarEnvio(){
-    var apagado = empSeleccionando && empSeleccionadas().length===0;
-    var wa = document.getElementById("empWa"), mail = document.getElementById("empMail");
-    if(wa) wa.disabled = apagado;
-    if(mail) mail.disabled = apagado;
-  }
-  function montarAccionesEmpresas(){
-    var h = document.querySelector(".app-header"), menu = h.querySelector(".app-header__menu");
-    var g = document.createElement("div");
-    g.id = "empHeadAcciones"; g.className = "emp-head-acciones"; g.hidden = true;
-    g.innerHTML =
-      '<button type="button" class="emp-head-btn" id="empWa" data-accion="wa" aria-label="Enviar contactos por WhatsApp" title="Enviar contactos por WhatsApp">'+ICON_WA_HEAD+'</button>'+
-      '<button type="button" class="emp-head-btn" id="empMail" data-accion="mail" aria-label="Enviar contactos por mail" title="Enviar contactos por mail">'+ICON_MAIL+'</button>';
-    h.insertBefore(g, menu); empHeadEl = g;
-    g.addEventListener("click", function(e){
-      var b = e.target.closest("[data-accion]");
-      if(!b || b.disabled) return;
-      if(!empSeleccionando){
-        empSeleccionando = true;
-        empSel = new Set(empresasFiltradas().map(function(x){ return x.id_empresa; }));
-        renderEmpresas();
-        return;
-      }
-      empEnviar(b.dataset.accion);
-    });
+    var n = empSeleccionadas().length;
+    var apagado = n===0 ? ' disabled' : '';
+    barra.innerHTML = '<span class="emp-barra-txt" role="status" aria-live="polite">'+
+      (n===0 ? "Tocá las empresas que querés mandar" : n===1 ? "1 seleccionada" : n+" seleccionadas")+'</span>'+
+      '<button type="button" class="btn btn-outline" id="empWa"'+apagado+'>'+ICON_WA+'WhatsApp</button>'+
+      '<button type="button" class="btn btn-outline" id="empMail"'+apagado+'>'+ICON_MAIL+'Mail</button>'+
+      '<button type="button" class="btn btn-secondary" id="empCancelar">Cancelar</button>';
+    document.getElementById("empWa").addEventListener("click", function(){ empEnviar("wa"); });
+    document.getElementById("empMail").addEventListener("click", function(){ empEnviar("mail"); });
+    document.getElementById("empCancelar").addEventListener("click", empSalir);
   }
 
   // ---- Modal ----
@@ -2721,8 +2696,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   function showView(name, desdeHash){
     var isComercial = name==="comercial", isDash = name==="dashboard" && !DASH_STANDBY;
     var isEmpresas = !isComercial && !isDash;
-    // El modo de envío no sobrevive al cambio de pestaña, y sus íconos solo se ven en Empresas.
-    if(empHeadEl) empHeadEl.hidden = !isEmpresas;
+    // El modo de envío no sobrevive al cambio de pestaña (su barra vive en Empresas).
     if(!isEmpresas && (empSeleccionando || empSel.size)) empSalir();
     viewEmpresas.hidden = !isEmpresas;
     viewComercial.hidden = !isComercial;
@@ -2763,7 +2737,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     ]
   });
 
-  montarAccionesEmpresas();
   renderParqueSwitch();
   renderFiltros();
   renderComercial();

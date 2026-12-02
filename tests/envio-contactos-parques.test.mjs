@@ -1,21 +1,22 @@
 /*
- * Envío de contactos de Parques por WhatsApp o mail (2026-12-01).
+ * Envío de contactos de Parques por WhatsApp o mail (2026-12-01, rehecho 2026-12-02).
  *
- * Mismo patrón que Biblioteca de Proyectos: dos íconos en el encabezado, solo en
- * Empresas. El primer toque entra a «Seleccionar para enviar» con todo lo visible
- * marcado; tocar una baldosa la marca o la desmarca; otro toque manda lo marcado.
+ * Mismo figura que la impresión de Resoluciones: la barra de Empresas tiene el botón
+ * «Seleccionar para enviar». Al entrar al modo no hay nada marcado (antes se marcaba
+ * todo lo visible y había que desmarcar uno por uno). Tocar una baldosa la marca o la
+ * desmarca; WhatsApp y Mail quedan en la barra, apagados hasta que haya una marcada.
  *
- *   CE-1  los íconos de envío solo se ven en Empresas (no en Comercial ni Análisis)
- *   CE-2  el primer toque entra al modo y marca todo lo visible
- *   CE-3  tocar una baldosa en el modo la desmarca y la vuelve a marcar, sin abrir la ficha
+ *   CE-1  el botón de envío está en la barra de Empresas y no en el encabezado; en Comercial no se ve
+ *   CE-2  entrar al modo no marca nada: la barra pide elegir y los dos envíos están apagados
+ *   CE-3  tocar una baldosa la marca, otro toque la desmarca, sin abrir la ficha; la barra cuenta
  *   CE-4  WhatsApp: abre wa.me con el texto de cada empresa marcada, y solo de esas
  *   CE-5  mail: abre mailto: con asunto y cuerpo de las marcadas
  *   CE-6  un campo vacío no deja línea (no aparece "Mail:" para una empresa sin mail)
- *   CE-7  sin nada marcado, los íconos están deshabilitados
+ *   CE-7  con cero marcadas los envíos quedan apagados; con una, se encienden
  *   CE-8  Cancelar sale del modo y limpia las marcas
  *   CE-9  cambiar de pestaña sale del modo
- *   CE-10 la selección se limita al parque activo
- *   CE-11 en 390px los dos íconos entran en el encabezado sin salirse de la pantalla
+ *   CE-10 la selección se limita al parque activo; cambiar de parque sale del modo
+ *   CE-11 en 390px la barra de selección no se sale de la pantalla
  *   CE-12 una sola empresa: el asunto es su nombre
  *
  * Se corre con: node tests/envio-contactos-parques.test.mjs
@@ -110,6 +111,20 @@ async function abrir(browser, puerto, viewport) {
 async function nombresMarcados(page) {
   return page.$$eval('#empresasList .emp-tile.is-sel', (els) => els.map((el) => el.getAttribute('data-open-empresa')));
 }
+async function idsVisibles(page) {
+  return page.$$eval('#empresasList .emp-tile', (els) => els.map((el) => el.getAttribute('data-open-empresa')));
+}
+async function alternar(page, id) {
+  await page.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
+}
+async function textoBarra(page) {
+  return (await page.textContent('#empBarra')).trim();
+}
+async function enviosApagados(page) {
+  const wa = await page.$('#empWa');
+  if (!wa) return null; // fuera del modo no hay botones de envío
+  return (await page.$eval('#empWa', (b) => b.disabled)) && (await page.$eval('#empMail', (b) => b.disabled));
+}
 
 async function run() {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -120,55 +135,52 @@ async function run() {
     console.log('Escritorio');
 
     // CE-1
-    const visibleEnEmpresas = await p.$eval('#empHeadAcciones', (g) => !g.hidden && g.offsetParent !== null);
-    ok(visibleEnEmpresas, 'CE-1: los íconos de envío se ven en Empresas');
+    const enBarra = await p.$eval('#empBarra', (b) => !!b.querySelector('#empSeleccionar') && b.offsetParent !== null);
+    const sinEncabezado = (await p.$('#empHeadAcciones')) === null;
+    ok(enBarra && sinEncabezado, 'CE-1: «Seleccionar para enviar» está en la barra de Empresas, no en el encabezado');
     await p.click('#tabComercial');
-    const ocultosEnComercial = await p.$eval('#empHeadAcciones', (g) => g.hidden);
-    ok(ocultosEnComercial, 'CE-1: los íconos se ocultan en Comercial');
+    const ocultoEnComercial = !(await p.$eval('#empBarra', (b) => b.offsetParent !== null));
+    ok(ocultoEnComercial, 'CE-1: la barra de envío no se ve en Comercial');
     await p.click('#tabEmpresas');
 
-    // CE-2
-    const totalVisibles = await p.$$eval('#empresasList .emp-tile', (els) => els.length);
-    await p.click('#empWa');
+    // CE-2: entrar no marca nada
+    const totalVisibles = (await idsVisibles(p)).length;
+    await p.click('#empSeleccionar');
     const marcadasTrasEntrar = (await nombresMarcados(p)).length;
-    ok(marcadasTrasEntrar === totalVisibles && totalVisibles > 0,
-      `CE-2: el primer toque marca todo lo visible (${marcadasTrasEntrar} de ${totalVisibles})`);
-    const barraEntrada = await p.textContent('#empBarra');
-    ok(barraEntrada.includes(String(totalVisibles)), 'CE-2: la barra dice cuántas hay seleccionadas');
+    ok(marcadasTrasEntrar === 0 && totalVisibles > 0,
+      `CE-2: entrar al modo no marca nada (${marcadasTrasEntrar} de ${totalVisibles})`);
+    ok((await textoBarra(p)).includes('Tocá las empresas') && (await enviosApagados(p)) === true,
+      'CE-2: la barra pide elegir y WhatsApp/Mail quedan apagados');
 
-    // CE-3: tocar una baldosa la desmarca; no abre la ficha
-    const primera = await p.$eval('#empresasList .emp-tile', (el) => el.getAttribute('data-open-empresa'));
-    await p.click(`#empresasList .emp-tile[data-open-empresa="${primera}"]`);
+    // CE-3: tocar marca, otro toque desmarca, sin abrir la ficha
+    const primera = (await idsVisibles(p))[0];
+    await alternar(p, primera);
     const tras1 = await nombresMarcados(p);
     const fichaAbierta = await p.$eval('#veil', (v) => !v.hidden);
-    ok(!tras1.includes(primera) && tras1.length === totalVisibles - 1 && !fichaAbierta,
-      'CE-3: tocar una baldosa en el modo la desmarca y no abre la ficha');
-    await p.click(`#empresasList .emp-tile[data-open-empresa="${primera}"]`);
-    const tras2 = await nombresMarcados(p);
-    ok(tras2.includes(primera) && tras2.length === totalVisibles, 'CE-3: otro toque la vuelve a marcar');
+    ok(tras1.length === 1 && tras1[0] === primera && !fichaAbierta,
+      'CE-3: tocar una baldosa la marca y no abre la ficha');
+    ok((await textoBarra(p)).includes('1 seleccionada'), 'CE-3: la barra dice 1 seleccionada');
+    await alternar(p, primera);
+    ok((await nombresMarcados(p)).length === 0, 'CE-3: otro toque la desmarca');
 
-    // Dejamos marcadas solo tres empresas con datos completos para verificar el texto.
+    // Marcamos solo tres empresas con datos completos para verificar el texto.
     const conDatos = DATOS.empresas.filter((e) => parqueDe(e) === 'guemes' && e.nombre_empresa && e.telefono && e.mail && e.contacto_nombre).slice(0, 2);
     const sinMail = DATOS.empresas.find((e) => parqueDe(e) === 'guemes' && e.nombre_empresa && !e.mail && e.telefono);
     const elegidas = [...conDatos, ...(sinMail ? [sinMail] : [])].map((e) => e.id_empresa);
-    for (const id of tras2) {
-      if (!elegidas.includes(id)) await p.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
-    }
-    for (const id of elegidas) {
-      if (!(await nombresMarcados(p)).includes(id)) await p.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
-    }
+    for (const id of elegidas) await alternar(p, id);
     const marcadasAhora = (await nombresMarcados(p)).sort();
     ok(JSON.stringify(marcadasAhora) === JSON.stringify([...elegidas].sort()),
-      'CE-3: quedan marcadas solo las empresas elegidas para la prueba');
+      'CE-3: quedan marcadas solo las empresas elegidas');
+    ok((await textoBarra(p)).includes(`${elegidas.length} seleccionadas`), `CE-3: la barra dice ${elegidas.length} seleccionadas`);
 
     // CE-4: WhatsApp
     await p.click('#empWa');
     const abiertos = await p.evaluate(() => window.__abiertos.slice());
     const urlWa = abiertos[abiertos.length - 1] || '';
     const textoWa = decodeURIComponent(urlWa.replace(/^https:\/\/wa\.me\/\?text=/, ''));
-    ok(urlWa.startsWith('https://wa.me/?text='), 'CE-4: el ícono de WhatsApp abre wa.me');
-    const todasEnTexto = elegidas.every((id) => textoWa.includes(empresaPorId(id).nombre_empresa));
-    ok(todasEnTexto, 'CE-4: el texto trae el nombre de cada empresa marcada');
+    ok(urlWa.startsWith('https://wa.me/?text='), 'CE-4: WhatsApp abre wa.me');
+    ok(elegidas.every((id) => textoWa.includes(empresaPorId(id).nombre_empresa)),
+      'CE-4: el texto trae el nombre de cada empresa marcada');
     ok(textoWa.split('\n\n').length === elegidas.length + 1, 'CE-4: trae un bloque por empresa marcada (más el título), y ninguno de más');
     const primeraElegida = empresaPorId(conDatos[0].id_empresa);
     ok(textoWa.includes(`Teléfono: ${primeraElegida.telefono}`) && textoWa.includes(`Mail: ${primeraElegida.mail}`),
@@ -183,7 +195,7 @@ async function run() {
     await p.click('#empMail');
     const urlMail = (await p.evaluate(() => window.__abiertos.slice()))
       .filter((u) => u.startsWith('mailto:')).pop() || '';
-    ok(urlMail.startsWith('mailto:?subject='), 'CE-5: el ícono de mail abre mailto:');
+    ok(urlMail.startsWith('mailto:?subject='), 'CE-5: Mail abre mailto:');
     const cuerpoMail = decodeURIComponent((urlMail.split('&body=')[1] || ''));
     ok(elegidas.every((id) => cuerpoMail.includes(empresaPorId(id).nombre_empresa)),
       'CE-5: el cuerpo del mail trae las empresas marcadas');
@@ -191,62 +203,57 @@ async function run() {
     // CE-8: Cancelar
     await p.click('#empCancelar');
     const tras = await nombresMarcados(p);
-    const barraTras = (await p.textContent('#empBarra')).trim();
-    const iconoOn = await p.$eval('#empWa', (b) => b.parentElement.classList.contains('is-on'));
-    ok(tras.length === 0 && barraTras === '' && !iconoOn, 'CE-8: Cancelar sale del modo y limpia las marcas');
+    const barraTras = await textoBarra(p);
+    ok(tras.length === 0 && barraTras.includes('Seleccionar para enviar') && (await p.$('#empWa')) === null,
+      'CE-8: Cancelar sale del modo, limpia las marcas y vuelve al botón');
 
-    // CE-7: sin nada marcado, los íconos quedan deshabilitados
-    await p.click('#empWa');
-    await p.click('#empresasList .emp-tile >> nth=0');
-    // Desmarcamos todo lo marcado para llegar a cero.
-    for (const id of await nombresMarcados(p)) {
-      await p.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
-    }
-    const deshabilitado = await p.$eval('#empWa', (b) => b.disabled) && await p.$eval('#empMail', (b) => b.disabled);
-    ok(deshabilitado, 'CE-7: con cero marcadas, los dos íconos están deshabilitados');
+    // CE-7: con cero marcadas los envíos están apagados; con una, encendidos
+    await p.click('#empSeleccionar');
+    const apagadosSinMarcar = await enviosApagados(p);
+    await alternar(p, (await idsVisibles(p))[0]);
+    const encendidos = (await enviosApagados(p)) === false;
+    ok(apagadosSinMarcar === true && encendidos, 'CE-7: con cero marcadas los envíos están apagados; con una, se encienden');
     await p.click('#empCancelar');
 
     // CE-9: cambiar de pestaña sale del modo
-    await p.click('#empWa');
+    await p.click('#empSeleccionar');
+    await alternar(p, (await idsVisibles(p))[0]);
     await p.click('#tabComercial');
     await p.click('#tabEmpresas');
-    const salioAlCambiar = (await nombresMarcados(p)).length === 0 && (await p.textContent('#empBarra')).trim() === '';
+    const salioAlCambiar = (await nombresMarcados(p)).length === 0 && (await textoBarra(p)).includes('Seleccionar para enviar');
     ok(salioAlCambiar, 'CE-9: cambiar de pestaña sale del modo');
 
     // CE-10: la selección se limita al parque activo
-    await p.click('#empWa');
-    const totalGuemes = await p.$$eval('#empresasList .emp-tile', (els) => els.length);
-    // El selector vive en el panel de Filtros (cerrado por defecto): se dispara su handler por script.
+    await p.click('#empSeleccionar');
+    await alternar(p, (await idsVisibles(p))[0]);
     const haySalta = await p.evaluate(() => !!document.querySelector('[data-parque="salta"]'));
     if (haySalta) {
+      // El selector vive en el panel de Filtros (cerrado por defecto): se dispara su handler por script.
       await p.evaluate(() => document.querySelector('[data-parque="salta"]').click());
-      // Cambiar de parque sale del modo: no queda nada marcado del otro parque.
-      const salioPorParque = (await nombresMarcados(p)).length === 0 && (await p.textContent('#empBarra')).trim() === '';
+      const salioPorParque = (await nombresMarcados(p)).length === 0 && (await textoBarra(p)).includes('Seleccionar para enviar');
       ok(salioPorParque, 'CE-10: cambiar de parque sale del modo de envío');
-      // Entrar de nuevo en Salta marca solo lo visible de Salta, y el envío lo trae.
-      await p.click('#empWa');
-      const visiblesSalta = await p.$$eval('#empresasList .emp-tile', (els) => els.length);
-      const marcadasSalta = await nombresMarcados(p);
+      // En Salta, entrar no marca nada; marcar todo lo visible y enviar trae solo esas.
+      await p.click('#empSeleccionar');
+      const visiblesSalta = await idsVisibles(p);
+      ok((await nombresMarcados(p)).length === 0, 'CE-10: entrar en Salta no arrastra marcas de Güemes');
+      for (const id of visiblesSalta) await alternar(p, id);
       await p.click('#empWa');
       const urlSalta = (await p.evaluate(() => window.__abiertos.slice())).pop() || '';
       const textoSalta = decodeURIComponent(urlSalta.replace(/^https:\/\/wa\.me\/\?text=/, ''));
-      // Un bloque por empresa más el título. Se cuentan bloques porque hay nombres repetidos entre parques.
-      // Se compara contra lo que el listado muestra (147 de 150 en Salta: el listado oculta las
-      // que no tienen vínculo con lotes), no contra el total del archivo.
-      ok(marcadasSalta.length === visiblesSalta && visiblesSalta > 0 && textoSalta.split('\n\n').length === visiblesSalta + 1,
-        `CE-10: en Salta se marcan y envían solo las ${visiblesSalta} empresas que muestra el listado (Güemes tenía ${totalGuemes})`);
+      // Un bloque por empresa más el título. Se compara contra lo que el listado muestra
+      // (no contra el total del archivo: el listado oculta las que no tienen vínculo con lotes).
+      ok(visiblesSalta.length > 0 && textoSalta.split('\n\n').length === visiblesSalta.length + 1,
+        `CE-10: en Salta se envían solo las ${visiblesSalta.length} empresas que muestra el listado`);
       await p.click('#empCancelar');
     } else {
-      console.log('  (CE-10 omitido: no hay chip de Salta en esta vista)');
+      console.log('  (CE-10 parte Salta omitida: no hay chip de Salta en esta vista)');
       await p.click('#empCancelar');
     }
 
-    // CE-12: una sola empresa, el asunto es su nombre. Volvemos a Güemes, donde está conDatos[0].
+    // CE-12: una sola empresa, el asunto es su nombre. Volvemos a Güemes.
     await p.evaluate(() => document.querySelector('[data-parque="guemes"]').click());
-    await p.click('#empWa');
-    for (const id of await nombresMarcados(p)) {
-      if (id !== conDatos[0].id_empresa) await p.click(`#empresasList .emp-tile[data-open-empresa="${id}"]`);
-    }
+    await p.click('#empSeleccionar');
+    await alternar(p, conDatos[0].id_empresa);
     await p.click('#empMail');
     const asunto = decodeURIComponent(((await p.evaluate(() => window.__abiertos.slice())).pop() || '').match(/subject=([^&]*)/)?.[1] || '');
     ok(asunto === conDatos[0].nombre_empresa, 'CE-12: con una sola empresa, el asunto es su nombre');
@@ -259,14 +266,13 @@ async function run() {
     // ---------- Celular ----------
     const M = await abrir(browser, 8792, { width: 390, height: 844 });
     const pm = M.page;
-    const caja = await pm.$eval('#empHeadAcciones', (g) => {
-      const r = g.getBoundingClientRect();
-      return { izq: r.left, der: r.right, ancho: window.innerWidth };
+    await pm.click('#empSeleccionar');
+    await alternar(pm, (await idsVisibles(pm))[0]);
+    const barra = await pm.$eval('#empBarra', (b) => {
+      const r = b.getBoundingClientRect();
+      return r.left >= 0 && r.right <= window.innerWidth + 0.5;
     });
-    ok(caja.izq >= 0 && caja.der <= caja.ancho, `CE-11: los íconos entran en 390px (${Math.round(caja.izq)}–${Math.round(caja.der)})`);
-    await pm.click('#empWa');
-    const bar = await pm.$eval('#empBarra', (b) => b.getBoundingClientRect().right <= window.innerWidth + 0.5);
-    ok(bar, 'CE-11: la barra de selección no se sale de la pantalla');
+    ok(barra, 'CE-11: la barra de selección (con WhatsApp y Mail) no se sale de los 390px');
     ok(M.problemas.length === 0, 'sin errores de página en celular' + (M.problemas.length ? ': ' + M.problemas.join(' | ') : ''));
     await M.context.close();
     M.cerrar();
