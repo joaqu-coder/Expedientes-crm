@@ -618,6 +618,18 @@
         }
       ],
       "parque": "Salta"
+    },
+    {
+      "id": "1796333726771",
+      "numero": "",
+      "tema": "Acta de entrega -  Tractor Fiat 600",
+      "area": "Jurídica",
+      "responsable": "Alejandro Saravia",
+      "parque": "Salta",
+      "fechaInicio": "2026-12-03",
+      "diasPlazo": 5,
+      "estado": "activo",
+      "intervenciones": []
     }
   ],
   "areas": [
@@ -642,5 +654,5 @@
     "Egpais",
     "Salta"
   ],
-  "timestamp": "2026-12-01T14:02:24.345Z"
+  "timestamp": "2026-12-03T21:35:26.881Z"
 }
