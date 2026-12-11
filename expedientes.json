@@ -68,6 +68,10 @@
         {
           "hora": "27/10/2026 13:33",
           "texto": "Recibo expte.  Se agrega al cuerpo que el peritaje  sobre la ficha técnica se encunetra realizada y verificada  por SAP el 16/07/2026. Nota para iniciar solicitud de RTO"
+        },
+        {
+          "hora": "11/12/2026 09:28",
+          "texto": "Recibo expte nuevamente. me pongo en contacto con Luis Ardohain. Le enviaré doc. para  que me asesore sobre los pasos a seguir"
         }
       ],
       "parque": "Egpais"
@@ -654,5 +658,5 @@
     "Egpais",
     "Salta"
   ],
-  "timestamp": "2026-12-03T21:35:26.881Z"
+  "timestamp": "2026-12-11T12:28:02.016Z"
 }
