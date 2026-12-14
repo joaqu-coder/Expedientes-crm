@@ -195,8 +195,16 @@
       "contacto_tel": "3875054869",
       "contacto_mail": "",
       "fecha_ultimo_movimiento": "03/06/2026",
-      "intervenciones": [],
-      "actualizado_en": "2026-10-19T12:21:32.643Z"
+      "intervenciones": [
+        {
+          "hora": "14/12/2026 10:15",
+          "texto": "Archivado automáticamente: superó los 6 meses hábiles sin tratamiento.",
+          "tipo": "sistema"
+        }
+      ],
+      "actualizado_en": "2026-10-19T12:21:32.643Z",
+      "archivado": true,
+      "fecha_archivado": "14/12/2026 10:15"
     },
     {
       "id": "exp_imp009",
