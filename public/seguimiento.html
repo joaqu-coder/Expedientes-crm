@@ -661,45 +661,7 @@
       display: none;
     }
 
-    /* Toast: confirma una acción y permite deshacerla sin bloquear con un popup */
-    .toast {
-      position: fixed;
-      left: 16px;
-      right: 88px; /* deja lugar al FAB */
-      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-      max-width: 420px;
-      z-index: 1100;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      border-radius: 8px;
-      background: #1f2937;
-      color: #f9fafb;
-      font-size: 14px;
-      box-shadow: 0 8px 20px -6px rgba(0,0,0,0.3);
-    }
-
-    .toast[hidden] {
-      display: none;
-    }
-
-    .toast-mensaje {
-      flex: 1;
-    }
-
-    .toast-accion {
-      background: none;
-      border: none;
-      color: #a5b4fc;
-      font-size: 14px;
-      font-weight: 700;
-      font-family: inherit;
-      cursor: pointer;
-      padding: 8px;
-      margin: -8px;
-      text-transform: uppercase;
-    }
+    /* El toast con Deshacer es HeaderGlobal.toast (header.js + ui-kit.css, .hg-toast). */
 
     :focus-visible {
       outline: 2px solid var(--primary);
@@ -1075,11 +1037,6 @@
   </div>
   <div id="printArea" aria-hidden="true"></div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
-    <span class="toast-mensaje" id="toastMensaje"></span>
-    <button type="button" class="toast-accion" id="toastAccion" hidden></button>
-  </div>
-
   <div class="modal-overlay" id="alertOverlay" style="display: none; z-index: 1001;">
     <div class="modal" style="max-width: 400px;" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle" aria-describedby="alertMessage">
       <div class="modal-header" style="border-bottom: 2px solid var(--orange);">
@@ -1235,25 +1192,10 @@
     });
 
     // ===== TOAST (con Deshacer) =====
-    let toastTimer = null;
-    let toastAccionActual = null;
-
-    function ocultarToast() {
-      clearTimeout(toastTimer);
-      toastTimer = null;
-      toastAccionActual = null;
-      document.getElementById('toast').hidden = true;
-    }
-
+    // Va por el componente compartido HeaderGlobal.toast (header.js): mismo
+    // aspecto y misma lógica de reemplazo que en Parques, Proyectos y Resoluciones.
     function mostrarToast(mensaje, { etiqueta = 'Deshacer', accion = null, duracion = 6000 } = {}) {
-      clearTimeout(toastTimer);
-      toastAccionActual = accion;
-      document.getElementById('toastMensaje').textContent = mensaje;
-      const btn = document.getElementById('toastAccion');
-      btn.textContent = etiqueta;
-      btn.hidden = !accion;
-      document.getElementById('toast').hidden = false;
-      toastTimer = setTimeout(ocultarToast, duracion);
+      window.HeaderGlobal.toast(mensaje, { etiqueta, accion, duracion });
     }
 
     // ===== ALERTAS ELEGANTES =====
@@ -2730,12 +2672,6 @@
       if (hayPendiente() && !(await sincronizarAhora())) return;
       await descargarDesdeGitHub();
     }
-
-    document.getElementById('toastAccion').addEventListener('click', () => {
-      const accion = toastAccionActual;
-      ocultarToast();
-      if (accion) accion();
-    });
 
     // Cerrar popup de alerta al clickear afuera (Escape lo maneja el handler de modales)
     document.getElementById('alertOverlay').addEventListener('click', (e) => {

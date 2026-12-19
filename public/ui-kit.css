@@ -58,6 +58,7 @@
   --ui-search-height: var(--ds-search-height);
   --ui-radius-card: var(--ds-radius-card);
   --ui-z-confirm: var(--ds-z-confirm);
+  --ui-z-toast: var(--ds-z-toast);
   --ui-card-pad: var(--ds-card-pad);
   --ui-scrim: color-mix(in srgb, var(--ds-c-black) var(--ds-scrim-alpha), transparent);
 }
@@ -617,7 +618,7 @@
   left: var(--ui-padding-x);
   right: calc(var(--ui-control-height) + var(--ui-padding-x) * 2);
   bottom: calc(var(--ui-control-height) + var(--ui-gap) * 4 + env(safe-area-inset-bottom, 0px));
-  z-index: var(--ui-z-confirm);
+  z-index: var(--ui-z-toast);
   display: flex;
   align-items: center;
   gap: var(--ui-gap);

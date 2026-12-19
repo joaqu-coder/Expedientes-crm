@@ -530,10 +530,10 @@ async function testMenoresSeguimiento() {
   // 3. Deshacer actúa sobre el expediente de hoy, no sobre una copia vieja.
   await sembrar([{ ...base, id: 'u1', tema: 'Para resolver' }]);
   await page.evaluate(() => { archivarExpediente('u1'); finalMotivo.value = 'm'; confirmarFinal(); expedientes = JSON.parse(JSON.stringify(expedientes)); }); // llega una descarga
-  await page.click('#toastAccion');
+  await page.click('.hg-toast-accion');
   ok(await page.evaluate(() => expedientes[0].estado) === 'activo', 'Deshacer de Archivar funciona aunque la lista se haya reemplazado');
   await page.evaluate(() => { cambiarPestana('archivados'); cambiarPestana('activos'); archivarExpediente('u1'); finalMotivo.value = 'm'; confirmarFinal(); reabrirExpediente('u1'); expedientes = JSON.parse(JSON.stringify(expedientes)); });
-  await page.click('#toastAccion');
+  await page.click('.hg-toast-accion');
   ok(await page.evaluate(() => expedientes[0].estado) === 'archivado', 'Deshacer de Reabrir funciona aunque la lista se haya reemplazado');
 
   // 4. Quitar un área que estaba filtrada no deja la lista vacía sin salida.
@@ -1134,7 +1134,7 @@ async function testFlujo() {
     expedientes = [{ ...base, id: 'a', numero: '363-1/2026-01', tema: 'Primero' }, { ...base, id: 'b', numero: '363-2/2026-01', tema: 'Segundo' }];
     guardarEnLS(false); renderizar();
   });
-  const toast = page.locator('#toast');
+  const toast = page.locator(".hg-toast");
 
   // Archivar: diálogo con motivo, toast con Deshacer, sin popup de alerta
   await expandir(page, 'Primero');
@@ -1142,9 +1142,10 @@ async function testFlujo() {
   await page.fill('#finalMotivo', 'Cumplido');
   await page.click('#finalConfirmar');
   ok(await toast.isVisible() && /archivado/.test(await toast.textContent()), 'Archivar muestra un toast "archivado"');
+  ok((await page.locator('#toast').count()) === 0 && (await page.locator('.hg-toast').count()) === 1, 'el toast de Seguimiento es el compartido (HeaderGlobal.toast), no uno propio');
   ok(!(await page.locator('#alertOverlay').isVisible()), 'Archivar no abre el popup de alerta');
   ok((await page.locator('.expediente-card-new').count()) === 1, 'el expediente salió de Activos');
-  await page.click('#toastAccion');
+  await page.click('.hg-toast-accion');
   ok((await page.locator('.expediente-card-new').count()) === 2, 'Deshacer lo devuelve a Activos');
   ok(await page.evaluate(() => expedientes.find(e => e.id === 'a').fechaResolucion === undefined && expedientes.find(e => e.id === 'a').estado === 'activo'), 'Deshacer restaura estado y quita fechaResolucion');
   ok(!(await toast.isVisible()), 'el toast se cierra al deshacer');
@@ -1162,7 +1163,7 @@ async function testFlujo() {
   await page.click('#btnEliminar');
   ok(!(await page.locator('#modalOverlay').isVisible()) && /eliminado/.test(await toast.textContent()), 'Eliminar cierra el modal y muestra un toast (sin confirm nativo)');
   ok((await page.locator('.expediente-card-new').count()) === 1, 'el expediente se eliminó');
-  await page.click('#toastAccion');
+  await page.click('.hg-toast-accion');
   ok(await page.evaluate(() => expedientes.map(e => e.id).join() === 'a,b'), 'Deshacer restaura el expediente en su posición original');
 
   // Área sin uso: se borra con Deshacer
@@ -1171,7 +1172,7 @@ async function testFlujo() {
   await page.locator('#areasConfigList + .config-input-group button').click();
   await page.locator('#areasConfigList .config-item', { hasText: 'Temporal' }).locator('button').click();
   ok(!(await page.evaluate(() => AREAS.includes('Temporal'))) && /eliminada/.test(await toast.textContent()), 'un área sin uso se elimina con toast');
-  await page.click('#toastAccion');
+  await page.click('.hg-toast-accion');
   ok(await page.evaluate(() => AREAS.includes('Temporal')), 'Deshacer restaura el área');
   ok((await page.locator('#configOverlay button', { hasText: 'Guardar cambios' }).count()) === 0, 'la config ya no tiene el botón "Guardar cambios" redundante');
   ok((await page.locator('#configOverlay button', { hasText: 'Listo' }).count()) === 1, 'la config cierra con "Listo"');

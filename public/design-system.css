@@ -214,6 +214,10 @@
      la ficha, para que se lea como una pregunta aparte y no como parte del
      formulario. */
   --ds-z-confirm:      30;
+  /* El toast con Deshacer (HeaderGlobal.toast) se ve aunque haya un modal
+     abierto: Seguimiento borra un área desde su panel de configuración (z 250),
+     y si el toast quedara debajo, el Deshacer no se vería. */
+  --ds-z-toast:        1100;
   --ds-card-pad:       18px;
   --ds-scrim-alpha:    55%;
 
