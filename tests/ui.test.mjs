@@ -3306,9 +3306,11 @@ async function testParques(viewport, puerto) {
   await page.click('#xCloseViewLote');
   await page.fill('#searchEmpresas', 'TRADELOG');
   await page.waitForTimeout(150);
-  ok((await page.locator('#empresasList .emp-tile', { hasText: 'TRADELOG' }).first().textContent())
-       .includes('Ocupa 1 lote por alquiler'),
-     'la tarjeta de una empresa sin lotes propios dice qué ocupa, en vez de "0 m² totales"');
+  // La grilla de Empresas muestra solo logo o nombre (pedido 2026-12-23): ya no lleva
+  // m² ni "Ocupa N lote(s)". Ese dato se verifica en la ficha, abajo (Lotes (1)).
+  const baldosaTradelog = (await page.locator('#empresasList .emp-tile', { hasText: 'TRADELOG' }).first().textContent()).trim();
+  ok(baldosaTradelog.includes('TRADELOG') && !/m²|Ocupa/.test(baldosaTradelog),
+     `la baldosa de una empresa sin lotes propios muestra solo su nombre (dice "${baldosaTradelog}")`);
   await page.locator('#empresasList .emp-tile', { hasText: 'TRADELOG' }).first().click();
   await page.waitForSelector('#btnEditEmp');
   ok((await page.locator('#modal .subtabs').textContent()).includes('Lotes (1)'),

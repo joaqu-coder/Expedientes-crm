@@ -223,7 +223,7 @@ documento dicen sobre la landing, las grillas de dos tarjetas, la grilla de logo
 - **Proyectos**: pestañas por situación, m² adelante y orden por superficie o demora. Archivo, Análisis y
   Biblioteca se abren desde el ⋮. **Resoluciones**: pestañas por año. En las dos, buscar pasa a «Todas» y al
   borrar vuelve; guardar algo de otra pestaña lleva a esa pestaña.
-- **Parques**: selector de parque siempre a la vista, una fila por empresa con m², situación y logo.
+- **Parques**: selector de parque siempre a la vista, y Empresas en grilla de logos (3 columnas en celular, 4 en escritorio): una baldosa por empresa con solo el logo; si no tiene logo, la baldosa lleva el nombre. El nombre con logo queda para lectores de pantalla (`sr-solo`). Lotes libres sigue en filas. Los m² y la situación ya no aparecen en el listado (sí en la ficha).
   «Comercial» se lee «Lotes libres» (los ids no cambiaron). Una empresa sin lote sigue fuera del listado
   aunque tenga logo (hoy, LLALLANA NEUMATICOS).
 - **Componentes** en `ui-kit.css`: `.app-tabs--num`, `.fila-cifra`, `.lista-filtros`, `.barra-lista`.

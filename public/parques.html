@@ -90,8 +90,18 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 /* Listado de empresas (2026-12-23): una fila por empresa con los m², el nombre, la
    situación y su logo a la derecha. Antes era una grilla solo de logos y la
    superficie y la situación quedaban para los lectores de pantalla. */
-#empresasList.lista,#comercialList.lista{gap:0}
-@media(min-width:860px){#empresasList.lista,#comercialList.lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}}
+#comercialList.lista{gap:0}
+@media(min-width:860px){#comercialList.lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}}
+/* Empresas en grilla de logos (2026-12-23, segunda vuelta): cada empresa con logo es una
+   baldosa con solo el logo. Sin logo, la baldosa lleva el nombre. El nombre con logo queda
+   en el DOM (sr-solo) para lectores de pantalla. */
+#empresasList.lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(min-width:860px){#empresasList.lista{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+#empresasList .emp-tile{width:100%;min-height:0;aspect-ratio:1;margin:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);display:flex;align-items:center;justify-content:center;gap:0}
+#empresasList .emp-tile.is-sel{outline:2px solid var(--accent);outline-offset:2px;padding:10px}
+#empresasList .emp-logo-caja{flex:0 0 auto;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#empresasList .emp-logo{max-width:100%;max-height:100%}
+#empresasList .emp-tile-nombre{font-size:12.5px;font-weight:600;line-height:1.25;text-align:center;overflow-wrap:anywhere;color:var(--fg)}
 .emp-tile,.lote-fila{--fila-cifra-ancho:70px;--fila-cifra-tam:17px;background:none;border:0;border-bottom:1px solid var(--border);padding:12px 0;width:100%;min-height:72px;display:flex;align-items:center;gap:14px;cursor:pointer;text-align:left;color:var(--fg);min-width:0;font-family:inherit}
 @media (hover:hover){.emp-tile:hover .ui-card-title,.lote-fila:hover .ui-card-title{text-decoration:underline;text-underline-offset:3px}}
 .emp-tile:focus-visible,.lote-fila:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
@@ -1606,21 +1616,19 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       return;
     }
     cont.innerHTML = filtradas.map(function(e){
-      var propios = lotesDeEmpresa(e.id_empresa);
-      var totalM2 = empresaTotalM2(e.id_empresa);
-      var situ = situacionDe(e);
-      var tono = {"Activa":"is-ok","En construcción":"is-warn","Sin actividad":"is-idle"}[situ] || "";
-      var ocupados = lotesOcupadosPor(e.id_empresa);
       var logo = logoDe(e);
       var sel = empSeleccionando && empSel.has(e.id_empresa);
-      return '<button class="emp-tile'+(sel?' is-sel':'')+'" data-open-empresa="'+esc(e.id_empresa)+'"'+(empSeleccionando?' aria-pressed="'+sel+'"':'')+'>'+
-        cifraM2(totalM2)+
-        '<span class="emp-tile-datos">'+
-          '<span class="ui-card-title">'+esc(e.nombre_empresa)+'</span>'+
-          (!propios.length && ocupados.length ? '<span class="ui-card-id">'+resumenSuperficie(propios, ocupados, totalM2)+'</span>' : '')+
-          '<span class="ui-card-estado '+tono+'">'+(situ ? '<i class="ui-dot"></i>'+esc(situ) : 'Situación sin cargar')+'</span>'+
-        '</span>'+
-        (logo ? '<span class="emp-logo-caja"><img class="emp-logo" src="'+esc(logo)+'" alt="" loading="lazy"></span>' : '')+
+      var attrs = ' data-open-empresa="'+esc(e.id_empresa)+'"'+(empSeleccionando?' aria-pressed="'+sel+'"':'');
+      // Con logo: solo el logo en la baldosa; el nombre queda para lectores de pantalla.
+      // Sin logo: el nombre, para que la baldosa no quede vacía.
+      if(logo){
+        return '<button class="emp-tile emp-tile--logo'+(sel?' is-sel':'')+'"'+attrs+'>'+
+          '<span class="emp-logo-caja"><img class="emp-logo" src="'+esc(logo)+'" alt="" loading="lazy"></span>'+
+          '<span class="sr-solo">'+esc(e.nombre_empresa)+'</span>'+
+          '</button>';
+      }
+      return '<button class="emp-tile emp-tile--texto'+(sel?' is-sel':'')+'"'+attrs+'>'+
+        '<span class="emp-tile-nombre">'+esc(e.nombre_empresa)+'</span>'+
         '</button>';
     }).join("");
     cont.querySelectorAll("[data-open-empresa]").forEach(function(btn){
