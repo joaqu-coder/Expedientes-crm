@@ -1,8 +1,9 @@
 {
-  "sesion_fecha": "2026-12-02",
+  "sesion_fecha": "2026-12-23",
   "ultimo_commit": "26a8f56 Merge de la rama de Parques/ícono a main",
-  "estado": "2026-12-02: Parques, envío de contactos rehecho con la figura de Resoluciones (rama ccr-2cf244db-jb8kxt, sin mergear a main). El botón «Seleccionar para enviar» está en la barra de Empresas; entrar no marca nada (antes marcaba todo lo visible). WhatsApp y Mail están en la misma barra, apagados sin selección. Se quitaron los dos íconos del encabezado. Test: tests/envio-contactos-parques.test.mjs (CE-1 a CE-12, escrito antes del cambio y fallando con el código anterior). npm test en verde (exit 0).",
+  "estado": "2026-12-23: rediseño completo en la rama rediseno-front (Hoy, filas, pestañas con número, logos a la vista). Sin mergear a main: falta el visto del usuario, el merge despliega solo.",
   "resuelto": [
+    "2026-12-23 (rediseño): ver «Rediseño: Hoy, filas y pestañas con número» en CLAUDE.md. Test: tests/rediseno.test.mjs.",
     "2026-12-02 (Parques, envío de contactos): entrar a «Seleccionar para enviar» no marca todas las empresas; la selección arranca vacía y se marca tocando cada una. Mismo esquema de barra que Resoluciones. Test: tests/envio-contactos-parques.test.mjs.",
     "2026-12-01 (uniformidad): mismo título (23,4px), mismo gutter (16px), mismos chips (38px, 14px, sin borde) en Seguimiento, Proyectos, Resoluciones y Parques. Test: tests/cabecera-fija.test.mjs (CF-6 a CF-9) y ajustes en tests/ui.test.mjs (espaciado, chips de Parques).",
     "2026-12-01 (cabecera fija): título, barra de búsqueda y pestañas quedan arriba al desplazar, en Seguimiento, Proyectos, Resoluciones y Parques. Código: .sticky-top en public/ui-kit.css; header.js monta el título dentro de .sticky-top y pone el aviso de sync después del bloque (antes empujaba el título). Test: tests/cabecera-fija.test.mjs (CF-1 a CF-5, 390px, con datos reales), agregado a npm test; ajuste de la fila de chips en tests/ui.test.mjs.",
@@ -145,6 +146,7 @@
     "/api/sync-parques": "Parques (parques.json: parques/empresas/lotes/ocupaciones/reservas de Güemes y Salta). Protocolo simple, como /api/sync y /api/sync-resoluciones — GET devuelve el JSON, POST lo reescribe entero."
   },
   "pendiente": [
+    "Mergear rediseno-front a main cuando el usuario lo apruebe. El repo es público y los JSON tienen teléfonos y mails: el usuario decide si pasa a privado.",
     "Parques: impresión (listado y ficha, diálogo previo). Especificación aprobada 2026-11-28. Tests escritos ANTES del código en tests/impresion-parques.test.mjs (script test:impresion, fuera de npm test hasta que pase): 76 chequeos en rojo sobre CA-1 a CA-23 en desktop y 390px. Implementar: ids del contrato en el encabezado del test. Hallazgo: Parques ya tiene «Imprimir…» (menú ⋮ y Ctrl+P) que imprime directo; debe pasar a abrir el diálogo (CA-23). Corrección a la especificación: en la fila de un ocupante dice «Alquila lote de [titular]», no «Alquilado a [titular]».",
     "Biblioteca: decidir si las plantillas y la normativa son públicas (quedan en public/, sin clave) o internas (hay que servirlas por el Worker detrás de X-Clave). Antes de subir notas con nombres de personas o expedientes.",
     "Biblioteca: la fila de pestañas de Proyectos (cuatro pestañas) no entra en 390px y se desplaza en horizontal (comportamiento del kit compartido). Ver si conviene acortar rótulos o reducir el padding.",

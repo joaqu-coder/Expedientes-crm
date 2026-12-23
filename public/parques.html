@@ -57,7 +57,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
    debajo de la barra: sin tarjeta ni borde, con chips chicos para el parque y
    para el estado. Empresas y Comercial comparten el panel; su contenido sigue
    a la vista activa. En Análisis no hay filtros y el tag se oculta. */
-.parque-switch{display:flex;flex-wrap:wrap;gap:6px}
+.parque-switch{display:flex;padding:3px;margin:4px 0 8px;border-radius:var(--ui-radius-pill);background:var(--surface-2)}
+.parque-switch .app-chip{flex:1 1 0;justify-content:center;background:none;color:var(--muted);font-weight:500}
+.parque-switch .app-chip.active{background:var(--surface);color:var(--fg)}
 .parque-switch[hidden]{display:none}
 .view[hidden]{display:none}
 /* Mismo tag que en Resoluciones: una pastilla de app-tab, sin borde ni icono.
@@ -85,23 +87,26 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .avatar.lg{width:44px;height:44px;font-size:15px}
 .logo-empresa{flex:0 0 auto;height:44px;width:auto;max-width:96px;min-width:44px;padding:4px 6px;box-sizing:border-box;background:#fff;border:1px solid var(--border);border-radius:8px;object-fit:contain}
 
-/* Listado de empresas como grilla de logos (directorio minero): baldosas
-   cuadradas, sin borde ni fondo, logos en gris para que se vean parejos. */
-#empresasList.lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(min-width:700px){#empresasList.lista{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}}
-.emp-tile{position:relative;background:none;border:0;padding:0;width:100%;aspect-ratio:1;display:grid;place-items:center;cursor:pointer;transition:opacity .15s;min-width:0}
-.emp-tile:hover{opacity:.7}
-.emp-tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
-/* Los logos ya vienen normalizados (fondo blanco, misma escala de grises): sin filtro, que oscurecería el blanco. */
-/* Tamaño natural, tope de 72% de la casilla: ningún logo se estira para llenarla
-   (un logo chico o cuadrado se veía gigante al lado de uno ancho). */
-.emp-logo{display:block;width:auto;height:auto;max-width:72%;max-height:72%;margin:auto;background:#fff;border-radius:8px}
-.emp-tile-nombre{width:100%;height:100%;display:grid;place-items:center;padding:12px;text-align:center;overflow-wrap:anywhere;font-weight:700;font-size:13.5px;line-height:1.3;color:var(--text)}
-.emp-tile .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* Listado de empresas (2026-12-23): una fila por empresa con los m², el nombre, la
+   situación y su logo a la derecha. Antes era una grilla solo de logos y la
+   superficie y la situación quedaban para los lectores de pantalla. */
+#empresasList.lista,#comercialList.lista{gap:0}
+@media(min-width:860px){#empresasList.lista,#comercialList.lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}}
+.emp-tile,.lote-fila{--fila-cifra-ancho:70px;--fila-cifra-tam:17px;background:none;border:0;border-bottom:1px solid var(--border);padding:12px 0;width:100%;min-height:72px;display:flex;align-items:center;gap:14px;cursor:pointer;text-align:left;color:var(--fg);min-width:0;font-family:inherit}
+@media (hover:hover){.emp-tile:hover .ui-card-title,.lote-fila:hover .ui-card-title{text-decoration:underline;text-underline-offset:3px}}
+.emp-tile:focus-visible,.lote-fila:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.emp-tile-datos{flex:1 1 0;min-width:0}
+.emp-tile .ui-card-title,.lote-fila .ui-card-title{display:block;white-space:normal;overflow-wrap:anywhere;line-height:20px;font-weight:600}
+.emp-tile .ui-card-estado,.lote-fila .ui-card-estado{margin-top:3px;font-weight:500}
+.emp-tile .ui-card-id{display:block}
+/* Los logos ya vienen normalizados (fondo blanco, misma escala de grises): sin
+   filtro. Todos entran en la misma caja y ninguno se agranda de su tamaño natural. */
+.emp-logo-caja{flex:0 0 92px;height:46px;display:flex;align-items:center;justify-content:flex-end}
+.emp-logo{display:block;width:auto;height:auto;max-width:100%;max-height:100%}
 /* Enviar contactos (2026-12-01): mismo patrón que Biblioteca de Proyectos. */
-.emp-tile.is-sel{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
-.emp-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
-.emp-barra:empty{display:none}
+.emp-tile.is-sel{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px;padding-inline:8px}
+.emp-barra{flex:1 1 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.emp-barra:empty,.emp-barra[hidden]{display:none}
 .emp-barra-txt{font-size:12.5px;color:var(--muted);margin-right:auto;font-variant-numeric:tabular-nums}
 .emp-barra .btn svg{width:18px;height:18px;display:block;flex:0 0 auto}
 
@@ -293,6 +298,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      El alta de lotes vive ahora en el botón flotante (+), como en Seguimiento. -->
 
 <div class="sticky-top">
+  <div class="parque-switch" data-parque-switch role="group" aria-label="Parque industrial" hidden></div>
   <div class="app-search" data-buscador="empresas">
     <div class="search-bar"><input type="search" id="searchEmpresas" placeholder="Buscar por empresa, rubro o contacto…"></div>
   </div>
@@ -301,10 +307,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   </div>
   <!-- Fila de vistas. «Filtros» es un botón de acción dentro de la misma fila
        (no una vista), por eso el contenedor es un grupo y no un tablist. -->
-  <div class="app-tabs" role="group" aria-label="Vistas">
+  <div class="app-tabs app-tabs--num" role="group" aria-label="Vistas">
     <button class="app-tab tab" id="tabEmpresas" aria-current="true" aria-controls="viewEmpresas">Empresas</button>
-    <button class="app-tab tab" id="tabComercial" aria-current="false" aria-controls="viewComercial">Comercial</button>
-    <button type="button" class="app-tab filtros-tag" id="btnFiltros" aria-expanded="false" aria-controls="panelFiltros">Filtros <span class="count" id="conteoFiltros" hidden></span></button>
+    <button class="app-tab tab" id="tabComercial" aria-current="false" aria-controls="viewComercial">Lotes libres</button>
     <!-- "Análisis" arranca oculto: está en stand by hasta definir los KPIs
          (ver DASH_STANDBY en el script). El atributo acá evita que la pestaña
          parpadee antes de que corra el JS; el interruptor real es la constante. -->
@@ -315,8 +320,11 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 <!-- Panel de Filtros: lo comparten Empresas y Comercial. Sin tarjeta: chips
      chicos y, en Comercial, la manzana. El parque es el mismo para toda la
      pantalla, así que su fila va primero. -->
+<div class="barra-lista">
+  <button type="button" class="app-tab filtros-tag" id="btnFiltros" aria-expanded="false" aria-controls="panelFiltros">Filtros <span class="count" id="conteoFiltros" hidden></span></button>
+  <div class="emp-barra" id="empBarra"></div>
+</div>
 <div class="filtros-panel" id="panelFiltros" hidden>
-  <div class="parque-switch" data-parque-switch role="group" aria-label="Parque industrial" hidden></div>
   <div class="filtros-grupo" id="filtrosEmpresas">
     <!-- Filtra por la situación de la EMPRESA (`situacion`: Activa / Sin
          actividad / En construcción), distinta del estado del lote: una
@@ -339,7 +347,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
      pestaña "Lotes" suelta a este nivel. -->
 <section class="view" id="viewEmpresas" role="tabpanel" aria-labelledby="tabEmpresas">
   <div class="tarjeta-count" id="empresasCount"></div>
-  <div class="emp-barra" id="empBarra"></div>
   <div class="lista" id="empresasList"></div>
 </section>
 
@@ -1221,7 +1228,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       var cuantos = state.lotes.filter(function(l){ return parqueDe(l)===p.id; }).length;
       return '<button type="button" class="app-chip parque-chip'+(activo?" active":"")+'" '+
         'aria-pressed="'+activo+'" data-parque="'+esc(p.id)+'">'+esc(p.nombre)+
-        '<span class="count">'+cuantos+'</span></button>';
+        '<span class="count">'+cuantos+(cuantos===1?' lote':' lotes')+'</span></button>';
     }).join("");
     document.querySelectorAll("[data-parque-switch]").forEach(function(sw){
     sw.hidden = !conParques;
@@ -1531,6 +1538,11 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   }
 
   // ---- Listado: Comercial (lotes sin empresa) ----
+  // Superficie a la izquierda de la fila. Sin dato va un guión: 0 m² sería mentira.
+  function cifraM2(m2){
+    var n = Number(m2);
+    return '<span class="fila-cifra"><b>'+(n>0 ? Math.round(n).toLocaleString("es-AR") : "—")+'</b><span>'+(n>0 ? "m²" : "sin m²")+'</span></span>';
+  }
   function renderComercial(){
     actualizarTagFiltros();
     var cont = document.getElementById("comercialList");
@@ -1543,7 +1555,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       : (filtrados.length===total ? total+" lotes" : filtrados.length+" de "+total+" lotes");
     // Contador en el chip de la pestaña (no en "Análisis": no es un listado,
     // no tiene una cantidad de ítems que mostrar).
-    tabComercial.innerHTML = 'Comercial <span class="count">'+total+'</span>';
+    tabComercial.innerHTML = 'Lotes libres <span class="count">'+total+'</span>';
     if(!filtrados.length){
       cont.innerHTML = '<div class="empty-state">'+
         (total ? 'Sin lotes que coincidan con el filtro.' : 'No hay lotes sin empresa asignada.')+
@@ -1554,13 +1566,15 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       var nombre = l.disponible ? "Disponible para la venta" : "Libre / pendiente de revisión";
       var id = "Mz "+(l.manzana||"—")+" · Parcela "+(l.parcela||"—");
       var estado = l.estado
-        ? '<div class="ui-card-estado" style="color:var(--'+claseEstado(l.estado)+')"><i class="ui-dot"></i>'+esc(l.estado)+(l.disponible?' · en venta':'')+'</div>'
-        : (l.disponible ? '<div class="ui-card-estado is-ok"><i class="ui-dot"></i>En venta</div>' : '');
-      return '<button class="ui-card" data-open-lote="'+esc(l.id_lote)+'">'+
-        '<div class="ui-card-title">'+esc(nombre)+'</div>'+
-        '<div class="ui-card-id">'+esc(l.id_lote)+' · '+esc(id)+'</div>'+
+        ? '<span class="ui-card-estado" style="color:var(--'+claseEstado(l.estado)+')"><i class="ui-dot"></i>'+esc(l.estado)+(l.disponible?' · en venta':'')+'</span>'
+        : (l.disponible ? '<span class="ui-card-estado is-ok"><i class="ui-dot"></i>En venta</span>' : '');
+      return '<button class="lote-fila" data-open-lote="'+esc(l.id_lote)+'">'+
+        cifraM2(l.superficie_m2)+
+        '<span class="emp-tile-datos">'+
+        '<span class="ui-card-title">'+esc(id)+'</span>'+
+        '<span class="ui-card-id">'+esc(l.id_lote)+' · '+esc(nombre)+'</span>'+
         estado+
-        '<div class="ui-card-id">'+fmtM2(l.superficie_m2)+'</div>'+
+        '</span>'+
         '</button>';
     }).join("");
     cont.querySelectorAll("[data-open-lote]").forEach(function(btn){
@@ -1591,28 +1605,22 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
         '</div>';
       return;
     }
-    // Grilla de logos (estilo del directorio minero): cada empresa es una
-    // baldosa cuadrada. Con logo, se ve solo el logo; sin logo, el nombre.
-    // Superficie, situación y contacto quedan en la ficha que se abre al tocar.
     cont.innerHTML = filtradas.map(function(e){
+      var propios = lotesDeEmpresa(e.id_empresa);
       var totalM2 = empresaTotalM2(e.id_empresa);
       var situ = situacionDe(e);
       var tono = {"Activa":"is-ok","En construcción":"is-warn","Sin actividad":"is-idle"}[situ] || "";
-      var estado = situ ? '<span class="ui-card-estado '+tono+'"><i class="ui-dot"></i>'+esc(situ)+'</span>' : '';
-      // El resumen completo sigue en el DOM (sr-only): lectores de pantalla
-      // y búsquedas lo leen; a la vista queda solo el logo o el nombre.
-      var resumen = '<span class="sr-only">'+
-        '<span class="ui-card-title">'+esc(e.nombre_empresa)+'</span>'+
-        '<span class="ui-card-id">'+resumenSuperficie(lotesDeEmpresa(e.id_empresa), lotesOcupadosPor(e.id_empresa), totalM2)+'</span>'+
-        estado+
-        '</span>';
+      var ocupados = lotesOcupadosPor(e.id_empresa);
       var logo = logoDe(e);
-      var contenido = logo
-        ? '<img class="emp-logo" src="'+esc(logo)+'" alt="" loading="lazy">'
-        : '<span class="emp-tile-nombre" aria-hidden="true">'+esc(e.nombre_empresa)+'</span>';
       var sel = empSeleccionando && empSel.has(e.id_empresa);
       return '<button class="emp-tile'+(sel?' is-sel':'')+'" data-open-empresa="'+esc(e.id_empresa)+'"'+(empSeleccionando?' aria-pressed="'+sel+'"':'')+'>'+
-        contenido+resumen+
+        cifraM2(totalM2)+
+        '<span class="emp-tile-datos">'+
+          '<span class="ui-card-title">'+esc(e.nombre_empresa)+'</span>'+
+          (!propios.length && ocupados.length ? '<span class="ui-card-id">'+resumenSuperficie(propios, ocupados, totalM2)+'</span>' : '')+
+          '<span class="ui-card-estado '+tono+'">'+(situ ? '<i class="ui-dot"></i>'+esc(situ) : 'Situación sin cargar')+'</span>'+
+        '</span>'+
+        (logo ? '<span class="emp-logo-caja"><img class="emp-logo" src="'+esc(logo)+'" alt="" loading="lazy"></span>' : '')+
         '</button>';
     }).join("");
     cont.querySelectorAll("[data-open-empresa]").forEach(function(btn){
@@ -2687,7 +2695,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   // Análisis activo (pedido 2026-11-29). Poner true la oculta de nuevo y
   // manda #dashboard a Empresas.
   var DASH_STANDBY = false;
-  tabDash.hidden = DASH_STANDBY;
+  // Análisis se abre desde el ⋮: su pestaña solo aparece estando adentro.
+  tabDash.hidden = true;
   function vistaDeHash(h){
     if(h==="#comercial") return "comercial";
     if(h==="#dashboard" && !DASH_STANDBY) return "dashboard";
@@ -2701,6 +2710,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     viewEmpresas.hidden = !isEmpresas;
     viewComercial.hidden = !isComercial;
     viewDash.hidden = !isDash;
+    tabDash.hidden = !isDash;
+    document.getElementById("empBarra").hidden = !isEmpresas;
     tabEmpresas.classList.toggle("active", isEmpresas);
     tabComercial.classList.toggle("active", isComercial);
     tabDash.classList.toggle("active", isDash);
@@ -2730,8 +2741,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   // Header común a las 4 apps (título + ⋮) y botón flotante de alta.
   HeaderGlobal.init({
     titulo: "Parques",
-    accion: { etiqueta: "Nuevo lote", onClick: function(){ openModal("lote", null); } },
+    accion: { etiqueta: "Nuevo lote", corta: "Nuevo", onClick: function(){ openModal("lote", null); } },
     menu: [
+      { etiqueta: "Análisis", onClick: function(){ showView("dashboard"); } },
       { etiqueta: "Imprimir...", icono: "imprimir", atajo: "Ctrl+P", onClick: imprimirContextual },
       { etiqueta: "Actualizar datos", onClick: function(){ bajarCambiosIniciales(); } }
     ]
@@ -2764,6 +2776,15 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 </script>
 
 <nav class="bottom-nav" aria-label="Aplicaciones">
+    <a href="/" class="nav-item">
+      <span class="nav-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+      </span>
+      <span class="nav-label">Hoy</span>
+    </a>
   <a href="/seguimiento.html" class="nav-item">
     <span class="nav-icon">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

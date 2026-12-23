@@ -63,10 +63,10 @@ function servidor() {
 const APPS = [
   { nombre: 'Seguimiento', pagina: '/seguimiento.html', buscador: '.search-bar input', tabs: '.app-tabs', chips: '#areaBotones .app-chip', chipsFijos: true },
   // Biblioteca es la pestaña con chips de categoría: se abre antes de medir.
-  { nombre: 'Proyectos', pagina: '/proyectos.html', buscador: '#search', tabs: '.app-tabs', chips: '#bibChips .app-chip', chipsFijos: true, antes: (p) => p.click('#tabBiblio') },
+  { nombre: 'Proyectos', pagina: '/proyectos.html', buscador: '#search', tabs: '.app-tabs', chips: '#bibChips .app-chip', chipsFijos: true, antes: (p) => p.evaluate(() => document.getElementById('tabBiblio').click()) },
   { nombre: 'Resoluciones', pagina: '/resoluciones.html', buscador: '#search', tabs: '.app-tabs' },
   // Parques: los chips de filtro están en el panel «Filtros», que se despliega antes de medir.
-  { nombre: 'Parques', pagina: '/parques.html', buscador: '#searchEmpresas', tabs: '.app-tabs', chips: '.app-chip', antes: (p) => p.click('#btnFiltros') },
+  { nombre: 'Parques', pagina: '/parques.html', buscador: '#searchEmpresas', tabs: '.app-tabs', chips: '.filtro-chips .app-chip', antes: (p) => p.click('#btnFiltros') },
 ];
 const titulos = {}, gutters = {}, chipsMedidos = {};
 

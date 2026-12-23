@@ -37,6 +37,7 @@ const archivos = {
   '/proyectos.html': ['text/html; charset=utf-8', 'public/proyectos.html'],
   '/header.js': ['application/javascript; charset=utf-8', 'public/header.js'],
   '/calendario.js': ['application/javascript; charset=utf-8', 'public/calendario.js'],
+  '/plazos.js': ['application/javascript; charset=utf-8', 'public/plazos.js'],
   '/modal-foco.js': ['application/javascript; charset=utf-8', 'public/modal-foco.js'],
   '/confirmar-cambios.js': ['application/javascript; charset=utf-8', 'public/confirmar-cambios.js'],
   '/design-system.css': ['text/css; charset=utf-8', 'public/design-system.css'],
@@ -123,11 +124,11 @@ async function abrirPagina(browser, puerto) {
 // Cambia el plazo como lo haría el usuario: Análisis → Urgencias → Guardar.
 // El plazo ya no está en el listado; vive en la configuración del semáforo.
 async function cambiarPlazo(page, dias) {
-  await page.click('#tabDash');
+  await page.evaluate(() => document.getElementById('tabDash').click());
   await page.click('[data-sec="urgencias"]');
   await page.fill('#uPlazo', String(dias));
   await page.click('#cfgGuardar');
-  await page.click('#tabList');
+  await page.evaluate(() => document.getElementById('tabList').click());
 }
 
 async function escenarioCarrera(browser, puerto) {

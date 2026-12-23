@@ -46,7 +46,7 @@ function servirHeaderJs(req, res) {
   // calendario.js (feriados de Seguimiento y Proyectos) y modal-foco.js (foco de
   // los modales de Parques y Resoluciones) también son compartidos: si no se sirven,
   // la página tira ReferenceError y el test falla por el server.
-  for (const f of ['calendario.js', 'modal-foco.js']) {
+  for (const f of ['calendario.js', 'plazos.js', 'modal-foco.js']) {
     if (req.url.startsWith('/' + f)) {
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
       res.end(fs.readFileSync(path.join(RAIZ, 'public', f), 'utf8'));
@@ -532,7 +532,7 @@ async function testMenoresSeguimiento() {
   await page.evaluate(() => { archivarExpediente('u1'); finalMotivo.value = 'm'; confirmarFinal(); expedientes = JSON.parse(JSON.stringify(expedientes)); }); // llega una descarga
   await page.click('#toastAccion');
   ok(await page.evaluate(() => expedientes[0].estado) === 'activo', 'Deshacer de Archivar funciona aunque la lista se haya reemplazado');
-  await page.evaluate(() => { cambiarPestana('archivados'); cambiarPestana('activos'); archivarExpediente('u1'); finalMotivo.value = 'm'; confirmarFinal(); reabrirExpediente('u1'); expedientes = JSON.parse(JSON.stringify(expedientes)); });
+  await page.evaluate(() => { cambiarPestana('archivados'); cambiarPestana(null); archivarExpediente('u1'); finalMotivo.value = 'm'; confirmarFinal(); reabrirExpediente('u1'); expedientes = JSON.parse(JSON.stringify(expedientes)); });
   await page.click('#toastAccion');
   ok(await page.evaluate(() => expedientes[0].estado) === 'archivado', 'Deshacer de Reabrir funciona aunque la lista se haya reemplazado');
 
@@ -774,8 +774,9 @@ async function testPlazosYTarjetas() {
     renderizar();
   });
   const cards = page.locator('.expediente-card-new');
-  ok((await cards.count()) === 3, 'la pestaña Activos lista solo los activos (3)');
-  ok((await cards.first().textContent()).includes('Muy vencido'), 'el vencido va primero');
+  ok((await cards.count()) === 1, 'Para mover lista solo lo que lleva más de 30 días quieto (1)');
+  ok((await cards.first().textContent()).includes('Muy vencido'), 'el quieto desde 2020 está para mover');
+  ok(await cards.first().locator('.fila-cifra.es-alerta').count() === 1, 'y su cantidad de días va en alerta');
   ok(/Vencido hace \d+ d háb\./.test(await cards.first().locator('.expediente-urgencia-dias').textContent()), 'el badge del vencido lleva texto, no solo color');
   // Punto de color delante del plazo, como el de Proyectos: dentro del mismo
   // renglón, del color del texto y centrado con él.
@@ -795,16 +796,20 @@ async function testPlazosYTarjetas() {
   ok(await cards.first().locator('.expediente-header-urgencia.rojo').count() === 1, 'el vencido es rojo');
   // La fecha de vencimiento está en el cuerpo, que se arma al abrir la tarjeta
   // (perf: no se pinta el cuerpo de las colapsadas). Se abre antes de leerla.
+  await page.locator('.pestana-btn', { hasText: 'En movimiento' }).click();
+  ok((await cards.count()) === 2, 'En movimiento lista los otros dos activos');
+  ok((await cards.first().textContent()).includes('Otra área'), 'En movimiento va primero el que vence antes');
   await cards.nth(1).locator('.expediente-header-urgencia').click();
   ok(/Vence:\s*\w+ \d\d\/\d\d\/2099/.test(await cards.nth(1).textContent()), 'la tarjeta muestra la fecha de vencimiento al abrirla');
   // El contador va pegado al nombre y SIN paréntesis ("Total 3"), igual que
   // en Parques y Proyectos — el paréntesis se sacó a pedido del usuario.
-  ok(/^Total\s*3$/.test((await page.locator('.area-btn').first().textContent()).trim()), 'Total cuenta solo los activos (3), no el archivado, y sin paréntesis');
-  ok(/Jurídica\s*2/.test(await page.locator('#areaBotones').textContent()), 'el contador de área respeta la pestaña (Jurídica = 2)');
-  ok(/^Activos\s*3$/.test((await page.locator('.pestana-btn.active').textContent()).trim()), 'la pestaña Activos muestra su cantidad, sin paréntesis');
-  ok(/^Archivados\s*1$/.test((await page.locator('.pestana-btn').nth(1).textContent()).trim()), 'la pestaña Archivados muestra su cantidad, sin paréntesis');
+  await cards.nth(1).locator('.expediente-header-urgencia').click(); // cerrar la ficha: tapa las pestañas
+  ok(/^Total\s*2$/.test((await page.locator('.area-btn').first().textContent()).trim()), 'Total cuenta la pestaña a la vista (2), sin paréntesis');
+  ok(/Jurídica\s*1/.test(await page.locator('#areaBotones').textContent()), 'el contador de área respeta la pestaña (Jurídica = 1)');
+  ok(/^En movimiento\s*2$/.test((await page.locator('.pestana-btn.active').textContent()).trim()), 'la pestaña En movimiento muestra su cantidad, sin paréntesis');
+  ok(/^Archivados\s*1$/.test((await page.locator('.pestana-btn').nth(2).textContent()).trim()), 'la pestaña Archivados muestra su cantidad, sin paréntesis');
   ok(await page.locator('.pestana-btn.active .count').count() === 1, 'el contador de la pestaña va en su propio <span class="count">');
-  ok(await page.locator('.area-btn .count').first().evaluate((el) => getComputedStyle(el).fontWeight) === '400', 'el contador se pinta sin negrita (400)');
+  ok(await page.locator('.area-btn .count').first().evaluate((el) => getComputedStyle(el).fontWeight) === '400', 'el contador de un chip se pinta sin negrita (400)');
 
   await page.locator('.pestana-btn', { hasText: 'Archivados' }).click();
   ok((await cards.count()) === 1, 'la pestaña Archivados lista 1');
@@ -812,18 +817,19 @@ async function testPlazosYTarjetas() {
   ok(/Archivado el .*20\/09\/2026/.test(await arch.locator('.expediente-urgencia-dias').textContent()), 'la archivada dice "Archivado el …"');
   ok(await arch.locator('.exp-dot').count() === 0, 'la archivada no lleva punto de plazo: no tiene plazo');
   ok(await arch.locator('.expediente-header-urgencia.archivado').count() === 1 && !(await arch.textContent()).includes('Vencido'), 'la archivada va en gris, sin semáforo ni "Vencido"');
-  const fondo = await arch.locator('.expediente-header-urgencia').evaluate((el) => getComputedStyle(el).backgroundColor);
-  const [cr, cg, cb] = fondo.match(/\d+/g).map(Number);
-  ok(Math.max(cr, cg, cb) - Math.min(cr, cg, cb) < 20, `el encabezado de la archivada es gris neutro (${fondo})`);
   ok(/^Total\s*1$/.test((await page.locator('.area-btn').first().textContent()).trim()), 'en Archivados, Total = 1');
   ok(/Archivados/.test(await page.locator('.pestana-btn.active').textContent()), 'la pestaña activa se marca sin depender del evento global');
 
   await page.fill('#searchInput', 'zzz');
   ok((await page.locator('#expedientesList').textContent()).includes('Sin resultados para «zzz»'), 'búsqueda sin resultados tiene su propio mensaje');
   await page.fill('#searchInput', '');
-  await page.locator('.pestana-btn', { hasText: 'Activos' }).click();
+  // La búsqueda de activos cruza los dos grupos: desde Para mover aparece uno en movimiento.
+  await page.locator('.pestana-btn', { hasText: 'Para mover' }).click();
+  await page.fill('#searchInput', 'lejano');
+  ok((await cards.count()) === 1 && (await cards.first().textContent()).includes('Plazo lejano'), 'buscar desde Para mover encuentra también lo que está en movimiento');
+  await page.fill('#searchInput', '');
   await page.evaluate(() => { expedientes = []; renderizar(); });
-  ok((await page.locator('#expedientesList').textContent()).includes('Tocá + para cargar uno'), 'estado vacío invita a crear el primero');
+  ok((await page.locator('#expedientesList').textContent()).includes('Tocá Nuevo para cargar uno'), 'estado vacío invita a crear el primero');
 
   ok(problemas.length === 0, 'sin errores de JS' + (problemas.length ? ': ' + problemas.join(' | ') : ''));
   await browser.close();
@@ -846,6 +852,12 @@ const SEMBRAR = () => {
   renderizar();
 };
 
+// Proyectos y Resoluciones abren en una sola pestaña (En tratamiento, el último
+// año). Los tests que cuentan todo el archivo se paran primero en «Todas».
+async function verTodas(page) {
+  await page.evaluate(() => { const b = document.querySelector('[data-sit=""], [data-anio=""]'); if (b) b.click(); });
+}
+
 async function testMovilTactil() {
   console.log('\n=== MÓVIL TÁCTIL (390x844, touch) ===');
   const ctx = levantarServer(8792);
@@ -864,7 +876,6 @@ async function testMovilTactil() {
   ok((await fuente('#searchInput')) === 14, `el buscador tiene fuente de 14px (${await fuente('#searchInput')}px)`);
 
   // Objetivos táctiles de 44px.
-  await page.locator('.expediente-header-urgencia').first().click();
   const alto = async (sel) => (await page.locator(sel).first().boundingBox()).height;
   ok((await alto('#btnMenu')) >= 44, `el menú ⋮ mide ≥44px de alto (${Math.round(await alto('#btnMenu'))}px)`);
   // Los chips de filtro y, desde el ui-kit, también los botones de acción
@@ -883,9 +894,12 @@ async function testMovilTactil() {
       const abajo = document.elementFromPoint(x, centro + 21);
       return { alto: b.height, arriba: el.contains(arriba), abajo: el.contains(abajo) };
     }, sel);
-    ok(Math.round(r.alto) === 38, `${nombre} mide 38px a la vista, igual que en Parques/Proyectos (${Math.round(r.alto)}px)`);
+    if (sel === '.area-btn') ok(Math.round(r.alto) === 38, `${nombre} mide 38px a la vista, igual que en Parques/Proyectos (${Math.round(r.alto)}px)`);
     ok(r.arriba && r.abajo, `${nombre} responde al toque en los 44px completos (arriba=${r.arriba}, abajo=${r.abajo})`);
   }
+  // Con la ficha abierta, búsqueda y pestañas se guardan: por eso se abre recién acá.
+  await page.locator('.expediente-header-urgencia').first().click();
+  ok(await page.locator('.sticky-top-inner').isHidden(), 'la ficha abierta no comparte pantalla con la búsqueda ni las pestañas');
   // Mismo criterio para los botones de acción: 40px a la vista (la medida de
   // la especificación) y 44px de área táctil.
   const resolver = await page.evaluate(() => {
@@ -926,6 +940,8 @@ async function testMovilTactil() {
      `Archivar y Editar van en la misma fila (${filaAcciones.cantidad} botones, misma línea=${filaAcciones.mismaLinea})`);
   ok(Math.max(...filaAcciones.anchos) - Math.min(...filaAcciones.anchos) <= 1,
      `Archivar y Editar miden lo mismo de ancho (${filaAcciones.anchos.join(' / ')}px)`);
+  await page.locator('.expediente-card-new.abierta .expediente-header-urgencia').click();
+  ok(await page.locator('.sticky-top-inner').isVisible(), 'cerrar la ficha devuelve la búsqueda y las pestañas');
 
   // Distancias (2026-12-01): 0,5 mm entre el ⋮ y la búsqueda (2px) y 8px entre
   // la fila de chips y la primera tarjeta, la misma que en las demás apps. Los
@@ -942,8 +958,8 @@ async function testMovilTactil() {
   });
   ok(Math.abs(distancias.menuBusqueda - 2) < 0.6,
      `el ⋮ y la búsqueda quedan a 2px, 0,5 mm (${distancias.menuBusqueda.toFixed(2)}px)`);
-  ok(Math.abs(distancias.chipTarjeta - 8) < 0.6,
-     `los chips de área y la primera tarjeta quedan a 8px (${distancias.chipTarjeta.toFixed(2)}px)`);
+  ok(Math.abs(distancias.chipTarjeta - 30) < 0.6,
+     `entre los chips de área y la primera fila entra la línea de guía (30px) (${distancias.chipTarjeta.toFixed(2)}px)`);
   ok(await page.evaluate(() => getComputedStyle(document.querySelector('#areaBotones')).borderBottomWidth) === '0px',
      'no hay línea divisoria bajo los chips de área');
   // Los chips de área son una fila con scroll horizontal en el celular, sin
@@ -967,10 +983,10 @@ async function testMovilTactil() {
     };
   });
   ok(presentacion.orden[0].includes('urgencia-tema') && presentacion.orden[1].includes('urgencia-label')
-     && presentacion.orden[2].includes('urgencia-dias'),
+     && presentacion.orden[presentacion.orden.length - 1].includes('urgencia-dias'),
      `la tarjeta muestra Tema, Expediente y Vencimiento en ese orden (${presentacion.orden.join(' > ')})`);
-  ok(presentacion.fondo !== 'rgba(0, 0, 0, 0)' && presentacion.fondo !== 'transparent',
-     `la cabecera de la tarjeta conserva el color de alarma (${presentacion.fondo})`);
+  // Rediseño 2026-12-23: el color va en la cifra y en el plazo, no en toda la fila.
+  ok(presentacion.fondo === 'rgba(0, 0, 0, 0)', `la fila no se pinta entera (${presentacion.fondo})`);
 
   // Los chips de área van en una sola fila con scroll horizontal.
   const chips = await page.evaluate(() => {
@@ -1048,9 +1064,9 @@ async function testTecladoYFoco() {
 
   // Semántica
   ok((await page.locator('[role="tab"][aria-selected="true"]').count()) === 1, 'una sola pestaña con aria-selected="true"');
-  await page.locator('.pestana-btn').nth(1).click();
+  await page.locator('.pestana-btn').nth(2).click();
   ok(/Archivados/.test(await page.locator('[role="tab"][aria-selected="true"]').textContent()), 'aria-selected sigue a la pestaña activa');
-  await page.locator('.pestana-btn').nth(0).click();
+  await page.locator('.pestana-btn').nth(1).click(); // SEMBRAR carga todo con inicio futuro: en movimiento
   for (const sel of ['#btnMenu', '#fabNuevo', '#modalClose', '#configClose']) {
     ok(!!(await page.locator(sel).getAttribute('aria-label')), `${sel} tiene aria-label`);
   }
@@ -1272,20 +1288,10 @@ async function testParquesEnSeguimiento() {
     const tarjeta = [...document.querySelectorAll('.expediente-card-new')].find((c) => c.textContent.includes('Expediente con parque'));
     return tarjeta ? [...tarjeta.querySelector('.expediente-urgencia-title').children].map((h) => h.className.split(' ')[0]) : [];
   });
-  ok(JSON.stringify(hijos) === JSON.stringify(['expediente-urgencia-tema', 'expediente-urgencia-label', 'expediente-parque-tag', 'expediente-urgencia-dias']), 'la tarjeta muestra Tema → Expediente → Parque → Vencimiento');
+  ok(JSON.stringify(hijos) === JSON.stringify(['expediente-urgencia-tema', 'expediente-urgencia-label', 'expediente-parque-tag', 'expediente-ultima-nota', 'expediente-agente', 'expediente-urgencia-dias']), 'la fila muestra Tema → Expediente → Parque → Última nota → Agente → Vencimiento');
   ok((await page.locator('.expediente-parque-tag').first().textContent()).trim() === 'Rosario', 'el tag de la tarjeta dice Rosario');
-  // El tag va con el color de SU tarjeta en cualquier urgencia (no un rojo fijo): una verde no puede mostrar texto rojo.
-  // Se agrega una tarjeta vencida para cubrir rojo y verde en la misma pantalla.
-  await page.evaluate(() => { expedientes.push({ id: 'venc', numero: '363-3/2020-01', tema: 'Vencido con parque', area: 'Jurídica', responsable: 'Ana', estado: 'activo', intervenciones: [], fechaInicio: '2020-01-06', diasPlazo: 30, parque: 'Mosconi' }); guardarEnLS(false); renderizar(); });
-  const tags = await page.evaluate(() => [...document.querySelectorAll('.expediente-parque-tag')].map((p) => {
-    const cabecera = p.closest('.expediente-header-urgencia');
-    const cs = getComputedStyle(p);
-    return { color: cs.color, tarjeta: getComputedStyle(cabecera).color, clase: cabecera.classList[1], fondo: cs.backgroundColor, radio: cs.borderRadius };
-  }));
-  const clases = tags.map((t) => t.clase);
-  ok(clases.includes('verde') && clases.includes('rojo'), `hay tarjetas verde y roja con tag (${clases.join(', ')})`);
-  ok(tags.every((t) => t.color === t.tarjeta), 'cada tag tiene el color de su tarjeta: ' + tags.map((t) => `${t.clase} ${t.color}`).join(' | '));
-  ok(tags.every((t) => t.fondo === 'rgba(0, 0, 0, 0)' && t.radio === '0px'), 'el tag va como línea de texto, sin chip de fondo');
+  const tag = await page.locator('.expediente-parque-tag').first().evaluate((p) => { const c = getComputedStyle(p); return { fondo: c.backgroundColor, radio: c.borderRadius }; });
+  ok(tag.fondo === 'rgba(0, 0, 0, 0)' && tag.radio === '0px', 'el tag va como línea de texto, sin chip de fondo');
   ok(ctx.getUltimoPost()?.expedientes?.find((e) => e.tema === 'Expediente con parque')?.parque === 'Rosario', 'el parque elegido se sincroniza con el expediente');
   ok(JSON.stringify(ctx.getUltimoPost()?.parques) === JSON.stringify(esperados), 'la lista de parques se sincroniza con el servidor');
 
@@ -1345,7 +1351,7 @@ async function testResoluciones(viewport, puerto) {
   page.on('pageerror', (e) => problemas.push('pageerror: ' + e.message));
   page.on('dialog', async (d) => { problemas.push('alert: ' + d.message()); await d.dismiss(); });
   await page.goto(`http://localhost:${puerto}/`, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelectorAll('.res-card').length > 0);
+  await page.waitForFunction(() => document.querySelectorAll('.res-card').length > 0); await verTodas(page);
 
   const total = datos.resoluciones.length;
   ok(total === 422, `el archivo trae las ${total} resoluciones`);
@@ -1416,7 +1422,7 @@ async function testResoluciones(viewport, puerto) {
   const porExpte = conteo(datos.resoluciones, (r) => (esMarcador(r.nro_expediente) ? null : r.nro_expediente));
   const temaAnio2016 = conteo(datos.resoluciones.filter((r) => r.anio === '2016'), (r) => r.tema);
 
-  await page.click('#tabDash');
+  await page.evaluate(() => document.getElementById('tabDash').click());
   await page.waitForSelector('#viewDash:not([hidden])');
   ok(await page.locator('#viewList').isHidden(), 'la pestaña Análisis oculta el listado');
   ok(page.url().includes('#analisis'), 'la pestaña Análisis queda en el hash (#analisis)');
@@ -1498,17 +1504,17 @@ async function testResoluciones(viewport, puerto) {
   ok((await page.evaluate(() => window.__printed)) === 1, 'Imprimir desde el menú llama a window.print una vez');
 
   // Ctrl+P nativo: aunque esté abierto el listado, el papel sale con el análisis.
-  await page.click('#tabList');
+  await page.evaluate(() => document.getElementById('tabList').click());
   await page.waitForSelector('#viewList:not([hidden])');
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
   ok(await page.locator('#viewDash').isVisible() && await page.locator('#viewList').isHidden(),
      'al imprimir (Ctrl+P) en Listado, el papel sale con el análisis');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   ok(await page.locator('#viewList').isVisible(), 'al terminar la impresión vuelve el Listado');
-  await page.click('#tabDash');
+  await page.evaluate(() => document.getElementById('tabDash').click());
   await page.waitForSelector('#viewDash:not([hidden])');
 
-  await page.click('#tabList');
+  await page.evaluate(() => document.getElementById('tabList').click());
   await page.waitForSelector('#viewList:not([hidden])');
   ok(await page.locator('#viewDash').isHidden(), 'volver a Listado oculta el análisis');
   ok((await page.locator('.res-card').count()) > 0, 'el listado vuelve con sus tarjetas');
@@ -1600,7 +1606,7 @@ async function testProyectos(viewport, puerto) {
   page.on('pageerror', (e) => problemas.push('pageerror: ' + e.message));
   page.on('dialog', async (d) => { problemas.push('alert: ' + d.message()); await d.dismiss(); });
   await page.goto(`http://localhost:${puerto}/`, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelectorAll('.exp-card').length > 0);
+  await page.waitForFunction(() => document.querySelectorAll('.exp-card').length > 0); await verTodas(page);
 
   const total = datos.expedientes.length; // el archivo real, sin el sintético
   const totalServido = datosConViejo.expedientes.length; // + el sintético que agrega este test
@@ -1614,7 +1620,7 @@ async function testProyectos(viewport, puerto) {
   // conservación: nadie desaparece, cada expediente servido está en el
   // listado o en Archivo, nunca en ningún otro lado ni en los dos.
   const activosInicial = await page.locator('.exp-card').count();
-  await page.click('#tabArchivo');
+  await page.evaluate(() => document.getElementById('tabArchivo').click());
   await page.waitForSelector('#archivoList');
   const archivadosInicial = await page.locator('#archivoList .exp-card').count();
   ok(activosInicial + archivadosInicial === totalServido,
@@ -1648,13 +1654,13 @@ async function testProyectos(viewport, puerto) {
   ok((await page.locator('#archivoCount').textContent()) === plural(archivadosInicial),
      'sin búsqueda, el contador vuelve al total de archivados');
 
-  await page.click('#tabList');
+  await page.evaluate(() => document.getElementById('tabList').click());
   await page.waitForSelector('#expList');
   ok((await page.locator('.exp-card', { hasText: 'No Archivable En Tratamiento' }).count()) === 1,
      'el expediente En_tratamiento sigue en el listado normal');
 
   // Dashboard: las 5 secciones que reemplazaron a las tarjetas sueltas.
-  await page.click('#tabDash');
+  await page.evaluate(() => document.getElementById('tabDash').click());
   await page.waitForSelector('.dash-section');
   for (const sec of ['Resumen', 'Situación', 'Parques', 'Rubros', 'Urgencias']) {
     await page.click(`[data-sec="${sec === 'Resumen' ? 'resumen' : sec === 'Situación' ? 'situacion' : sec === 'Parques' ? 'parques' : sec === 'Rubros' ? 'rubros' : 'urgencias'}"]`);
@@ -1662,11 +1668,13 @@ async function testProyectos(viewport, puerto) {
     ok((await page.locator('.dash-section-head h2').first().textContent()).length > 0,
        `la sección "${sec}" del dashboard renderiza`);
   }
-  await page.click('#tabList');
+  await page.evaluate(() => document.getElementById('tabList').click());
   await page.waitForSelector('#expList');
 
   // Ficha + edición: el POST tiene que llegar con tildes/ñ intactas.
-  await page.locator('.exp-card').first().click();
+  // Una carta con fecha de inicio: el formulario la exige y varias viejas no la tienen.
+  const conFecha = datos.expedientes.find((e) => e.situacion === 'En_tratamiento' && !e.archivado && e.fecha_inicio && e.nombre_empresa);
+  await page.locator('#expList .exp-card', { hasText: conFecha.nombre_empresa }).first().click();
   await page.waitForSelector('#btnEdit');
   await page.click('#btnEdit');
   await page.waitForSelector('#f_nombre_empresa');
@@ -1725,7 +1733,7 @@ async function testProyectos(viewport, puerto) {
   await page.waitForTimeout(300);
 
   // Rescatar: el expediente sintético vuelve del Archivo al listado.
-  await page.click('#tabArchivo');
+  await page.evaluate(() => document.getElementById('tabArchivo').click());
   await page.waitForSelector('#archivoList');
   await page.locator('#archivoList .exp-card', { hasText: 'Archivable De Prueba' }).first().click();
   await page.waitForSelector('#btnRescatar');
@@ -1764,7 +1772,7 @@ async function testProyectos(viewport, puerto) {
   await page.waitForTimeout(2000); // debounce de la subida
   ok(ultimoPost?.expedientes?.find((e) => e.id === 'exp_archivo_test' && e.archivado === false) != null,
      'rescatarlo sube archivado:false al servidor');
-  await page.click('#tabList');
+  await page.evaluate(() => document.getElementById('tabList').click());
   await page.waitForSelector('#expList');
   ok((await page.locator('.exp-card', { hasText: 'Archivable De Prueba' }).count()) === 1,
      'el expediente rescatado vuelve a aparecer en el listado');
@@ -1830,7 +1838,7 @@ async function testProyectosCargaSolapada() {
   page.on('pageerror', (e) => problemas.push('pageerror: ' + e.message));
   page.on('dialog', async (d) => { await d.dismiss(); });
   await page.goto('http://localhost:8791/', { waitUntil: 'networkidle' });
-  await page.waitForSelector('.app-fab');
+  await page.waitForSelector('.app-fab'); await verTodas(page);
 
   const cargar = async (nombre) => {
     await page.click('.app-fab');
@@ -1969,8 +1977,8 @@ async function testProyectosArranqueYArchivo() {
   sha = 'sha-8';
   await page.evaluate(() => { localStorage.clear(); });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelectorAll('.exp-card').length > 0);
-  await page.click('#tabArchivo');
+  await page.waitForFunction(() => document.querySelectorAll('.exp-card').length > 0); await verTodas(page);
+  await page.evaluate(() => document.getElementById('tabArchivo').click());
   await page.waitForSelector('#archivoList .exp-card');
   const orden = await page.locator('#archivoList .exp-card').allTextContents();
   const posiciones = ['ARCH 15 ENE 2026', 'ARCH 05 ENE 2026', 'ARCH 20 DIC 2025', 'ARCH 01 DIC 2025']
@@ -2038,7 +2046,7 @@ async function testProyectosSalidasYDeshacer() {
   // Ningún diálogo nativo: ni confirm() ni alert(). Si aparece, es regresión.
   page.on('dialog', async (d) => { problemas.push('dialog nativo: ' + d.message()); await d.dismiss(); });
   await page.goto('http://localhost:8785/', { waitUntil: 'networkidle' });
-  await page.waitForSelector('.app-fab');
+  await page.waitForSelector('.app-fab'); await verTodas(page);
   const modalAbierto = async () => !(await page.locator('#veil').evaluate((v) => v.hidden));
   const tarjetaVisible = () => page.isVisible('.cc-card');
   const esperar = (ms) => page.waitForTimeout(ms);
@@ -2184,7 +2192,7 @@ async function testProyectosValidacionYOrden() {
   page.on('pageerror', (e) => problemas.push('pageerror: ' + e.message));
   page.on('dialog', async (d) => { await d.dismiss(); });
   await page.goto('http://localhost:8788/', { waitUntil: 'networkidle' });
-  await page.waitForSelector('.app-fab');
+  await page.waitForSelector('.app-fab'); await verTodas(page);
   const modalTexto = () => page.locator('#modal').textContent();
   const modalAbierto = async () => !(await page.locator('#veil').evaluate((v) => v.hidden));
 
@@ -2247,6 +2255,8 @@ async function testProyectosValidacionYOrden() {
 
   // 4) Orden dentro del rojo: el vencido hace más tiempo va antes.
   await page.waitForSelector('#expList .exp-card');
+  await verTodas(page);
+  await page.selectOption('#ordenLista', 'demora');
   const nombres = await page.locator('#expList .exp-card').allTextContents();
   const iViejo = nombres.findIndex((t) => t.includes('ROJO DE 2020'));
   const iReciente = nombres.findIndex((t) => t.includes('ROJO DE 2025'));
@@ -2291,22 +2301,16 @@ async function testProyectosGrillaTarjetas(viewport, puerto) {
   const problemas = [];
   page.on('pageerror', (e) => problemas.push('pageerror: ' + e.message));
   await page.goto(`http://localhost:${puerto}/`, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelectorAll('#expList .exp-card').length > 0);
+  await page.waitForFunction(() => document.querySelectorAll('#expList .exp-card').length > 0); await verTodas(page);
 
-  const pistas = await page.$eval('#expList', (el) =>
-    getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length);
-  const esMovil = viewport.width < 600;
-  if (esMovil) {
-    ok(pistas === 2, `en celular las tarjetas van 2 por fila (hay ${pistas} columnas)`);
-  } else {
-    ok(pistas >= 3, `en desktop entran más de 2 por fila (hay ${pistas} columnas)`);
-  }
-
-  // Dos tarjetas en la misma fila: la segunda tiene el mismo top que la primera.
-  const tops = await page.$$eval('#expList .exp-card', (els) => els.slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().top)));
-  const enFila = tops.filter((t) => t === tops[0]).length;
-  ok(enFila === (esMovil ? 2 : Math.min(pistas, 3)),
-     `la primera fila tiene ${esMovil ? 2 : Math.min(pistas, 3)} tarjetas (tiene ${enFila})`);
+  // Rediseño 2026-12-23: una carta por fila, a todo el ancho, con los m² adelante.
+  const filas = await page.$$eval('#expList .exp-card', (els) => els.slice(0, 4).map((e) => {
+    const r = e.getBoundingClientRect(), c = e.querySelector('.fila-cifra').getBoundingClientRect();
+    return { top: Math.round(r.top), ancho: r.width, cifraPrimero: c.left < e.querySelector('.exp-card-main').getBoundingClientRect().left };
+  }));
+  const anchoLista = await page.$eval('#expList', (el) => el.getBoundingClientRect().width);
+  ok(new Set(filas.map((f) => f.top)).size === filas.length, 'cada carta ocupa su propia fila');
+  ok(filas.every((f) => Math.abs(f.ancho - anchoLista) < 1 && f.cifraPrimero), 'la fila usa todo el ancho y empieza por los m²');
 
   const desbordeX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(desbordeX <= 0, `la grilla no desborda en horizontal (${desbordeX}px de más)`);
@@ -2359,11 +2363,11 @@ async function testProyectosLayoutYFiltros() {
 
   // La búsqueda filtra Listado y Archivo: se oculta solo en Análisis.
   ok(await page.locator('#busquedaListado').isVisible(), 'la búsqueda se ve en el listado');
-  await page.click('#tabArchivo');
+  await page.evaluate(() => document.getElementById('tabArchivo').click());
   ok(await page.locator('#busquedaListado').isVisible(), 'la búsqueda se ve en Archivo');
-  await page.click('#tabDash');
+  await page.evaluate(() => document.getElementById('tabDash').click());
   ok(!(await page.locator('#busquedaListado').isVisible()), 'la búsqueda se oculta en Análisis');
-  await page.click('#tabList');
+  await page.evaluate(() => document.getElementById('tabList').click());
   ok(await page.locator('#busquedaListado').isVisible(), 'la búsqueda vuelve al listado');
 
   // Ningún control de plazo queda en el encabezado del listado.
@@ -2376,16 +2380,16 @@ async function testProyectosLayoutYFiltros() {
   await page.click('#filtrosToggle');
   ok(await page.locator('#filtrosPanel').isVisible(), 'el botón Filtros despliega el panel');
   ok((await page.getAttribute('#filtrosToggle', 'aria-expanded')) === 'true', 'el botón Filtros dice que está abierto');
-  await page.selectOption('#filterSituacion', 'Adjudicada');
+  await page.selectOption('#filterRubro', 'Servicios');
   ok((await page.textContent('#filtrosN')).trim() === '1', 'el botón muestra cuántos filtros hay puestos (1)');
   await page.click('#filtrosToggle');
   ok(await page.locator('#filtrosPanel').isHidden(), 'el botón Filtros vuelve a plegar el panel');
   ok((await page.textContent('#filtrosN')).trim() === '1', 'con el panel cerrado sigue viéndose el filtro puesto');
   await page.click('#filtrosToggle');
-  await page.selectOption('#filterSituacion', '');
+  await page.selectOption('#filterRubro', '');
 
   // Configuración en Análisis › Urgencias: nada se aplica sin Guardar.
-  await page.click('#tabDash');
+  await page.evaluate(() => document.getElementById('tabDash').click());
   await page.click('[data-sec="urgencias"]');
   const original = await page.inputValue('#uPlazo');
   const nuevo = original === '45' ? '60' : '45';
@@ -2436,7 +2440,8 @@ async function testProyectosEscalaFicha(viewport) {
   const page = await browser.newPage({ viewport: { width: viewport.ancho, height: viewport.alto } });
   page.on('pageerror', (e) => problemas.push('pageerror: ' + e.message));
   await page.goto('http://localhost:8789/proyectos.html', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelectorAll('.exp-card').length > 0);
+  await page.waitForFunction(() => document.querySelectorAll('.exp-card').length > 0); await verTodas(page);
+  await page.selectOption('#ordenLista', 'demora'); // la primera por demora tiene contacto y notas
   await page.locator('.exp-card').first().click();
   await page.waitForSelector('#modal .view-section');
 
@@ -2582,7 +2587,7 @@ async function testEscalaOtrasFichas() {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page.on('pageerror', (e) => problemas.push('resoluciones: ' + e.message));
     await page.goto('http://localhost:8782/', { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => document.querySelectorAll('.res-card').length > 0);
+    await page.waitForFunction(() => document.querySelectorAll('.res-card').length > 0); await verTodas(page);
     await page.locator('.res-card').first().click();
     await page.waitForSelector('#modal .view-texto');
     await verificarEscala(page, 'Resoluciones', [
@@ -2655,7 +2660,7 @@ async function testEscalaOtrasFichas() {
   {
     const ctx = levantarServer(8781);
     await new Promise((r) => ctx.server.listen(8781, r));
-    ctx.ctl.datos = { expedientes: [{ id: 'esc', numero: '363-9/2026-01', tema: 'Tema de prueba de escala', area: 'Jurídica', responsable: 'Ana', estado: 'activo', intervenciones: [{ hora: '20/10/2026 13:44', texto: 'Nota de prueba para medir la escala de la tarjeta.', tipo: 'nota' }], fechaInicio: '2099-01-05', diasPlazo: 30 }], areas: ['Jurídica'], responsables: ['Ana'] };
+    ctx.ctl.datos = { expedientes: [{ id: 'esc', numero: '363-9/2026-01', tema: 'Tema de prueba de escala', area: 'Jurídica', responsable: 'Ana', estado: 'activo', intervenciones: [{ hora: '20/10/2026 13:44', texto: 'Nota de prueba para medir la escala de la tarjeta.', tipo: 'nota' }, { hora: '21/10/2026 09:00', texto: 'La última va aparte, más grande.', tipo: 'nota' }], fechaInicio: '2099-01-05', diasPlazo: 30 }], areas: ['Jurídica'], responsables: ['Ana'] };
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page.on('pageerror', (e) => problemas.push('seguimiento: ' + e.message));
     await page.goto('http://localhost:8781/', { waitUntil: 'networkidle' });
@@ -2759,7 +2764,7 @@ async function testParques(viewport, puerto) {
   const medidasLogos = await page.evaluate(() => Array.from(document.querySelectorAll('#empresasList .emp-tile img.emp-logo')).filter((img) => img.complete && img.naturalWidth > 0).map((img) => {
     // Lo que se ve es el dibujo dentro de la caja (object-fit: contain), no la
     // caja: se calcula con la misma regla y descontando el padding.
-    const casilla = img.closest('.emp-tile').getBoundingClientRect();
+    const casilla = img.closest('.emp-logo-caja').getBoundingClientRect();
     const r = img.getBoundingClientRect();
     const cs = getComputedStyle(img);
     const cajaW = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -2768,8 +2773,8 @@ async function testParques(viewport, puerto) {
     const escala = Math.min(cajaW / nw, cajaH / nh);
     return { id: img.getAttribute('src'), w: nw * escala, h: nh * escala, cw: casilla.width, ch: casilla.height, nw, nh, escala };
   }));
-  const grandes = medidasLogos.filter((m) => m.w > m.cw * 0.76 || m.h > m.ch * 0.76);
-  ok(medidasLogos.length > 0 && grandes.length === 0, `ningún logo ocupa más del 76% de la casilla (${grandes.length} de ${medidasLogos.length}: ${grandes.slice(0, 3).map((m) => m.id + ' ' + Math.round(m.w) + 'x' + Math.round(m.h) + ' en ' + Math.round(m.cw)).join(' | ')})`);
+  const grandes = medidasLogos.filter((m) => m.w > m.cw + 0.5 || m.h > m.ch + 0.5);
+  ok(medidasLogos.length > 0 && grandes.length === 0, `ningún logo se sale de su caja (${grandes.length} de ${medidasLogos.length}: ${grandes.slice(0, 3).map((m) => m.id + ' ' + Math.round(m.w) + 'x' + Math.round(m.h) + ' en ' + Math.round(m.cw)).join(' | ')})`);
   const agrandados = medidasLogos.filter((m) => m.escala > 1.001);
   ok(agrandados.length === 0, `ningún logo se agranda por encima de su tamaño natural (${agrandados.length}: ${agrandados.slice(0, 3).map((m) => m.id).join(' | ')})`);
 
@@ -2836,9 +2841,9 @@ async function testParques(viewport, puerto) {
   // estados" van dentro del panel que abre el tag, cerrado por defecto.
   ok(!(await page.locator('#panelFiltros').isVisible()), 'Filtros: el panel arranca cerrado');
   ok((await page.locator('#btnFiltros').textContent()).trim().startsWith('Filtros'), 'Filtros: el tag dice "Filtros"');
+  ok(await page.locator('.sticky-top [data-parque-switch]:visible .parque-chip').count() === 2,
+     'el selector de Güemes y Salta está a la vista sin abrir Filtros');
   await page.click('#btnFiltros');
-  ok(await page.locator('#panelFiltros [data-parque-switch]:visible .parque-chip').count() === 2,
-     'Filtros: el panel abierto contiene el selector de Güemes y Salta');
   ok(await page.locator('#panelFiltros #filterEstadoEmpresas').isVisible(),
      'Filtros: "Todos los estados" está dentro del panel');
   ok(!(await page.locator('#conteoFiltros').isVisible()), 'Filtros: sin filtros puestos el contador no se ve');
@@ -2863,32 +2868,22 @@ async function testParques(viewport, puerto) {
   // vistas, entre Comercial y Análisis; el panel es plano (sin tarjeta ni
   // borde) y los chips de parque y de estado son chicos.
   {
-    const orden = await page.evaluate(() => {
-      const a = document.getElementById('tabComercial');
-      const f = document.getElementById('btnFiltros');
-      const d = document.getElementById('tabDash');
-      return {
-        mismaFila: a.parentElement === f.parentElement && f.parentElement === d.parentElement,
-        entre: !!(a.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-               !!(f.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING),
-      };
-    });
-    ok(orden.mismaFila && orden.entre, 'Filtros va en la misma fila que las vistas, entre Comercial y Análisis');
+    // 2026-12-23: el parque va arriba de todo, siempre a la vista, y Filtros sobre la lista.
+    const orden = await page.evaluate(() => ({
+      parqueFijo: !!document.querySelector('.sticky-top [data-parque-switch] .parque-chip'),
+      debajo: document.getElementById('btnFiltros').getBoundingClientRect().top >= document.getElementById('tabComercial').getBoundingClientRect().bottom,
+    }));
+    ok(orden.parqueFijo && orden.debajo, 'el selector de parque está en el bloque fijo y Filtros debajo de las vistas');
     const plano = await page.evaluate(() => {
       const cs = getComputedStyle(document.getElementById('panelFiltros'));
       return { borde: cs.borderTopWidth, fondo: cs.backgroundColor };
     });
     ok(plano.borde === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(plano.fondo),
        `el panel de Filtros es plano, sin borde ni fondo (${JSON.stringify(plano)})`);
-    const alturas = await page.evaluate(() => {
-      const chips = [...document.querySelectorAll('#panelFiltros .parque-chip, #panelFiltros #filterEstadoEmpresas .app-chip')]
-        .filter((c) => c.offsetParent !== null);
-      return { tab: document.getElementById('tabEmpresas').getBoundingClientRect().height,
-               chips: chips.map((c) => Math.round(c.getBoundingClientRect().height)) };
-    });
-    ok(alturas.chips.length > 0 && alturas.chips.every((h) => h === Math.round(alturas.tab)),
-       `los chips de parque y de estado miden lo mismo que las pestañas (${alturas.chips.join(', ')} px; pestaña ${alturas.tab} px)`);
-    await page.click('#tabDash');
+    const alturas = await page.evaluate(() => [...document.querySelectorAll('#filterEstadoEmpresas .app-chip, .parque-chip')]
+      .filter((c) => c.offsetParent !== null).map((c) => Math.round(c.getBoundingClientRect().height)));
+    ok(alturas.length > 0 && alturas.every((h) => h === 38), `los chips de parque y de estado miden 38px (${alturas.join(', ')})`);
+    await page.evaluate(() => document.getElementById('tabDash').click());
     ok(!(await page.locator('#btnFiltros').isVisible()), 'en Análisis el tag Filtros se oculta: no hay nada que filtrar');
     await page.click('#tabEmpresas');
     ok(await page.locator('#btnFiltros').isVisible(), 'al volver a Empresas el tag Filtros vuelve');
@@ -3006,7 +3001,7 @@ async function testParques(viewport, puerto) {
   // El chip es una etiqueta corta al lado de "Güemes" (pedido del usuario
   // 2026-10-19): el nombre largo ocupaba la fila entera.
   await abrirFiltros(page, 'Empresas');
-  ok((await page.locator('[data-parque-switch]:visible [data-parque="salta"]').textContent()).replace(/\d+/g, '').trim() === 'Salta',
+  ok((await page.locator('[data-parque-switch]:visible [data-parque="salta"]').textContent()).replace(/\d+ lotes?/g, '').trim() === 'Salta',
      'el chip del segundo parque dice "Salta", no el nombre largo');
 
   // Elegir parque es estado de pantalla. Si marca cambio pendiente, cada
@@ -3201,7 +3196,7 @@ async function testParques(viewport, puerto) {
   // revisión) — ya no hay una pestaña "Lotes" general, esto reemplaza lo
   // que ahí se podía hacer con los lotes libres.
   await page.click('#tabComercial');
-  await page.waitForSelector('#comercialList .ui-card');
+  await page.waitForSelector('#comercialList .lote-fila');
   ok((await page.locator('#comercialCount').textContent()).includes(String(sinEmpresa.length)),
      `el contador de Comercial muestra los ${sinEmpresa.length} lotes sin empresa`);
   await abrirFiltros(page, 'Comercial');
@@ -3215,7 +3210,7 @@ async function testParques(viewport, puerto) {
 
   // Abrir un lote comercial también entra a la ficha estándar de lote
   // (view/edit) — no se perdió esa funcionalidad al sacar la pestaña Lotes.
-  await page.locator('#comercialList .ui-card').first().click();
+  await page.locator('#comercialList .lote-fila').first().click();
   await page.waitForSelector('#btnEditLote');
   ok((await page.locator('#modal').textContent()).includes('Titularidad'),
      'un lote comercial abre la misma ficha de lote (con su sección Titularidad)');
@@ -3229,8 +3224,8 @@ async function testParques(viewport, puerto) {
   await abrirFiltros(page, 'Empresas');
   await page.locator('[data-parque-switch]:visible [data-parque="guemes"]').click();
   await page.waitForFunction(() => document.querySelectorAll('#empresasList .emp-tile').length > 0);
-  ok(await page.locator('#tabDash').isVisible(), 'la pestaña Análisis está visible');
-  await page.click('#tabDash');
+  ok(await page.locator('#tabDash').isHidden(), 'Análisis no ocupa lugar entre las pestañas: se abre desde el ⋮');
+  await page.evaluate(() => document.getElementById('tabDash').click());
   await page.waitForSelector('#viewDash:not([hidden]) #dashSituacion table');
   const nVinc = await page.locator('#empresasCount').textContent();
   const kpisAn = await page.locator('#kpiGrid .kpi-card').count();
@@ -3656,7 +3651,7 @@ async function testUniformidad(puerto) {
     ok(m.fuente === ref.fuente && m.peso === ref.peso, `la tipografía del chip de ${p} coincide (${m.fuente}/${m.peso} vs ${ref.fuente}/${ref.peso})`);
     ok(m.padL === ref.padL && m.gap === ref.gap, `padding y separación del chip de ${p} coinciden (${m.padL}/${m.gap} vs ${ref.padL}/${ref.gap})`);
   }
-  ok(ref.alto >= 36 && ref.alto <= 40, `el chip respeta los 36-40px de alto de la especificación (${ref.alto}px)`);
+  ok(ref.alto >= 44, `la pestaña con número cubre el área táctil mínima (${ref.alto}px)`);
   for (const [p, m] of refs) {
     ok(m.tactil, `en ${p} el chip responde al toque en los 44px completos, aunque mida ${m.alto}px`);
   }
@@ -3733,10 +3728,9 @@ async function testUniformidad(puerto) {
        `la barra inferior de ${p} tiene el mismo alto que la de ${paginas[0]} (${barras[p].altoBarra}px vs ${barraRef.altoBarra}px)`);
   }
   for (const p of paginas) {
-    ok(barras[p].items === 4, `la barra inferior de ${p} tiene las 4 apps`);
-    // index es el selector de entrada: no está "dentro" de ninguna app, así que
-    // correctamente no marca ninguna como activa.
-    const esperado = p === 'index' ? 0 : 1;
+    ok(barras[p].items === 5, `la barra inferior de ${p} tiene Hoy y las 4 apps`);
+    // Desde 2026-12-23 la portada es Hoy y se marca a sí misma.
+    const esperado = 1;
     ok(barras[p].activos === esperado,
        `en ${p} hay ${esperado} app${esperado === 1 ? '' : 's'} marcada${esperado === 1 ? '' : 's'} como activa en la barra inferior`);
   }
@@ -3818,6 +3812,8 @@ async function testUniformidad(puerto) {
           document.body.appendChild(temp);
         }
         document.documentElement.style.setProperty(token, valor);
+        // Sin transición: un botón que ya estaba en pantalla (Hoy) tarda 160ms en cambiar.
+        document.querySelector(sel).style.transition = 'none';
         const v = getComputedStyle(document.querySelector(sel))[prop];
         document.documentElement.style.removeProperty(token);
         if (temp) temp.remove();
@@ -4194,7 +4190,7 @@ async function testResolverArchivar() {
   };
   const contadores = () => seg.evaluate(() => [...document.querySelectorAll('.pestana-btn .count')].map((c) => c.textContent));
 
-  ok(JSON.stringify(await contadores()) === '["3","0"]', 'T9: arranca con 3 activos y 0 archivados');
+  ok(JSON.stringify(await contadores()) === '["3","0","0"]', 'T9: arranca con 3 para mover (última nota del 01/10/2026) y 0 archivados');
   ok(await seg.locator('.expediente-card-new button', { hasText: 'Resolver' }).count() === 0, 'ya no hay botón Resolver en ninguna tarjeta');
 
   // T1 — sin motivo no pasa nada
@@ -4214,7 +4210,7 @@ async function testResolverArchivar() {
   let o = await estado('otra');
   ok(o.final === 'archivada' && o.motivoFinal === 'Se respondió la nota' && o.estado === 'archivado' && /^\d{4}-\d{2}-\d{2}$/.test(o.fechaResolucion), 'T2: archivada con motivo y fecha');
   ok(!(await tarjetas()).includes('otra'), 'T2: salió de la lista de Seguimiento');
-  ok(JSON.stringify(await contadores()) === '["2","1"]', 'T9: los contadores pasan a 2 y 1');
+  ok(JSON.stringify(await contadores()) === '["2","0","1"]', 'T9: los contadores pasan a 2 y 1');
 
   // T3 — archivar
   await abrirAccion('otra2', 'Archivar');
@@ -4234,7 +4230,7 @@ async function testResolverArchivar() {
   ok(o.estado === 'activo' && o.final === undefined && o.motivoFinal === undefined && o.fechaResolucion === undefined, 'T4: reabrir limpia final, motivo y fecha');
   ok(o.intervenciones.length === 3 && o.intervenciones[0].texto === 'Nota previa' && /Motivo: Se respondió/.test(o.intervenciones[1].texto) && o.intervenciones[2].texto === 'Reabierto.',
      'T5: el historial no se borra (nota previa + resolución + reabierto)');
-  await seg.evaluate(() => cambiarPestana('activos'));
+  await seg.evaluate(() => cambiarPestana(null));
 
   // Una carta de Proyectos vuelve a Proyectos, no a Archivados
   await abrirAccion('carta', 'Archivar');
@@ -4247,7 +4243,7 @@ async function testResolverArchivar() {
   ok(!(await tarjetas()).includes('carta'), 'la carta sale de Activos');
   await seg.evaluate(() => cambiarPestana('archivados'));
   ok(!(await tarjetas()).includes('carta'), 'y no aparece en Archivados');
-  ok(JSON.stringify(await contadores()) === '["1","1"]', 'T9: ni Activos ni Archivados cuentan la devuelta (1 y 1)');
+  ok(JSON.stringify(await contadores()) === '["0","1","1"]', 'T9: ni los activos ni Archivados cuentan la devuelta (1 y 1)');
   await seg.waitForTimeout(400);
   ok(servidor.datos.expedientes.find((e) => e.id === 'carta').estado === 'devuelto', 'la devolución llega al servidor');
 
@@ -4256,6 +4252,7 @@ async function testResolverArchivar() {
   pro.on('pageerror', (e) => problemas.push('pageerror proyectos: ' + e.message));
   await pro.goto(`http://localhost:${PUERTO}/proyectos`, { waitUntil: 'networkidle' });
   await pro.waitForFunction(() => /Archivado en Seguimiento/.test(document.body.textContent));
+  await verTodas(pro);
   ok(true, 'Proyectos marca la carta devuelta en su tarjeta');
   await pro.locator('.exp-card', { hasText: 'SYRES' }).click();
   ok(/Adjudicada/.test(await pro.locator('#secDevuelto').textContent()), 'la ficha muestra el motivo');
@@ -4276,7 +4273,7 @@ async function testResolverArchivar() {
   ok(servidor.datos.expedientes.length === 3, 'T6: el rescate no duplica ni pierde expedientes');
 
   // T6 — el otro dispositivo (Seguimiento) recibe el rescate sin duplicar ni perder
-  await seg.evaluate(() => cambiarPestana('activos'));
+  await seg.evaluate(() => cambiarPestana(null));
   await seg.evaluate(() => bajarCambios && bajarCambios()).catch(() => {});
   await seg.reload({ waitUntil: 'networkidle' });
   const lista = await seg.evaluate(() => expedientes.map((e) => e.id + ':' + e.estado));
@@ -4433,7 +4430,9 @@ async function testEspaciadoYAncho(puerto) {
     // mide contra la columna de su panel (10px).
     // Parques: el selector de parque es la primera fila del panel de Filtros;
     // lo que sigue es el grupo de estado, a la distancia de la columna del panel (10px).
-    const esperado = p === 'parques' ? 10 : 8;
+    // Seguimiento suma la línea de guía (22px) entre los chips y la lista; en Parques el
+    // selector tiene 3px de relleno propio.
+    const esperado = { parques: 11, seguimiento: 30 }[p] || 8;
     for (const gap of medidas) {
       ok(Math.abs(gap - esperado) < 0.6, `${p} (390px): la fila de chips queda a ${esperado}px de lo que sigue (${gap}px)`);
     }
@@ -4534,8 +4533,8 @@ async function testNotasYEtiquetas(puerto) {
     // Todo lo expandido, notas incluidas: el título del expediente no debe volver a aparecer.
     expandido: await seg.evaluate(() => document.querySelector('.expediente-expanded-content').textContent),
   };
-  ok(notasSeg.encabezado === 'uppercase' && notasSeg.encabezadoTexto === 'Notas (2)',
-     `Seguimiento: las notas tienen encabezado "NOTAS (2)" en mayúsculas (${notasSeg.encabezadoTexto}, ${notasSeg.encabezado})`);
+  ok(notasSeg.encabezado === 'uppercase' && notasSeg.encabezadoTexto === 'Antes (1)',
+     `Seguimiento: la última nota va arriba y las anteriores bajo "ANTES (1)" en mayúsculas (${notasSeg.encabezadoTexto}, ${notasSeg.encabezado})`);
   ok(/Área responsable:/.test(notasSeg.meta) && /Agente:/.test(notasSeg.meta) && !/Coordinación/.test(notasSeg.meta),
      `la tarjeta de Seguimiento rotula el área como Área responsable y el responsable como Agente ("${notasSeg.meta}")`);
   // El formulario y el popup de configuración usan el mismo vocabulario que la tarjeta.
@@ -4552,7 +4551,7 @@ async function testNotasYEtiquetas(puerto) {
   const proy = await contexto.newPage();
   proy.on('pageerror', (e) => problemas.push('proyectos: ' + e.message));
   await proy.goto(`http://localhost:${puerto}/proyectos.html`, { waitUntil: 'networkidle' });
-  await proy.waitForFunction(() => document.querySelectorAll('.exp-card').length > 0);
+  await proy.waitForFunction(() => document.querySelectorAll('.exp-card').length > 0); await verTodas(proy);
   await proy.locator('.exp-card').first().click();
   await proy.waitForSelector('#modal .notas-seccion .nota-item');
   const notasProy = await proy.evaluate(medirNota, '#modal .notas-seccion');

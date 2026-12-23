@@ -81,7 +81,7 @@ for (const y of ANIOS) {
 const seg = fs.readFileSync(path.join(RAIZ, 'public/seguimiento.html'), 'utf8');
 const pro = fs.readFileSync(path.join(RAIZ, 'public/proyectos.html'), 'utf8');
 const sw = fs.readFileSync(path.join(RAIZ, 'public/sw.js'), 'utf8');
-ok(seg.includes('src="/calendario.js"') && seg.includes('window.CALENDARIO.FERIADOS'), 'Seguimiento carga calendario.js y usa su tabla');
+ok(seg.includes('src="/calendario.js"') && seg.includes('src="/plazos.js"') && fs.readFileSync(path.join(RAIZ, 'public/plazos.js'), 'utf8').includes('window.CALENDARIO.FERIADOS'), 'Seguimiento carga calendario.js y usa su tabla');
 ok(pro.includes('src="/calendario.js"') && pro.includes('window.CALENDARIO.FERIADOS'), 'Proyectos carga calendario.js y usa su tabla');
 ok(!/const FERIADOS = \[\s*"\d{4}-/.test(seg) && !/var FERIADOS = \[\s*"\d{4}-/.test(pro), 'ninguna página mantiene una lista de feriados propia');
 ok(sw.includes("'/calendario.js'"), 'sw.js sirve calendario.js network-first (un cambio de fecha no puede quedar en caché)');

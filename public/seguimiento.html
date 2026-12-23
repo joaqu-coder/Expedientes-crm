@@ -44,15 +44,6 @@
       --badge-naranja: #9a3412;
       --badge-amarillo: #6b5b00;
       --badge-verde: #336d0e;
-      /* Encabezado de urgencia de la tarjeta: pasteles, no colores planos */
-      --urgencia-rojo-bg: #fbdada;
-      --urgencia-rojo-text: #8a2f2f;
-      --urgencia-naranja-bg: #fce3cc;
-      --urgencia-naranja-text: #8a4f1f;
-      --urgencia-amarillo-bg: #f7ecc0;
-      --urgencia-amarillo-text: #6b5a1a;
-      --urgencia-verde-bg: #d9ecd6;
-      --urgencia-verde-text: #2f5c2a;
     }
 
     * {
@@ -230,265 +221,94 @@
     /* Grid como Proyectos: 2 tarjetas por fila en celular y, en escritorio,
        tantas como entren a 280px. Al abrir una tarjeta (.abierta) ocupa la fila
        completa para leerla a todo el ancho. */
-    .expedientes-list {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      align-content: start;
-      padding: 0 16px 88px; /* deja lugar al FAB para que no tape la última tarjeta */
-      overflow-y: auto;
-    }
-    @media (min-width: 860px) {
-      .expedientes-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-    }
-    .expedientes-list .expediente-card-new { margin-bottom: 0; min-width: 0; }
-    .expedientes-list .expediente-card-new.abierta { grid-column: 1 / -1; }
-    /* Con una tarjeta abierta, el listado no muestra nada más: se lee esa
-       tarjeta sola, a todo el ancho. Cerrarla vuelve a la grilla. */
+    .expedientes-list { flex: 1; display: block; padding: 0 16px 24px; }
+    /* Con una ficha abierta, el listado no muestra nada más: se lee esa sola, a
+       todo el ancho. Cerrarla vuelve a la lista. */
     .expedientes-list.hay-abierta > .expediente-card-new:not(.abierta) { display: none; }
+    body.ficha-abierta .sticky-top-inner { display: none; }
 
-    .expediente-card {
-      position: relative;
-      background: white;
-      border-left: 4px solid;
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 8px;
-      cursor: pointer;
-      transition: box-shadow 0.2s;
-    }
-
-    .expediente-card:hover {
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .expediente-card.rojo { border-left-color: var(--red); }
-    .expediente-card.naranja { border-left-color: var(--orange); }
-    .expediente-card.amarillo { border-left-color: var(--yellow); }
-    .expediente-card.verde { border-left-color: var(--green); }
-
-    .expediente-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: start;
-      margin-bottom: 4px;
-    }
-
-    .expediente-numero {
-      font-weight: 600;
-      font-size: 13px;
-      word-break: break-word;
-    }
-
-    /* El número es un <button> real (teclado + lector de pantalla); su ::after se estira
-       sobre toda la tarjeta para que un click en cualquier parte lo active. */
-    .expediente-abrir {
-      background: none;
-      border: none;
-      padding: 0;
-      font: inherit;
-      color: inherit;
-      text-align: left;
-      cursor: pointer;
-    }
-
-    .expediente-abrir::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: 8px;
-    }
-
-    .expediente-acciones .btn {
-      position: relative;
-      z-index: 1; /* por encima del área clickeable estirada */
-    }
-
-    .expediente-card.archivado { border-left-color: var(--gray-300); }
-
-    .expediente-header {
-      gap: 8px;
-    }
-
-    /* Plazo: el estado se dice con texto, no solo con el color del borde */
-    .plazo-badge {
-      flex-shrink: 0;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .plazo-badge.rojo { background: var(--red); color: #fff; }
-    .plazo-badge.naranja { background: rgba(249, 115, 22, 0.16); color: var(--badge-naranja); }
-    .plazo-badge.amarillo { background: rgba(213, 190, 0, 0.2); color: var(--badge-amarillo); }
-    .plazo-badge.verde { background: rgba(51, 109, 14, 0.14); color: var(--badge-verde); }
-    .plazo-badge.archivado { background: var(--gray-200); color: var(--text-muted); font-weight: 600; }
-
-    .expediente-acciones {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 8px;
-    }
-
-    .expediente-tema {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text);
-      margin-bottom: 6px;
-    }
-
-    .expediente-meta {
-      font-size: 12px;
-      color: var(--text-muted);
-      display: flex;
-      gap: 4px 12px;
-      flex-wrap: wrap;
-      margin-bottom: 4px;
-    }
-
-    /* NUEVO DISEÑO: Expediente Card Expandible */
-    .expediente-card-new {
-      background: var(--surface-card, white);
-      border-radius: 10px;
-      margin-bottom: 8px; /* igual que .exp-list de Proyectos */
-      overflow: hidden;
-      /* En la grilla la tarjeta se estira a la altura de su fila; el encabezado
-         la llena para que el color no se corte donde terminan las líneas de texto. */
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-      transition: box-shadow 0.2s;
-    }
-
-    .expediente-card-new:hover {
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    }
-
-    /* Header Urgencia (rojo) */
+    /* Fila de expediente (2026-12-23): los días sin movimiento a la izquierda y el
+       plazo al pie. El color va solo en el número y en el plazo: con la tarjeta
+       entera pintada, 22 de 24 en rojo no decían por dónde empezar. */
+    .expediente-card-new { border-bottom: 1px solid var(--border); }
     .expediente-header-urgencia {
       width: 100%;
-      flex: 1 0 auto;
       border: 0;
+      background: transparent;
+      color: var(--fg);
       font: inherit;
       text-align: left;
-      padding: 13px 14px; /* medidas de .exp-card en Proyectos */
+      padding: 13px 0;
       cursor: pointer;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      transition: all 0.2s;
+      align-items: flex-start;
+      gap: 14px;
     }
-
-    .expediente-header-urgencia.rojo {
-      background: var(--urgencia-rojo-bg);
-      color: var(--urgencia-rojo-text);
-    }
-
-    .expediente-header-urgencia.naranja {
-      background: var(--urgencia-naranja-bg);
-      color: var(--urgencia-naranja-text);
-    }
-
-    .expediente-header-urgencia.amarillo {
-      background: var(--urgencia-amarillo-bg);
-      color: var(--urgencia-amarillo-text);
-    }
-
-    /* Archivado = tarea finalizada: todo en gris de inmediato */
-    .expediente-header-urgencia.archivado {
-      background: var(--gray-200);
-      color: var(--text-muted);
-    }
-    .expediente-card-new.archivado { opacity: 0.85; }
-
-    .expediente-header-urgencia.verde {
-      background: var(--urgencia-verde-bg);
-      color: var(--urgencia-verde-text);
-    }
+    @media (hover: hover) { .expediente-header-urgencia:hover .expediente-urgencia-tema { text-decoration: underline; text-underline-offset: 3px; } }
 
     .expediente-urgencia-title {
-      flex: 1;
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 10px;
     }
-
-    /* Orden: Tema → Expediente → Vencimiento. Tamaños y espaciado de
-       .exp-card-empresa, .exp-card-exp y .exp-estado en Proyectos. */
     .expediente-urgencia-tema {
+      flex: 0 0 100%;
       font-size: 15px;
-      font-weight: 700;
-      line-height: 18px;
+      font-weight: 600;
+      line-height: 20px;
+      overflow-wrap: anywhere;
     }
-
-    .expediente-urgencia-label {
-      font-size: 11.5px;
-      line-height: 16px;
-      margin-top: 2px;
-      opacity: 0.8;
+    .expediente-urgencia-label,
+    .expediente-parque-tag { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--muted); }
+    .expediente-ultima-nota {
+      flex: 0 0 100%;
+      margin-top: 4px;
+      font-size: 14px;
+      line-height: 19px;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
-
-    /* Tag: una línea de texto con el color de la tarjeta (hereda del header de urgencia), sin chip de fondo. */
-    .expediente-parque-tag {
-      display: block;
-      margin-top: 6px;
-      font-size: 11.5px;
-      line-height: 16px;
-      color: inherit;
-    }
-
-    /* Plazo: texto con punto de color, igual que .exp-plazo en Proyectos. */
+    .expediente-agente { flex: 1 1 auto; margin-top: 5px; font-size: 12px; line-height: 16px; color: var(--muted); }
     .expediente-urgencia-dias {
       display: flex;
       align-items: center;
       gap: 6px;
+      margin-top: 5px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 500;
       line-height: 16px;
-      margin-top: 7px;
       white-space: nowrap;
+      color: var(--muted);
     }
+    .rojo .expediente-urgencia-dias { color: var(--danger); }
+    .naranja .expediente-urgencia-dias { color: var(--badge-naranja); }
+    .amarillo .expediente-urgencia-dias { color: var(--badge-amarillo); }
+    .verde .expediente-urgencia-dias { color: var(--badge-verde); }
 
-    .exp-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      flex: 0 0 auto;
-    }
+    .exp-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
 
-    .expediente-expand-icon {
-      width: 24px;
-      height: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.3s;
-      flex-shrink: 0;
-    }
+    /* La ficha abierta: la fila pasa a ser el título y suma la cruz para cerrar. */
+    .expediente-expand-icon { display: none; }
+    .abierta .expediente-expand-icon { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px -10px 0 0; flex: 0 0 auto; }
+    .abierta .fila-cifra, .abierta .expediente-ultima-nota, .abierta .expediente-agente { display: none; }
+    .abierta .expediente-urgencia-tema { font-size: 22px; line-height: 28px; font-weight: 700; margin-bottom: 2px; }
+    .expediente-card-new.abierta { border-bottom: 0; }
 
-    .expediente-header-urgencia[aria-expanded="true"] .expediente-expand-icon {
-      transform: rotate(180deg);
-    }
+    .ficha-ultimo { padding: 16px; border-radius: 12px; background: var(--surface-2); }
+    .ficha-ultimo-cuando { display: block; font-size: 13px; line-height: 18px; color: var(--muted); margin-bottom: 6px; }
+    .ficha-ultimo-texto { font-size: 17px; line-height: 25px; white-space: pre-line; overflow-wrap: anywhere; }
+    .ficha-registro { display: flex; flex-direction: column; gap: 8px; margin: 20px 0; }
 
     /* Contenido expandible (oculto por defecto) */
     .expediente-expanded-content {
       display: none;
-      padding: 16px;
-      border-top: 1px solid var(--gray-200);
-      animation: slideDown 0.2s ease-out;
-    }
-
-    @keyframes slideDown {
-      from {
-        opacity: 0;
-        max-height: 0;
-      }
-      to {
-        opacity: 1;
-        max-height: 1000px;
-      }
+      padding: 4px 0 16px;
     }
 
     .expediente-expanded-content.expanded {
@@ -499,8 +319,6 @@
       font-size:var(--ds-text-info);line-height:var(--ds-text-info-lh);
       color: var(--text-muted);
       margin-bottom: 16px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--gray-200);
     }
 
     .expediente-expanded-dates div {
@@ -949,11 +767,13 @@
             <input type="search" class="search-input" id="searchInput" placeholder="Buscar expedientes" aria-label="Buscar expedientes" oninput="filtrarBusqueda()">
           </div>
         </div>
-        <div class="app-tabs" role="tablist" aria-label="Estado de los expedientes">
-          <button class="app-tab pestana-btn active" role="tab" aria-selected="true" data-pestana="activos" onclick="cambiarPestana('activos')">Activos</button>
+        <div class="app-tabs app-tabs--num" role="tablist" aria-label="Estado de los expedientes">
+          <button class="app-tab pestana-btn active" role="tab" aria-selected="true" data-pestana="mover" onclick="cambiarPestana('mover')">Para mover</button>
+          <button class="app-tab pestana-btn" role="tab" aria-selected="false" data-pestana="movimiento" onclick="cambiarPestana('movimiento')">En movimiento</button>
           <button class="app-tab pestana-btn" role="tab" aria-selected="false" data-pestana="archivados" onclick="cambiarPestana('archivados')">Archivados</button>
         </div>
         <div class="app-chips area-buttons" id="areaBotones" role="group" aria-label="Áreas responsables"></div>
+        <p class="lista-guia" id="listaGuia" role="status" aria-live="polite"></p>
       </div>
     </div>
 
@@ -1095,6 +915,7 @@
   </div>
 
   <script src="/calendario.js"></script>
+  <script src="/plazos.js"></script>
   <script src="/header.js"></script>
   <script>
     // ===== CONFIGURACIÓN =====
@@ -1136,18 +957,20 @@
     let PARQUES = [...PARQUES_DEFAULT];
 
     // Feriados: la tabla vive en public/calendario.js, compartida con Proyectos.
-    const FERIADOS = window.CALENDARIO.FERIADOS;
 
     // Tope del plazo en días hábiles (~4 años). Sin tope, un typo (3000000) hace que
     // calcularFechaFin recorra millones de días en cada render y la app queda colgada
     // en todos los dispositivos, porque el dato se sincroniza.
-    const PLAZO_MAX_DIAS = 999;
+    // PLAZO_MAX_DIAS vive en plazos.js, junto al cálculo que lo usa.
 
     // ===== ESTADO =====
     let expedientes = [];
     let editandoId = null;
     let filtroArea = null;
-    let pestanaActiva = 'activos';
+    // «mover» y «movimiento» se reparten los activos: la primera tiene los que llevan
+    // más de DIAS_PARA_MOVER días sin una nota. null = todavía no se eligió: se abre
+    // la primera que tenga algo.
+    let pestanaActiva = null;
     let busqueda = '';
 
     // Escapa texto para meterlo en innerHTML o en un atributo entre comillas.
@@ -1301,108 +1124,8 @@
       input.classList.add(validarNumeroExpediente(valor) ? 'valid' : 'invalid');
     }
 
-    // ===== FUNCIONES DE CÁLCULO =====
-    // Las fechas 'YYYY-MM-DD' se manejan SIEMPRE como fecha local. new Date('2026-10-02')
-    // se interpreta como UTC y en Argentina (UTC-3) cae el día anterior, lo que corría
-    // el fin de semana un día y daba plazos mal calculados.
-    function parsearFecha(str) {
-      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str || '');
-      return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(str);
-    }
 
-    function fechaISO(fecha) {
-      const y = fecha.getFullYear();
-      const m = String(fecha.getMonth() + 1).padStart(2, '0');
-      const d = String(fecha.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
 
-    function esFinDeSemana(fecha) {
-      const day = fecha.getDay();
-      return day === 0 || day === 6;
-    }
-
-    // Set, no includes(): esFeriado corre una vez por día del plazo, y el
-    // cambio de pestaña recalcula todos los expedientes.
-    const FERIADOS_SET = new Set(FERIADOS);
-    function esFeriado(fecha) {
-      return FERIADOS_SET.has(fechaISO(fecha));
-    }
-
-    function esHabil(fecha) {
-      return !esFinDeSemana(fecha) && !esFeriado(fecha);
-    }
-
-    function calcularFechaFin(fechaInicio, diasPlazo) {
-      let fecha = parsearFecha(fechaInicio);
-      let diasContados = 0;
-      diasPlazo = Math.min(diasPlazo, PLAZO_MAX_DIAS); // un dato viejo o ajeno sin tope no cuelga el render
-
-      while (diasContados < diasPlazo) {
-        fecha.setDate(fecha.getDate() + 1);
-        if (esHabil(fecha)) diasContados++;
-      }
-
-      return fecha;
-    }
-
-    function hoyLocal() {
-      const h = new Date();
-      h.setHours(0, 0, 0, 0);
-      return h;
-    }
-
-    // Días hábiles en el intervalo (desde, hasta].
-    function diasHabilesEntre(desde, hasta) {
-      let n = 0;
-      const f = new Date(desde);
-      while (f < hasta) {
-        f.setDate(f.getDate() + 1);
-        if (esHabil(f)) n++;
-      }
-      return n;
-    }
-
-    // Estado del plazo de un expediente. Distingue "vence hoy" de "vencido", que antes
-    // se confundían (ambos daban 0 días).
-    // Cada cambio de pestaña, búsqueda o filtro vuelve a calcular el plazo de
-    // TODOS los expedientes, y el cálculo camina día por día. El resultado solo
-    // depende de (fecha de inicio, días, hoy), así que se guarda por esa clave:
-    // cambiar de pestaña pasa de ~300 ms a casi nada con 400 expedientes.
-    // Cambia solo al cambiar de día (la clave incluye hoy).
-    const CACHE_PLAZO = new Map();
-    function calcularPlazo(fechaInicio, diasPlazo, hoy = hoyLocal()) {
-      const clave = fechaInicio + '|' + diasPlazo + '|' + fechaISO(hoy);
-      const previo = CACHE_PLAZO.get(clave);
-      if (previo) return previo;
-      const fechaFin = calcularFechaFin(fechaInicio, diasPlazo);
-      const vencido = fechaFin < hoy;
-      const plazo = {
-        fechaFin,
-        vencido,
-        venceHoy: fechaFin.getTime() === hoy.getTime(),
-        diasRestantes: vencido ? 0 : diasHabilesEntre(hoy, fechaFin),
-        diasVencido: vencido ? diasHabilesEntre(fechaFin, hoy) : 0
-      };
-      if (CACHE_PLAZO.size > 5000) CACHE_PLAZO.clear(); // acota la memoria
-      CACHE_PLAZO.set(clave, plazo);
-      return plazo;
-    }
-
-    function obtenerSemaforo(plazo) {
-      if (plazo.vencido || plazo.venceHoy) return { color: "rojo", orden: 0 };
-      if (plazo.diasRestantes <= 5) return { color: "naranja", orden: 1 };
-      if (plazo.diasRestantes <= 15) return { color: "amarillo", orden: 2 };
-      return { color: "verde", orden: 3 };
-    }
-
-    function textoPlazo(plazo) {
-      if (plazo.vencido) {
-        return plazo.diasVencido > 0 ? `Vencido hace ${plazo.diasVencido} d háb.` : 'Vencido';
-      }
-      if (plazo.venceHoy) return 'Vence hoy';
-      return `${plazo.diasRestantes} d háb.`;
-    }
 
     // Un formateador por página, no uno por tarjeta: toLocaleDateString con
     // opciones arma el formateador en cada llamada y era ~3/4 del tiempo de
@@ -1985,13 +1708,28 @@
       const estado = exp.estado || 'activo';
       if (estado === 'archivado') return 'archivados';
       // «devuelto» = salió de Seguimiento y vive en Proyectos: no cuenta en ninguna pestaña.
-      return estado === 'devuelto' ? 'proyectos' : 'activos';
+      if (estado === 'devuelto') return 'proyectos';
+      return estaParaMover(exp) ? 'mover' : 'movimiento';
+    }
+
+    function resolverPestana() {
+      if (pestanaActiva) return pestanaActiva;
+      const hay = (p) => expedientes.some(e => estadoDe(e) === p);
+      return !hay('mover') && hay('movimiento') ? 'movimiento' : 'mover';
+    }
+
+    // Buscar recorre los dos grupos de activos: quien busca una empresa no tiene
+    // por qué saber si se movió hace poco.
+    function enVista(exp) {
+      const actual = resolverPestana();
+      const e = estadoDe(exp);
+      return busqueda && actual !== 'archivados' ? e === 'mover' || e === 'movimiento' : e === actual;
     }
 
     // Los contadores reflejan la pestaña visible: antes "Total" sumaba activos y
     // archivados y no coincidía con las tarjetas de la lista.
     function renderizarPanelAreas() {
-      const enPestana = expedientes.filter(e => estadoDe(e) === pestanaActiva);
+      const enPestana = expedientes.filter(enVista);
 
       const html = `
         <button class="app-chip area-btn ${filtroArea === null ? 'active' : ''}" data-area="" onclick="filtrarArea(this.dataset.area || null)">
@@ -2014,17 +1752,19 @@
 
     function cambiarPestana(pestana) {
       pestanaActiva = pestana;
+      expandidos.clear();
       renderizar();
     }
 
     function actualizarPestanas() {
-      const nombres = { activos: 'Activos', archivados: 'Archivados' };
+      const nombres = { mover: 'Para mover', movimiento: 'En movimiento', archivados: 'Archivados' };
+      const actual = resolverPestana();
       document.querySelectorAll('.pestana-btn').forEach(btn => {
         const p = btn.dataset.pestana;
         const cantidad = expedientes.filter(e => estadoDe(e) === p).length;
         btn.innerHTML = `${nombres[p]}<span class="count">${cantidad}</span>`;
-        btn.classList.toggle('active', p === pestanaActiva);
-        btn.setAttribute('aria-selected', String(p === pestanaActiva));
+        btn.classList.toggle('active', p === actual);
+        btn.setAttribute('aria-selected', String(p === actual));
       });
     }
 
@@ -2187,12 +1927,79 @@
       renderizar();
     }
 
+    // ===== REGISTRAR UN MOVIMIENTO DESDE LA FICHA =====
+    // Lo escrito y sin guardar vive acá y no en el campo: la lista se vuelve a
+    // pintar cada vez que llegan datos de otro dispositivo, y se perdía.
+    const borradores = new Map();
+
+    function focoDeMovimiento() {
+      const el = document.activeElement;
+      return el && el.dataset && el.dataset.mov ? { id: el.dataset.mov, desde: el.selectionStart, hasta: el.selectionEnd } : null;
+    }
+    function devolverFocoDeMovimiento(foco) {
+      if (!foco) return;
+      const el = [...document.querySelectorAll('[data-mov]')].find(t => t.dataset.mov === foco.id);
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(foco.desde, foco.hasta);
+    }
+
+    function registrarMovimiento(expedienteId) {
+      const exp = expedientes.find(e => e.id === expedienteId);
+      if (!exp) return;
+      const texto = (borradores.get(expedienteId) || '').trim();
+      if (!texto) {
+        const campo = [...document.querySelectorAll('[data-mov]')].find(t => t.dataset.mov === expedienteId);
+        if (campo) campo.focus();
+        return;
+      }
+      const nota = { hora: textoHora(), texto };
+      exp.intervenciones = [...(exp.intervenciones || []), nota];
+      borradores.delete(expedienteId);
+      if (document.activeElement) document.activeElement.blur(); // cierra el teclado
+      mostrarPestanaDe(exp);
+      guardarEnLS(true);
+      renderizar();
+      mostrarToast('Movimiento registrado', { accion: () => {
+        // Por contenido y no por posición: pudo llegar otra nota mientras tanto.
+        const actual = expedientes.find(e => e.id === expedienteId);
+        if (!actual) return;
+        const i = (actual.intervenciones || []).findIndex(n => n.hora === nota.hora && n.texto === nota.texto);
+        if (i === -1) return;
+        actual.intervenciones = actual.intervenciones.filter((_, k) => k !== i);
+        borradores.set(expedienteId, texto);
+        mostrarPestanaDe(actual);
+        guardarEnLS(true);
+        renderizar();
+      } });
+    }
+
+    // Un expediente recién cargado o movido cambia de grupo: la pantalla lo sigue,
+    // para que no parezca que desapareció.
+    function mostrarPestanaDe(exp) {
+      const p = estadoDe(exp);
+      if (p !== 'proyectos') pestanaActiva = p;
+    }
+
     // Cuerpo de una tarjeta (fechas, notas, acciones). Se arma solo al abrirla:
     // pintar todo el contenido de cada tarjeta colapsada era el grueso del
     // tiempo de cambiar de pestaña.
     function cuerpoTarjeta(exp, plazo, archivado) {
       const notas = exp.intervenciones || [];
+      const ultima = notas[notas.length - 1];
+      const antes = notas.slice(0, -1).reverse();
       return `
+              <div class="ficha-ultimo">
+                <span class="ficha-ultimo-cuando">${ultima ? `Último movimiento, ${esc(ultima.hora)}` : 'Sin movimientos'}</span>
+                <p class="ficha-ultimo-texto">${esc(ultima ? ultima.texto : 'Nadie cargó nada desde que se inició.')}</p>
+              </div>
+
+              ${archivado ? '' : `<form class="ficha-registro" data-id="${esc(exp.id)}" onsubmit="event.preventDefault(); registrarMovimiento(this.dataset.id)">
+                <label class="form-label" for="mov-${esc(exp.id)}">¿Qué pasó desde entonces?</label>
+                <textarea class="form-textarea" id="mov-${esc(exp.id)}" data-mov="${esc(exp.id)}" placeholder="Escribí el movimiento" oninput="borradores.set(this.dataset.mov, this.value)">${esc(borradores.get(exp.id) || '')}</textarea>
+                <button type="submit" class="btn btn-primary btn-full">Registrar movimiento</button>
+              </form>`}
+
               <div class="expediente-expanded-dates">
                 <div><span class="label">Área responsable:</span><span>${esc(exp.area)}</span></div>
                 <div><span class="label">Agente:</span><span>${esc(exp.responsable)}</span></div>
@@ -2201,14 +2008,14 @@
                 ${archivado ? '' : `<div><span class="label">Vence:</span><span>${esc(formatearFechaCorta(plazo.fechaFin))}</span></div>`}
               </div>
 
-              <div class="notas-seccion">
-                <div class="notas-header">Notas${notas.length ? ` (${notas.length})` : ''}</div>
-                ${notas.length ? `<div class="notas-list">${notas.map(i => `
+              ${antes.length ? `<div class="notas-seccion">
+                <div class="notas-header">Antes (${antes.length})</div>
+                <div class="notas-list">${antes.map(i => `
                   <div class="nota-item">
                     <span class="nota-hora">${esc(i.hora)}</span>
                     <div class="nota-texto">${esc(i.texto)}</div>
-                  </div>`).join('')}</div>` : '<div class="notas-empty">Sin notas aún</div>'}
-              </div>
+                  </div>`).join('')}</div>
+              </div>` : ''}
 
               <div class="expediente-actions">
                 ${archivado
@@ -2229,9 +2036,9 @@
 
       let filtrados = expedientes;
 
-      // Filtrar por pestaña (activos/archivados)
-      const estadoFiltro = pestanaActiva === 'activos' ? 'activo' : 'archivado';
-      filtrados = filtrados.filter(e => (e.estado || 'activo') === estadoFiltro);
+      // Filtrar por pestaña (para mover / en movimiento / archivados)
+      const vista = resolverPestana();
+      filtrados = filtrados.filter(enVista);
 
       // Filtrar por área
       if (filtroArea) {
@@ -2254,16 +2061,20 @@
         plazo: calcularPlazo(exp.fechaInicio, exp.diasPlazo, hoy)
       }));
 
-      if (pestanaActiva === 'archivados') {
+      if (vista === 'archivados') {
         // Más recientemente resueltos primero
         items.sort((a, b) => (b.exp.fechaResolucion || '').localeCompare(a.exp.fechaResolucion || ''));
+      } else if (vista === 'mover') {
+        // El que lleva más tiempo quieto, primero; a igual quietud, el más vencido.
+        items.sort((a, b) => diasSinMovimiento(b.exp, hoy) - diasSinMovimiento(a.exp, hoy) || a.plazo.fechaFin - b.plazo.fechaFin);
       } else {
-        // Vencidos primero (el más atrasado arriba), luego por fecha de vencimiento
+        // En movimiento manda el plazo: lo que vence antes, arriba.
         items.sort((a, b) => a.plazo.fechaFin - b.plazo.fechaFin);
       }
+      pintarGuia(vista, items.length);
 
       const html = items.map(({ exp, plazo }) => {
-        const archivado = pestanaActiva === 'archivados';
+        const archivado = vista === 'archivados';
         const clase = archivado ? 'archivado' : obtenerSemaforo(plazo).color;
         const titulo = archivado
           ? `Archivado el ${exp.fechaResolucion ? formatearFechaCorta(parsearFecha(exp.fechaResolucion)) : '—'}`
@@ -2271,18 +2082,23 @@
         const expandId = `exp-expand-${exp.id}`;
         const notas = exp.intervenciones || [];
         const abierto = expandidos.has(exp.id);
+        const ultima = notas[notas.length - 1];
+        const dias = diasSinMovimiento(exp, hoy);
 
         return `
           <div class="expediente-card-new ${clase}${abierto ? ' abierta' : ''}" data-id="${esc(exp.id)}">
             <button type="button" class="expediente-header-urgencia ${clase}" data-target="${esc(expandId)}" aria-expanded="${abierto}" aria-controls="${esc(expandId)}" onclick="alternarExpediente(this)">
+              ${archivado ? '' : `<span class="fila-cifra${dias > DIAS_PARA_MOVER ? ' es-alerta' : ''}"><b>${dias}</b><span>${dias === 1 ? 'día' : 'días'}<span class="sr-solo"> sin movimiento</span></span></span>`}
               <span class="expediente-urgencia-title">
-                <span class="expediente-urgencia-tema" style="display:block">${esc(exp.tema)}</span>
-                <span class="expediente-urgencia-label" style="display:block">${exp.numero ? esc(exp.numero) : 'Sin expediente'}</span>
+                <span class="expediente-urgencia-tema">${esc(exp.tema)}</span>
+                <span class="expediente-urgencia-label">${exp.numero ? esc(exp.numero) : 'Sin expediente'}</span>
                 ${exp.parque ? `<span class="expediente-parque-tag">${esc(exp.parque)}</span>` : ''}
+                <span class="expediente-ultima-nota">${esc(ultima ? ultima.texto : 'Todavía sin movimientos cargados')}</span>
+                <span class="expediente-agente">${esc(exp.responsable)}</span>
                 <strong class="expediente-urgencia-dias">${archivado ? '' : '<i class="exp-dot"></i>'}${esc(titulo)}</strong>
               </span>
               <span class="expediente-expand-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
               </span>
             </button>
 
@@ -2293,8 +2109,20 @@
       }).join('');
 
       const lista = document.getElementById('expedientesList');
+      const foco = focoDeMovimiento();
       lista.innerHTML = html || `<p style="padding: 16px; text-align: center; color: var(--text-muted);">${esc(mensajeVacio())}</p>`;
       lista.classList.toggle('hay-abierta', !!lista.querySelector('.expediente-card-new.abierta'));
+      document.body.classList.toggle('ficha-abierta', lista.classList.contains('hay-abierta'));
+      devolverFocoDeMovimiento(foco);
+    }
+
+    function pintarGuia(vista, cuantos) {
+      const guia = document.getElementById('listaGuia');
+      guia.textContent = !cuantos ? ''
+        : busqueda && vista !== 'archivados' ? `${cuantos} resultado${cuantos !== 1 ? 's' : ''} entre los activos`
+        : vista === 'mover' ? `Más de ${DIAS_PARA_MOVER} días sin movimiento, el más quieto primero`
+        : vista === 'movimiento' ? 'Con movimiento en el último mes, el que vence antes primero'
+        : '';
     }
 
     // ===== IMPRIMIR =====
@@ -2420,21 +2248,25 @@
       if (abierto) expandidos.delete(id); else expandidos.add(id);
       card.classList.toggle('abierta', !abierto);
       lista.classList.toggle('hay-abierta', !abierto);
+      document.body.classList.toggle('ficha-abierta', !abierto);
+      if (!abierto) window.scrollTo(0, 0);
       btn.setAttribute('aria-expanded', String(!abierto));
       const panel = document.getElementById(btn.dataset.target);
       if (!abierto && !panel.innerHTML.trim()) {
         const exp = expedientes.find(e => e.id === id);
-        if (exp) panel.innerHTML = cuerpoTarjeta(exp, calcularPlazo(exp.fechaInicio, exp.diasPlazo), pestanaActiva === 'archivados');
+        if (exp) panel.innerHTML = cuerpoTarjeta(exp, calcularPlazo(exp.fechaInicio, exp.diasPlazo), estadoDe(exp) === 'archivados');
       }
       panel.classList.toggle('expanded', !abierto);
     }
 
     function mensajeVacio() {
       if (busqueda) return `Sin resultados para «${busqueda}»`;
-      if (filtroArea) return `No hay expedientes ${pestanaActiva === 'archivados' ? 'archivados' : 'activos'} en ${filtroArea}`;
-      return pestanaActiva === 'archivados'
-        ? 'Todavía no hay expedientes archivados'
-        : 'No hay expedientes activos. Tocá + para cargar uno.';
+      if (filtroArea) return `No hay expedientes ${{ mover: 'para mover', movimiento: 'en movimiento', archivados: 'archivados' }[resolverPestana()]} en ${filtroArea}`;
+      if (resolverPestana() === 'archivados') return 'Todavía no hay expedientes archivados';
+      if (!expedientes.some(e => ['mover', 'movimiento'].includes(estadoDe(e)))) return 'No hay expedientes activos. Tocá Nuevo para cargar uno.';
+      return resolverPestana() === 'mover'
+        ? `Ningún expediente lleva más de ${DIAS_PARA_MOVER} días sin movimiento.`
+        : `Ningún expediente tuvo movimiento en los últimos ${DIAS_PARA_MOVER} días.`;
     }
 
     function actualizarFechaVencimiento() {
@@ -2615,6 +2447,7 @@
         });
       }
 
+      mostrarPestanaDe(exp);
       guardarEnLS();
       renderizar();
       cerrarModal();
@@ -2700,13 +2533,37 @@
     (async () => {
       cargarDesdeLS();
       renderizar(); // Mostrar lo local de inmediato, sin esperar la red
+      abrirDesdeHash();
 
       // Cambios hechos sin conexión: primero subirlos; si no se puede, conservar lo local
       // en lugar de pisarlo con lo que hay en el servidor.
       if (hayPendiente() && !(await sincronizarAhora())) return;
 
       await descargarDesdeGitHub(); // Trae cambios de otros dispositivos
+      abrirDesdeHash(); // por si el expediente recién llegó con la descarga
     })();
+
+    // Desde Hoy: #nuevo abre el alta y #exp=<id>, la ficha de ese expediente. El hash
+    // se borra al usarlo, así recargar no la vuelve a abrir.
+    function abrirDesdeHash() {
+      const h = location.hash;
+      const m = /^#exp=(.+)$/.exec(h);
+      if (h !== '#nuevo' && !m) return;
+      if (h === '#nuevo') {
+        history.replaceState(null, '', location.pathname);
+        abrirNuevo();
+        return;
+      }
+      let id = m[1];
+      try { id = decodeURIComponent(id); } catch (e) { /* hash mal formado: se busca tal cual */ }
+      const exp = expedientes.find(e => String(e.id) === id);
+      if (!exp) return;
+      history.replaceState(null, '', location.pathname);
+      mostrarPestanaDe(exp);
+      expandidos.clear();
+      expandidos.add(exp.id);
+      renderizar();
+    }
 
     window.addEventListener('online', () => {
       if (hayPendiente()) sincronizarAhora();
@@ -2757,7 +2614,7 @@
     });
     HeaderGlobal.init({
       titulo: 'Seguimiento',
-      accion: { etiqueta: 'Nuevo expediente', onClick: abrirNuevo },
+      accion: { etiqueta: 'Nuevo expediente', corta: 'Nuevo', onClick: abrirNuevo },
       menu: [
         { etiqueta: 'Imprimir...', icono: 'imprimir', atajo: ATAJO_IMPRIMIR, onClick: abrirImprimir },
         { etiqueta: 'Áreas y agentes', onClick: abrirConfigModal },
@@ -2772,6 +2629,15 @@
   </script>
 
   <nav class="bottom-nav" aria-label="Aplicaciones">
+    <a href="/" class="nav-item">
+      <span class="nav-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+      </span>
+      <span class="nav-label">Hoy</span>
+    </a>
     <a href="/seguimiento.html" class="nav-item active" aria-current="page">
       <span class="nav-icon">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

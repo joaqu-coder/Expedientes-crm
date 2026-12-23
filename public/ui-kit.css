@@ -370,6 +370,51 @@
 .app-chip .count { font-weight: 400; margin-left: 4px; }
 .app-tab[hidden] { display: none; }
 
+/* Pestañas con número (2026-12-23): la cantidad arriba y el nombre abajo, con una
+   línea en la activa. Son las vistas principales de cada app; las pastillas quedan
+   para filtros. El marcado es el de siempre (texto + .count): el número sube por
+   column-reverse, así un lector de pantalla sigue oyendo «Para mover 19». */
+.app-tabs--num,
+.sticky-top .app-tabs--num {
+  gap: 14px;
+  padding: 0;
+  margin: 0 0 calc(var(--ui-gap) - 1px); /* la línea cuenta en la separación */
+  border-bottom: 1px solid var(--ui-border);
+}
+.app-tabs[hidden] { display: none; }
+.app-tabs--num .app-tab {
+  flex: 1 0 auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  height: auto;
+  min-height: 52px;
+  padding: 4px 0 7px;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.app-tabs--num .app-tab:hover { background: none; color: var(--ui-text); }
+.app-tabs--num .app-tab.active,
+.app-tabs--num .app-tab[aria-selected="true"],
+.app-tabs--num .app-tab[aria-pressed="true"] {
+  background: none;
+  color: var(--ui-text);
+  border-bottom-color: var(--ui-accent);
+}
+.app-tabs--num .app-tab .count {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.app-tabs--num .app-tab:focus-visible { outline-offset: -2px; }
+
 /* Objetivo táctil de 44px sin agrandar lo que se ve (ver .btn). */
 @media (pointer: coarse) {
   .app-tab,
@@ -568,6 +613,56 @@
   flex: 0 0 auto;
 }
 
+/* ========================= FILAS DE LISTADO =========================
+   Una fila por registro, a todo el ancho y separada por una línea. A la izquierda
+   va la cifra que decide en cada app: días sin movimiento, m² o número de
+   resolución. (2026-12-23, reemplaza las grillas de dos tarjetas.) */
+.fila-cifra {
+  flex: 0 0 var(--fila-cifra-ancho, 42px);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fila-cifra b {
+  display: block;
+  font-size: var(--fila-cifra-tam, 22px);
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--ui-text);
+}
+.fila-cifra > span { display: block; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--ui-muted); }
+.fila-cifra.es-alerta b { color: var(--ui-danger); }
+
+.lista-guia { margin: 0; padding: 0 0 4px; font-size: 13px; line-height: 18px; color: var(--ui-muted); }
+.lista-guia:empty { display: none; }
+
+/* Desplegable sin caja, para el filtro que va a la vista sobre una lista. */
+.lista-filtros { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-gap); }
+.lista-filtros select {
+  min-width: 0;
+  max-width: 55%;
+  height: var(--ui-touch-min);
+  margin-left: -4px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Filtros y acción de selección, en una sola fila arriba de la lista. */
+.barra-lista { display: flex; align-items: flex-start; gap: var(--ui-gap); margin-bottom: var(--ui-gap); }
+
+/* Solo para lectores de pantalla. */
+.sr-solo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ============================== NOTAS ==============================
    El historial de un expediente: Seguimiento (la tarjeta y el formulario) y
    Proyectos (la ficha). Un solo bloque para las cuatro cosas que se ven igual:
@@ -615,7 +710,7 @@
 .hg-toast {
   position: fixed;
   left: var(--ui-padding-x);
-  right: calc(var(--ui-control-height) + var(--ui-padding-x) * 2);
+  right: var(--ui-padding-x);
   bottom: calc(var(--ui-control-height) + var(--ui-gap) * 4 + env(safe-area-inset-bottom, 0px));
   z-index: var(--ui-z-confirm);
   display: flex;

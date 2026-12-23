@@ -28,111 +28,91 @@
   <link rel="stylesheet" href="/design-system.css">
   <link rel="stylesheet" href="/ui-kit.css">
   <style>
-    /* Sin :root propio: la landing no tiene ni un color que no esté en
-       design-system.css, incluidos los alias de su vocabulario viejo
-       (--primary, --text, --gray-*). */
-    body {
-      margin: 0;
+    /* Sin :root propio: la portada no tiene ni un color que no esté en design-system.css. */
+    body { margin: 0 auto; padding: 0 16px calc(96px + env(safe-area-inset-bottom, 0px)); font-variant-numeric: tabular-nums; }
+    .hoy-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 0; min-height: 68px; }
+    .hoy-fecha { font-size: 14px; color: var(--muted); }
+    .hoy-fecha::first-letter { text-transform: uppercase; }
+    .hoy-titular { margin: 18px 0 16px; max-width: 22ch; font-size: 27px; font-weight: 700; line-height: 34px; letter-spacing: -.01em; text-wrap: balance; }
+    .hoy-barra { display: flex; gap: 3px; height: 12px; }
+    .hoy-barra i { border-radius: 3px; min-width: 4px; }
+    .hoy-barra i:first-child { background: var(--danger); }
+    .hoy-barra i:last-child { background: var(--ds-border-strong); }
+    .hoy-leyenda { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--muted); }
+    .hoy-leyenda b { color: var(--danger); font-weight: 600; }
+    .hoy-seccion { margin-top: 28px; }
+    .hoy-seccion h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; line-height: 22px; }
+    .hoy-fila { display: flex; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--border); color: var(--fg); text-decoration: none; }
+    .hoy-fila-datos { flex: 1 1 0; min-width: 0; }
+    .hoy-fila-tema { display: block; font-size: 15px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+    .hoy-fila-quien { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--muted); }
+    .hoy-todos { display: inline-flex; align-items: center; min-height: 48px; font-size: 14px; font-weight: 600; color: var(--fg); text-underline-offset: 3px; }
+    .hoy-dato { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--border); color: var(--fg); font-size: 14px; text-decoration: none; }
+    .hoy-dato:last-child { border-bottom: 0; }
+    .hoy-dato b { font-size: 17px; }
+    @media (hover: hover) { .hoy-fila:hover .hoy-fila-tema, .hoy-dato:hover span { text-decoration: underline; text-underline-offset: 3px; } }
+    .hoy-fila:focus-visible, .hoy-dato:focus-visible, .hoy-todos:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+    .hoy-aviso { margin: 14px 0 0; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 18px; background: var(--warn-bg); color: var(--warn); }
+    .hoy-aviso button { min-height: 32px; margin-left: 6px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; }
+    [hidden] { display: none !important; }
+    @media (min-width: 860px) {
+      .hoy-columnas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 48px; }
     }
-    .landing {
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 48px 20px;
-      /* Deja lugar a la barra fija de abajo para que no tape el título en
-         pantallas bajas. */
-      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-    }
-    .landing-inner {
-      width: 100%;
-      max-width: 760px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 48px;
-    }
-    .landing-eyebrow {
-      font-size: 12px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .landing-title {
-      margin: 10px 0 0;
-      font-size: 28px;
-      font-weight: 700;
-      text-align: center;
-    }
-    /* Barra inferior fija, mismo concepto que la barra de pestañas de
-       WhatsApp (Chats/Novedades/Comunidades/Llamadas): ícono plano arriba,
-       etiqueta abajo, cuatro columnas iguales, sin cajas ni sombras — la
-       navegación entera vive ahí, no en el cuerpo de la página. */
-    .bottom-nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      display: flex;
-      background: var(--surface);
-      border-top: 1px solid var(--gray-200);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      z-index: 10;
-    }
-    .nav-item {
-      flex: 1 1 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      /* gap/padding/tamaño de ícono iguales a las otras 4 páginas: si acá
-         difieren, la barra cambia de alto al entrar a una app. */
-      gap: 3px;
-      padding: 9px 4px 8px;
-      text-decoration: none;
-      color: var(--text-muted);
-      transition: color .15s ease;
-    }
-    .nav-item:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: -2px;
-    }
-    .nav-item:hover,
-    .nav-item:focus-visible {
-      color: var(--primary);
-    }
-    .nav-icon {
-      width: 26px;
-      height: 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .nav-label {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: .01em;
-      /* Explícito para que la barra mida igual en las 5 páginas, sin depender
-         del line-height que herede cada una. */
-      line-height: 1.2;
-    }
+
+    /* Barra inferior: las mismas medidas que en las otras cuatro páginas. */
+    .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--surface); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 15; }
+    .nav-item { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 9px 4px 8px; text-decoration: none; color: var(--muted); }
+    .nav-icon { width: 26px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+    .nav-label { font-size: 11px; font-weight: 600; letter-spacing: .01em; line-height: 1.2; }
+    .nav-item.active { color: var(--accent); }
+    .nav-item.active .nav-icon { background: color-mix(in srgb, var(--accent) 16%, transparent); }
   </style>
 </head>
 <body>
-  <div class="landing">
-    <div class="landing-inner">
-      <div style="text-align: center;">
-        <div class="landing-eyebrow">Expedientes CRM</div>
-        <h1 class="landing-title">¿Qué querés gestionar?</h1>
-      </div>
+  <header class="hoy-cabecera">
+    <span class="hoy-fecha" id="hoyFecha"></span>
+    <a class="btn btn-primary" href="/seguimiento.html#nuevo">Nuevo</a>
+  </header>
 
+  <main>
+    <h1 class="hoy-titular" id="hoyTitular">Cargando los expedientes…</h1>
+    <div id="hoyProporcion" hidden>
+      <div class="hoy-barra" aria-hidden="true"><i id="hoyBarraMover"></i><i id="hoyBarraMov"></i></div>
+      <div class="hoy-leyenda"><b id="hoyMover"></b><span id="hoyMov"></span></div>
     </div>
-  </div>
+    <p class="hoy-aviso" id="hoyAviso" role="status" hidden></p>
+
+    <div class="hoy-columnas">
+      <div>
+        <section class="hoy-seccion" id="hoyVencen" hidden>
+          <h2>Vencen en los próximos días</h2>
+          <div id="hoyVencenLista"></div>
+        </section>
+        <section class="hoy-seccion" id="hoyPrimeros" hidden>
+          <h2>Empezá por estos</h2>
+          <div id="hoyPrimerosLista"></div>
+          <a class="hoy-todos" id="hoyTodos" href="/seguimiento.html"></a>
+        </section>
+      </div>
+      <section class="hoy-seccion">
+        <h2>En el resto del ente</h2>
+        <a class="hoy-dato" href="/proyectos.html"><span>Cartas de intención en tratamiento</span><b id="hoyCartas">…</b></a>
+        <a class="hoy-dato" href="/parques.html#comercial"><span>Lotes disponibles para la venta</span><b id="hoyLotes">…</b></a>
+        <a class="hoy-dato" href="/resoluciones.html"><span>Última resolución cargada</span><b id="hoyResolucion">…</b></a>
+      </section>
+    </div>
+  </main>
 
   <nav class="bottom-nav" aria-label="Aplicaciones">
+    <a href="/" class="nav-item active" aria-current="page">
+      <span class="nav-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+      </span>
+      <span class="nav-label">Hoy</span>
+    </a>
     <a href="/seguimiento.html" class="nav-item">
       <span class="nav-icon">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -180,15 +160,134 @@
     </a>
   </nav>
 
-  <!-- La landing no tiene header ni alta, así que no llama a HeaderGlobal.init().
-       Carga header.js igual por la barra inferior: así la respuesta al toque es
-       la misma que en las otras cuatro pantallas, sin repetir el código acá. -->
+  <script src="/calendario.js"></script>
+  <script src="/plazos.js"></script>
   <script src="/header.js"></script>
   <script>
+    // Hoy solo LEE. Pinta al instante lo que este dispositivo ya tiene guardado y
+    // después pide lo último. No escribe en el almacenamiento de las otras apps: ahí
+    // vive la base de sus fusiones y tocarla de afuera podría perder una edición.
+    // Si una app tiene cambios sin subir, manda lo local.
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+      const lista = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object') : null);
+      const VENCE_PRONTO = 5; // días hábiles
+
+      const FUENTES = [
+        { ruta: '/api/sync', pendiente: 'expedientes_crm_pendiente', pintar: pintarExpedientes,
+          local: () => lista(leer('expedientes_crm_expedientes')), remoto: (d) => lista(d.expedientes) },
+        { ruta: '/api/sync-cartas', pendiente: 'cartas_intencion_sync_pendiente_v2', pintar: pintarCartas,
+          local: () => lista(leer('cartas_intencion_parques_v3')), remoto: (d) => lista(d.expedientes) },
+        { ruta: '/api/sync-parques', pendiente: 'parques_crm_sync_pendiente_v1', pintar: pintarLotes,
+          local: () => lista((leer('parques_crm_v1') || {}).lotes), remoto: (d) => lista(d.lotes) },
+        { ruta: '/api/sync-resoluciones', pendiente: 'resoluciones_crm_sync_pendiente_v1', pintar: pintarResolucion,
+          local: () => lista(leer('resoluciones_crm_v1')), remoto: (d) => lista(d.resoluciones) }
+      ];
+
+      function fila(cifra, unidad, exp, detalle, alerta) {
+        return '<a class="hoy-fila" href="/seguimiento.html#exp=' + esc(encodeURIComponent(exp.id)) + '">' +
+          '<span class="fila-cifra' + (alerta ? ' es-alerta' : '') + '"><b>' + cifra + '</b><span>' + unidad + '</span></span>' +
+          '<span class="hoy-fila-datos"><span class="hoy-fila-tema">' + esc(exp.tema) + '</span>' +
+          '<span class="hoy-fila-quien">' + esc(detalle) + '</span></span></a>';
+      }
+      const quien = (e) => [e.responsable, e.area].filter(Boolean).join(', ');
+
+      function pintarExpedientes(todos) {
+        const hoy = hoyLocal();
+        const activos = todos.filter((e) => (e.estado || 'activo') === 'activo');
+        const mover = activos.filter((e) => estaParaMover(e, hoy))
+          .sort((a, b) => diasSinMovimiento(b, hoy) - diasSinMovimiento(a, hoy));
+        const n = mover.length, t = activos.length;
+
+        $('hoyTitular').textContent = !t ? 'No hay expedientes activos'
+          : !n ? 'Todos los expedientes tuvieron movimiento en el último mes'
+          : n + ' de ' + t + (t === 1 ? ' expediente' : ' expedientes') + (n === 1 ? ' lleva' : ' llevan') + ' más de un mes sin movimiento';
+        $('hoyProporcion').hidden = !n;
+        $('hoyBarraMover').style.flex = n + ' 1 0';
+        $('hoyBarraMov').style.flex = (t - n) + ' 1 0';
+        $('hoyBarraMov').hidden = t === n;
+        $('hoyMover').textContent = n + ' para mover';
+        $('hoyMov').textContent = (t - n) + ' en movimiento';
+
+        // Lo que vence pronto va aparte y primero: puede haberse movido ayer.
+        const vencen = activos.map((e) => ({ e, p: calcularPlazo(e.fechaInicio, e.diasPlazo, hoy) }))
+          .filter((x) => !x.p.vencido && x.p.diasRestantes <= VENCE_PRONTO)
+          .sort((a, b) => a.p.fechaFin - b.p.fechaFin);
+        $('hoyVencen').hidden = !vencen.length;
+        $('hoyVencenLista').innerHTML = vencen.map(({ e, p }) =>
+          p.venceHoy ? fila('0', 'hoy', e, 'Vence hoy. ' + quien(e), true)
+            : fila(p.diasRestantes, p.diasRestantes === 1 ? 'día háb.' : 'días háb.', e, quien(e), false)).join('');
+
+        $('hoyPrimeros').hidden = !n;
+        $('hoyPrimerosLista').innerHTML = mover.slice(0, 4).map((e) => fila(diasSinMovimiento(e, hoy), 'días', e, quien(e), true)).join('');
+        $('hoyTodos').textContent = n > 4 ? 'Ver los ' + n : 'Abrir Seguimiento';
+      }
+      function pintarCartas(c) {
+        $('hoyCartas').textContent = c.filter((e) => e.situacion === 'En_tratamiento' && !e.archivado).length;
+      }
+      function pintarLotes(l) { $('hoyLotes').textContent = l.filter((x) => x.disponible).length; }
+      function pintarResolucion(r) {
+        const u = r.filter((x) => x.anio && x.nro_resolucion).sort((a, b) =>
+          String(b.anio).localeCompare(String(a.anio)) || String(b.nro_resolucion).localeCompare(String(a.nro_resolucion)))[0];
+        $('hoyResolucion').textContent = u ? u.nro_resolucion + '/' + u.anio : '—';
+      }
+
+      function pintarFecha() {
+        $('hoyFecha').textContent = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+      }
+
+      let enCurso = false, ultima = 0;
+      async function actualizar() {
+        if (enCurso) return;
+        enCurso = true;
+        ultima = Date.now();
+        pintarFecha();
+        const conLocal = FUENTES.map((f) => {
+          const d = f.local();
+          if (d) f.pintar(d);
+          return !!d;
+        });
+        const fallas = await Promise.all(FUENTES.map(async (f, i) => {
+          try {
+            if (localStorage.getItem(f.pendiente) === '1' && conLocal[i]) return null;
+          } catch (e) { /* sin almacenamiento: se pide al servidor */ }
+          try {
+            const resp = await HeaderGlobal.fetchApi(f.ruta);
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const d = f.remoto(await resp.json());
+            if (!d) throw new Error('respuesta sin datos');
+            f.pintar(d);
+            return null;
+          } catch (e) { return { f, local: conLocal[i] }; }
+        }));
+        const malas = fallas.filter(Boolean);
+        const aviso = $('hoyAviso');
+        aviso.hidden = !malas.length;
+        if (malas.length) {
+          aviso.innerHTML = (malas.some((m) => m.local)
+            ? 'No se pudo traer lo último. Estos son los datos guardados en este dispositivo.'
+            : 'No se pudieron traer los datos.') + '<button type="button">Reintentar</button>';
+          aviso.querySelector('button').addEventListener('click', actualizar);
+          if (malas.some((m) => m.f.ruta === '/api/sync' && !m.local)) $('hoyTitular').textContent = 'Sin conexión con los expedientes';
+          malas.filter((m) => !m.local).forEach((m) => {
+            const id = { '/api/sync-cartas': 'hoyCartas', '/api/sync-parques': 'hoyLotes', '/api/sync-resoluciones': 'hoyResolucion' }[m.f.ruta];
+            if (id) $(id).textContent = '—';
+          });
+        }
+        enCurso = false;
+      }
+      actualizar();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - ultima > 10000) actualizar();
+      });
+      window.addEventListener('online', actualizar);
+    })();
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
-
   </script>
 </body>
 </html>

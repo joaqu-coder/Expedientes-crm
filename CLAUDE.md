@@ -204,6 +204,35 @@ Los «tags» son las **áreas** (`area`), no los parques.
 
 ---
 
+## Rediseño: Hoy, filas y pestañas con número (2026-12-23)
+
+Pedido del usuario sobre un mockup aprobado. Esto **reemplaza** lo que otras secciones de este
+documento dicen sobre la landing, las grillas de dos tarjetas, la grilla de logos y el FAB flotante.
+
+- **Hoy** (`index.html`) es la portada y la primera de las cinco pestañas de abajo. **Solo lee**: pinta
+  lo que hay en `localStorage`, después pide las cuatro API, y si una app tiene cambios sin subir manda
+  lo local. No escribe en el almacenamiento de las otras: ahí vive la base de sus fusiones.
+- **`plazos.js`** tiene el cálculo de plazos (salió de `seguimiento.html`) y los **días sin movimiento**:
+  días corridos desde la última nota; sin notas, desde el inicio. Más de `DIAS_PARA_MOVER` (30) es «para
+  mover». Lo usan Hoy y Seguimiento: no copiar la cuenta. Va network-first en `sw.js`.
+- **Seguimiento**: pestañas Para mover / En movimiento / Archivados (`estadoDe`). Para mover ordena por
+  quietud; En movimiento, por vencimiento. Buscar cruza las dos. `pestanaActiva = null` = automática.
+  La tarjeta abierta es la ficha y oculta búsqueda y pestañas (`body.ficha-abierta`).
+  `registrarMovimiento()` agrega la nota desde la ficha; lo escrito vive en `borradores` porque la lista
+  se vuelve a pintar cuando llega una descarga.
+- **Proyectos**: pestañas por situación, m² adelante y orden por superficie o demora. Archivo, Análisis y
+  Biblioteca se abren desde el ⋮. **Resoluciones**: pestañas por año. En las dos, buscar pasa a «Todas» y al
+  borrar vuelve; guardar algo de otra pestaña lleva a esa pestaña.
+- **Parques**: selector de parque siempre a la vista, una fila por empresa con m², situación y logo.
+  «Comercial» se lee «Lotes libres» (los ids no cambiaron). Una empresa sin lote sigue fuera del listado
+  aunque tenga logo (hoy, LLALLANA NEUMATICOS).
+- **Componentes** en `ui-kit.css`: `.app-tabs--num`, `.fila-cifra`, `.lista-filtros`, `.barra-lista`.
+- **El alta** va en la cabecera; sigue siendo `.app-fab` / `#fabNuevo`, con `accion.corta` como texto.
+- **Test**: `tests/rediseno.test.mjs`. Exige que **todos** los logos de empresas con lote se vean y carguen,
+  a 390 y 1280px. Los tests que cuentan el archivo entero usan `verTodas()`.
+
+---
+
 ## Arquitectura (y por qué es así)
 
 Esto es un **MPA** (multi-page, documentos HTML separados), no una SPA con
@@ -213,12 +242,13 @@ línea de la lógica ya auditada de otra: nada de mezclar los dos DOMs, los dos
 espacios de `id`, ni los dos `localStorage`.
 
 ```
-public/index.html        ← landing: cuatro tarjetas, Seguimiento / Proyectos / Resoluciones / Parques
+public/index.html        ← Hoy: qué mover primero, y el resumen de las otras tres (solo lee)
 public/seguimiento.html  ← la app de expedientes (la de siempre; antes era index.html)
 public/proyectos.html    ← cartas de intención de parques industriales (EGPAIS)
 public/resoluciones.html ← resoluciones del Directorio (archivo histórico 2012-2025)
 public/parques.html      ← lotes y empresas instaladas en los parques (Güemes + Salta)
-public/header.js         ← compartido: header (título + ⋮), FAB, iconos y buscador
+public/plazos.js         ← compartido: plazos en días hábiles y días sin movimiento (Hoy y Seguimiento)
+public/header.js         ← compartido: header (título + alta + ⋮), iconos y buscador
 public/design-system.css ← compartido: TODOS los colores, radios y medidas (los valores)
 public/ui-kit.css        ← compartido: botones de acción, barra de búsqueda y nav (los componentes)
 

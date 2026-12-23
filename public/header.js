@@ -112,33 +112,18 @@
     ".app-sync-aviso--pendiente{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}",
     ".app-sync-aviso--error{background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}",
 
-    /* El botón flotante vive acá, con el header, porque es el otro elemento
-       que tiene que verse y ubicarse EXACTAMENTE igual en las cuatro apps:
-       es la acción principal de cada una y antes era un botón con texto
-       dentro de cada cabecera, distinto en cada pantalla. Va por encima de
-       la barra de navegación inferior (56px + el área segura del teléfono).
-
-       z-index 14 y no más: por debajo del overlay de los modales, que cada
-       app define en su propio CSS (20 en parques/proyectos/resoluciones,
-       200 en seguimiento). Con 40 el + quedaba FLOTANDO SOBRE el modal
-       abierto en tres de las cuatro apps, tapando contenido y, peor, siendo
-       clickeable: abría un alta nueva encima de la ficha que se estaba
-       mirando. Si alguna vez una app baja su overlay de 14, se rompe de
-       nuevo — `testUniformidad` lo verifica por comportamiento, abriendo el
-       modal y preguntando quién recibe el toque en el centro del botón. */
-    ".app-fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));" +
-      "width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;z-index:14;" +
-      "display:flex;align-items:center;justify-content:center;" +
-      "background:var(--accent);color:var(--accent-fg);" +
-      "box-shadow:0 4px 12px rgba(0,0,0,.22);transition:box-shadow .2s ease}",
-    ".app-fab:hover{box-shadow:0 8px 18px rgba(0,0,0,.28)}",
-    ".app-fab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}",
-    ".app-fab svg{width:26px;height:26px;display:block}"
+    /* El alta va en la cabecera, igual en las cuatro apps (2026-12-23). Antes era
+       un + flotante y tapaba la última tarjeta de cada lista. Sigue siendo
+       `.app-fab` / `#fabNuevo` porque es la misma acción. Queda por debajo del
+       fondo de los modales al vivir en .sticky-top; `testUniformidad` lo prueba
+       por comportamiento. */
+    ".app-fab{position:relative;flex:0 0 auto;height:var(--ds-control-height);padding:0 18px;" +
+      "border:none;border-radius:var(--ds-radius-button);cursor:pointer;display:flex;align-items:center;" +
+      "background:var(--accent);color:var(--accent-fg);font-family:inherit;font-size:14px;font-weight:500}",
+    ".app-fab::after{content:'';position:absolute;left:0;right:0;top:50%;height:var(--ds-touch-min);" +
+      "transform:translateY(-50%)}",
+    ".app-fab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}"
   ].join("\n");
-
-  var ICONO_MAS =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" ' +
-    'stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>';
 
   var ICONO_MENU =
     '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
@@ -309,14 +294,21 @@
     if (primero) primero.focus();
   }
 
-  function init(opciones) {
-    var cfg = opciones || {};
-    itemsMenu = Array.isArray(cfg.menu) ? cfg.menu : [];
-
+  // Aparte de init(): Hoy no tiene header global pero sí puede pedir la clave, y sin
+  // estos estilos el diálogo salía suelto al pie de la página.
+  function inyectarCSS() {
+    if (document.querySelector("style[data-header-global]")) return;
     var estilo = document.createElement("style");
     estilo.setAttribute("data-header-global", "");
     estilo.textContent = CSS;
     document.head.appendChild(estilo);
+  }
+
+  function init(opciones) {
+    var cfg = opciones || {};
+    itemsMenu = Array.isArray(cfg.menu) ? cfg.menu : [];
+
+    inyectarCSS();
 
     var header = document.createElement("header");
     header.className = "app-header";
@@ -386,7 +378,7 @@
     });
     window.addEventListener("resize", function () { cerrarMenu(false); });
 
-    // Acción principal de la app, como botón flotante.
+    // Acción principal de la app, al lado del ⋮.
     if (cfg.accion && typeof cfg.accion.onClick === "function") {
       var fab = document.createElement("button");
       fab.type = "button";
@@ -394,9 +386,9 @@
       fab.id = "fabNuevo";
       fab.title = cfg.accion.etiqueta || "Nuevo";
       fab.setAttribute("aria-label", cfg.accion.etiqueta || "Nuevo");
-      fab.innerHTML = ICONO_MAS;
+      fab.textContent = cfg.accion.corta || "Nuevo";
       fab.addEventListener("click", cfg.accion.onClick);
-      document.body.appendChild(fab);
+      header.insertBefore(fab, botonEl);
     }
 
     // Lo mismo para todas: cada barra de búsqueda que haya en la página y la
@@ -477,6 +469,7 @@
      en algunos contextos. Devuelve la clave escrita, o null si cancelan. */
   function pedirClave(motivo) {
     if (pidiendoClave) return pidiendoClave;
+    inyectarCSS();
     pidiendoClave = new Promise(function (resolver) {
       var antes = document.activeElement;
       var fondo = document.createElement("div");

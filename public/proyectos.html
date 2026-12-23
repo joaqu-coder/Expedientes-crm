@@ -93,24 +93,17 @@ svg text{font-family:var(--font-body)}
 
 /* ---- Listado de tarjetas ---- */
 .list-count{font-size:12px;color:var(--muted);margin-bottom:8px;font-variant-numeric:tabular-nums}
-.exp-list{display:flex;flex-direction:column;gap:8px}
-/* Listado principal y Archivo: en celular 2 tarjetas por fila; en desktop,
-   tantas como entren a 280px. Los paneles de detalle del dashboard siguen en
-   columna: ahí el ancho es menor y dos tarjetas quedarían apretadas. */
-#expList,#archivoList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media (min-width:860px){#expList,#archivoList{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}}
-/* En una tarjeta angosta el plazo («Vencido hace 684 d háb.») puede pasar a
-   dos líneas en vez de salirse del borde. */
-#expList .exp-plazo,#archivoList .exp-plazo{white-space:normal}
-.exp-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 14px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px 12px;cursor:pointer;text-align:left;width:100%;flex-wrap:wrap}
-.exp-card:hover{border-color:var(--accent)}
-.exp-card-main{min-width:0;flex:1 1 190px}
-.exp-card-exp{font-size:11.5px;line-height:16px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
-.exp-card-empresa{font-size:15px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exp-card-sub{font-size:11.5px;color:var(--muted);margin-top:6px}
-/* Línea de estado (opción B): plazo y situación van como texto con un punto de
-   color, no como pastillas. El color sale de los mismos tokens que el semáforo. */
-.exp-estado{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:11.5px;line-height:16px;margin-top:6px}
+/* Una fila por carta, con los m² pedidos a la izquierda (.fila-cifra de ui-kit.css).
+   Es la misma en el listado, en Archivo y en los detalles del Análisis. */
+.exp-list{display:flex;flex-direction:column}
+.exp-card{--fila-cifra-ancho:74px;--fila-cifra-tam:18px;background:none;border:0;border-bottom:1px solid var(--border);padding:13px 0;display:flex;align-items:flex-start;gap:14px;cursor:pointer;text-align:left;width:100%;color:var(--fg)}
+@media (hover:hover){.exp-card:hover .exp-card-empresa{text-decoration:underline;text-underline-offset:3px}}
+.exp-card-main{min-width:0;flex:1 1 0}
+.exp-card-empresa{font-size:15px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+.exp-card-exp{font-size:12px;line-height:16px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.exp-card-sub{font-size:14px;line-height:19px;margin-top:3px}
+.exp-estado{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;line-height:16px;margin-top:4px}
+.exp-quieto{color:var(--muted)}
 .exp-plazo{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
 .exp-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto}
 .exp-sit{font-weight:600;white-space:nowrap}
@@ -282,7 +275,8 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
 /* Búsqueda de la pantalla: debajo del título y encima de las pestañas.
    Se muestra en Listado y Archivo; se oculta solo en Análisis (ver showView). */
 /* Filtros avanzados: panel desplegable. El botón usa el chip de las pestañas. */
-.filtros-toggle{margin-bottom:8px}
+.lista-filtros{margin-bottom:6px}
+.lista-filtros select:last-child{margin-left:auto}
 .filtros-toggle .count{font-weight:400}
 .filtros-toggle .count[hidden]{display:none}
 .toolbar[hidden]{display:none}
@@ -358,7 +352,10 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
   <div class="search-bar"><input type="search" id="search" placeholder="Buscar empresa, expediente o representante…"></div>
 </div>
 
-<div class="app-tabs" role="tablist" aria-label="Vistas">
+<!-- La vista principal se parte por situación. Archivo, Análisis y Biblioteca se abren
+     desde el ⋮; estando en una de ellas aparece la fila de vistas para volver. -->
+<div class="app-tabs app-tabs--num" id="sitTabs" role="group" aria-label="Situación"></div>
+<div class="app-tabs" id="filaVistas" role="tablist" aria-label="Vistas" hidden>
   <button class="app-tab tab" id="tabList" role="tab" aria-selected="true" aria-controls="viewList">Listado</button>
   <button class="app-tab tab" id="tabArchivo" role="tab" aria-selected="false" aria-controls="viewArchivo">Archivo</button>
   <button class="app-tab tab" id="tabDash" role="tab" aria-selected="false" aria-controls="viewDash">Análisis</button>
@@ -379,17 +376,16 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
 
 <!-- ===== VISTA LISTADO ===== -->
 <section class="view" id="viewList" role="tabpanel" aria-labelledby="tabList">
-  <button type="button" class="app-tab filtros-toggle" id="filtrosToggle" aria-expanded="false" aria-controls="filtrosPanel">Filtros <span class="count" id="filtrosN" hidden></span></button>
-  <div class="toolbar" id="filtrosPanel" hidden>
-    <select id="filterParque"><option value="">Todos los parques</option></select>
-    <select id="filterRubro"><option value="">Todos los rubros</option></select>
-    <select id="filterSituacion">
-      <option value="">Todas las situaciones</option>
-      <option value="Sin_tratamiento">Sin tratamiento</option>
-      <option value="En_tratamiento">En tratamiento</option>
-      <option value="Adjudicada">Adjudicada</option>
-      <option value="Desestimada">Desestimada</option>
+  <div class="lista-filtros">
+    <button type="button" class="app-tab filtros-toggle" id="filtrosToggle" aria-expanded="false" aria-controls="filtrosPanel">Filtros <span class="count" id="filtrosN" hidden></span></button>
+    <select id="filterParque" aria-label="Parque"><option value="">Todos los parques</option></select>
+    <select id="ordenLista" aria-label="Orden">
+      <option value="superficie">Más superficie</option>
+      <option value="demora">Más demorados</option>
     </select>
+  </div>
+  <div class="toolbar" id="filtrosPanel" hidden>
+    <select id="filterRubro" aria-label="Rubro"><option value="">Todos los rubros</option></select>
     <select id="filterPlazo">
       <option value="">Cualquier plazo</option>
       <option value="rojo">🔴 Vencidos o vencen hoy</option>
@@ -1299,7 +1295,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
 
   var state = {
     expedientes: load(), editingId: null, modalMode: null,
-    filterParque:"", filterRubro:"", filterSituacion:"", filterPlazo:"", search:"",
+    filterParque:"", filterRubro:"", filterSituacion:"En_tratamiento", filterPlazo:"", search:"", orden:"superficie",
     plazoDias: loadPlazo(), umbrales: loadUmbrales(),
     eliminados: cargarBorrados(), baseSha: null,
     // dashboard: sección activa, rankings desplegados y panel de detalle abierto
@@ -1341,6 +1337,9 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
     viewArchivo.hidden = !isArchivo;
     viewDash.hidden = !isDash;
     viewBiblio.hidden = !isBiblio;
+    var enLista = !isDash && !isArchivo && !isBiblio;
+    document.getElementById("sitTabs").hidden = !enLista;
+    document.getElementById("filaVistas").hidden = enLista;
     tabList.classList.toggle("active", !isDash && !isArchivo && !isBiblio);
     tabArchivo.classList.toggle("active", isArchivo);
     tabDash.classList.toggle("active", isDash);
@@ -1355,6 +1354,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
     // Se busca por clase: el id lo crea header.js y ids.test.mjs marca los getElementById sueltos.
     var fabNuevo = document.querySelector(".app-fab");
     if(fabNuevo) fabNuevo.style.display = isBiblio ? "none" : "";
+    if(!enLista) document.querySelector("#filaVistas .active").scrollIntoView({block:"nearest", inline:"nearest"});
     if(isDash) renderDashboard();
     if(isArchivo) renderArchivo();
     if(isBiblio){ bibCargar(); renderBiblio(); }
@@ -1641,7 +1641,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
     filtrosToggle.classList.toggle("active", abrir);
   }
   function pintarFiltrosActivos(){
-    var n = [state.filterParque, state.filterRubro, state.filterSituacion, state.filterPlazo].filter(Boolean).length;
+    var n = [state.filterRubro, state.filterPlazo].filter(Boolean).length;
     var marca = document.getElementById("filtrosN");
     marca.hidden = !n;
     marca.textContent = n;
@@ -1654,12 +1654,39 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
   RUBROS.forEach(function(r){ var o=document.createElement("option"); o.value=r; o.textContent=r; selRubro.appendChild(o); });
   selParque.addEventListener("change", function(){ state.filterParque=this.value; renderList(); });
   selRubro.addEventListener("change", function(){ state.filterRubro=this.value; renderList(); });
-  document.getElementById("filterSituacion").addEventListener("change", function(){ state.filterSituacion=this.value; renderList(); });
+  document.getElementById("ordenLista").addEventListener("change", function(){ state.orden=this.value; renderList(); });
+
+  // ---- Pestañas por situación ----
+  var SIT_TABS = [["En_tratamiento","En tratamiento"],["Sin_tratamiento","Sin tratamiento"],
+                  ["Adjudicada","Adjudicadas"],["Desestimada","Desestimadas"],["","Todas"]];
+  var sitAntesDeBuscar = null;
+  function elegirSituacion(v){ state.filterSituacion = v; sitAntesDeBuscar = null; renderList(); }
+  function pintarSitTabs(){
+    var fila = document.getElementById("sitTabs"), activos = state.expedientes.filter(function(e){ return !e.archivado; });
+    var foco = document.activeElement && fila.contains(document.activeElement) ? document.activeElement.getAttribute("data-sit") : null;
+    fila.innerHTML = SIT_TABS.map(function(t){
+      var on = state.filterSituacion===t[0];
+      var n = t[0] ? activos.filter(function(e){ return e.situacion===t[0]; }).length : activos.length;
+      return '<button type="button" class="app-tab tab sit-tab'+(on?' active':'')+'" data-sit="'+t[0]+'" aria-pressed="'+on+'">'+t[1]+'<span class="count">'+n+'</span></button>';
+    }).join("");
+    if(foco!==null) fila.querySelector('[data-sit="'+foco+'"]').focus();
+  }
+  document.getElementById("sitTabs").addEventListener("click", function(ev){
+    var b = ev.target.closest("[data-sit]");
+    if(b) elegirSituacion(b.getAttribute("data-sit"));
+  });
+  // Buscar mira todas las situaciones: el que escribe una empresa quiere encontrarla,
+  // esté donde esté. Al borrar la búsqueda vuelve la pestaña de antes.
+  function situacionPorBusqueda(){
+    if(state.search && sitAntesDeBuscar===null){ sitAntesDeBuscar = state.filterSituacion; state.filterSituacion = ""; }
+    else if(!state.search && sitAntesDeBuscar!==null){ state.filterSituacion = sitAntesDeBuscar; sitAntesDeBuscar = null; }
+  }
   document.getElementById("filterPlazo").addEventListener("change", function(){ state.filterPlazo=this.value; renderList(); });
   document.getElementById("search").addEventListener("input", function(){
     if(vistaActual==="biblioteca"){ bibQ=this.value; renderBiblio(); return; }
     busquedaLista=this.value;
     state.search=this.value.toLowerCase();
+    situacionPorBusqueda();
     // Filtra la pestaña que se ve. La otra se rearma al abrirse (showView).
     if(vistaActual==="archivo") renderArchivo(); else renderList();
   });
@@ -1722,6 +1749,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
                     : (totalActivos + " expediente" + (totalActivos===1?"":"s"));
     }
     pintarFiltrosActivos();
+    pintarSitTabs();
     // Contador en el chip de cada pestaña (no en "Análisis": no es un
     // listado, no tiene una cantidad de ítems que mostrar). El de Archivo
     // se actualiza acá, no en renderArchivo(), porque esa función solo
@@ -1733,14 +1761,15 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
     // Dentro de cada color, lo más urgente primero: en rojo, el que más días
     // hábiles lleva vencido; en los demás, el que menos días le quedan. Sin
     // esto el rojo mezclaba un vencido hace un mes con uno de hace seis años.
-    filtrados.sort(function(a,b){
+    if(state.orden==="superficie") filtrados.sort(function(a,b){ return m2De(b.e)-m2De(a.e) || diasQuieto(b.e)-diasQuieto(a.e); });
+    else filtrados.sort(function(a,b){
       var oa = a.urg ? a.urg.orden : 9, ob = b.urg ? b.urg.orden : 9;
       return (oa - ob) || (claveDentroDeColor(a.urg) - claveDentroDeColor(b.urg));
     });
     if(!filtrados.length){
       var vacio = totalActivos
         ? "Sin expedientes que coincidan con el filtro."
-        : "Todavía no hay expedientes cargados. Tocá « + Nuevo Proyecto » para empezar.";
+        : "Todavía no hay expedientes cargados. Tocá Nuevo para empezar.";
       cont.innerHTML = '<div class="empty-state">'+esc(vacio)+'</div>';
       return;
     }
@@ -1782,21 +1811,34 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
   // el parque y el rubro.
   // Orden fijo: empresa, N° de expediente, parque · rubro, situación y, al
   // final, el vencimiento (con el detalle que trae el dashboard, si lo hay).
+  function m2De(e){ var n = Number(e.superficie_solicitada_m2); return n>0 ? n : 0; }
+  function diasQuieto(e){
+    var c = claveFechaHora(e.fecha_ultimo_movimiento);
+    if(!c) return -1;
+    var p = c.slice(0,10).split("-"), hoy = new Date(); hoy.setHours(0,0,0,0);
+    return Math.max(0, Math.round((hoy - new Date(+p[0], +p[1]-1, +p[2]))/86400000));
+  }
+  function textoQuieto(e){
+    var d = diasQuieto(e);
+    return d<0 ? "Sin movimientos cargados" : d===0 ? "Se movió hoy" : d===1 ? "Se movió ayer" : "Sin movimiento hace "+d+" días";
+  }
   function expCardHtml(e, urg, subExtra){
-    var sub = [e.parque_industrial, e.rubro].filter(Boolean).join(" · ");
+    var sub = [e.parque_industrial, e.rubro].filter(Boolean).join(", ");
+    var m2 = m2De(e);
     return '<button class="exp-card" data-open="'+esc(e.id)+'">'+
+      '<span class="fila-cifra"><b>'+(m2 ? Math.round(m2).toLocaleString("es-AR") : "—")+'</b><span>'+(m2 ? "m²" : "sin m²")+'</span></span>'+
       '<div class="exp-card-main">'+
         '<div class="exp-card-empresa">'+esc(e.nombre_empresa||"(sin nombre de empresa)")+'</div>'+
         '<div class="exp-card-exp">'+esc(e.nro_expediente||"s/n")+'</div>'+
         (sub?'<div class="exp-card-sub">'+esc(sub)+'</div>':'')+
         '<div class="exp-estado">'+
-          '<span class="exp-sit '+(SIT_BADGE[e.situacion]||"b-idle")+'">'+esc(labelSituacion(e.situacion))+'</span>'+
+          (state.filterSituacion && !e.archivado && vistaActual==="list" ? '' :
+            '<span class="exp-sit '+(SIT_BADGE[e.situacion]||"b-idle")+'">'+esc(labelSituacion(e.situacion))+'</span>')+
+          (urg?'<span class="exp-plazo c-'+urg.color+'"'+(urg.aviso?' title="'+esc(urg.aviso)+'"':'')+
+            '><i class="exp-dot"></i>'+esc(urg.texto)+'</span>':'')+
+          '<span class="exp-quieto">'+esc(textoQuieto(e))+'</span>'+
         '</div>'+
-        (urg?'<div class="exp-estado">'+
-          '<span class="exp-plazo c-'+urg.color+'"'+(urg.aviso?' title="'+esc(urg.aviso)+'"':'')+
-          '><i class="exp-dot"></i>'+esc(urg.texto)+'</span>'+
-        '</div>':'')+
-        (devueltoDe(e)?'<div class="exp-card-sub">'+esc(leyendaDevuelto(devueltoDe(e)))+'</div>':'')+
+        (devueltoDe(e)?'<div class="exp-card-exp">'+esc(leyendaDevuelto(devueltoDe(e)))+'</div>':'')+
         (subExtra?'<div class="exp-card-sub">'+esc(subExtra)+'</div>':'')+
       '</div>'+
       '</button>';
@@ -2452,7 +2494,7 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
       document.getElementById("filterPlazo").value = "sinfecha";
       document.getElementById("filterParque").value = "";
       document.getElementById("filterRubro").value = "";
-      document.getElementById("filterSituacion").value = "";
+      sitAntesDeBuscar = null;
       document.getElementById("search").value = "";
       // Se abre el panel para que se vea qué filtro quedó puesto.
       abrirFiltros(true);
@@ -3009,7 +3051,9 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
     if(isNew) state.expedientes.push(exp);
     save();
     closeModal();
-    renderList();
+    // Es nueva o cambió de situación: la pestaña la sigue, para que no parezca perdida.
+    if(state.filterSituacion && state.filterSituacion!==exp.situacion) elegirSituacion(exp.situacion);
+    else renderList();
     if(!viewDash.hidden) renderDashboard();
     if(!viewArchivo.hidden) renderArchivo();
     resolverTras(true);
@@ -3098,8 +3142,11 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
   // Header común a las 4 apps (título + ⋮) y botón flotante de alta.
   HeaderGlobal.init({
     titulo: "Proyectos",
-    accion: { etiqueta: "Nuevo Proyecto", onClick: function(){ openModal(null); } },
+    accion: { etiqueta: "Nuevo Proyecto", corta: "Nuevo", onClick: function(){ openModal(null); } },
     menu: [
+      { etiqueta: "Análisis", onClick: function(){ showView("dashboard"); } },
+      { etiqueta: "Biblioteca", onClick: function(){ showView("biblioteca"); } },
+      { etiqueta: "Archivo", onClick: function(){ showView("archivo"); } },
       { etiqueta: "Actualizar datos", onClick: function(){ bajarCambiosIniciales(); } }
     ]
   });
@@ -3297,6 +3344,15 @@ button.mrow.sel .mrow-track{box-shadow:0 0 0 2px var(--accent)}
 </script>
 
 <nav class="bottom-nav" aria-label="Aplicaciones">
+    <a href="/" class="nav-item">
+      <span class="nav-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+      </span>
+      <span class="nav-label">Hoy</span>
+    </a>
   <a href="/seguimiento.html" class="nav-item">
     <span class="nav-icon">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

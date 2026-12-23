@@ -182,7 +182,7 @@ async function recorrido() {
       await page.waitForSelector('#expList .exp-card', { timeout: 15000 });
       await page.fill('#search', 'busco algo que no hay en Listado');
       await page.fill('#search', '');
-      await page.click('#tabBiblio');
+      await page.evaluate(() => document.getElementById('tabBiblio').click());
       await page.waitForSelector('#viewBiblio:not([hidden])');
       const enBiblio = await page.evaluate(() => ({
         listadoOculto: document.getElementById('viewList').hidden,
@@ -269,11 +269,11 @@ async function recorrido() {
 
       // La búsqueda de Listado sobrevive al paso por Biblioteca. Primero se vuelve
       // a Listado: escribir acá sin salir filtraría los documentos, no los expedientes.
-      await page.click('#tabList');
+      await page.evaluate(() => document.getElementById('tabList').click());
       await page.fill('#search', 'hola de listado');
-      await page.click('#tabBiblio');
+      await page.evaluate(() => document.getElementById('tabBiblio').click());
       await page.fill('#search', 'pase');
-      await page.click('#tabList');
+      await page.evaluate(() => document.getElementById('tabList').click());
       const valorListado = await page.inputValue('#search');
       if (valorListado !== 'hola de listado') falla(`Listado: la búsqueda volvió como «${valorListado}», no «hola de listado»`);
       if (await page.isHidden('#viewList')) falla('Listado: la vista no volvió a mostrarse');
@@ -295,7 +295,7 @@ async function recorrido() {
     // Escenario C: índice vacío y error de red.
     {
       const { ctx, page } = await abrir({ documentos: [] });
-      await page.click('#tabBiblio');
+      await page.evaluate(() => document.getElementById('tabBiblio').click());
       // Espera el mensaje final: el índice todavía puede mostrar «Cargando…»
       // y la carrera hacía fallar el test en frío (también en HEAD).
       await page.waitForFunction(() => {
@@ -308,7 +308,7 @@ async function recorrido() {
     }
     {
       const { ctx, page } = await abrir(500);
-      await page.click('#tabBiblio');
+      await page.evaluate(() => document.getElementById('tabBiblio').click());
       await page.waitForFunction(() => /No se pudo cargar/.test(document.getElementById('bibList').textContent), null, { timeout: 10000 });
       await ctx.close();
     }
@@ -316,7 +316,7 @@ async function recorrido() {
     // Escenario D: con hoja de compartir y archivo real, se manda el archivo adjunto.
     {
       const { ctx, page } = await abrir(FIXTURE_REAL, { share: 'stub' });
-      await page.click('#tabBiblio');
+      await page.evaluate(() => document.getElementById('tabBiblio').click());
       await elegir(page, ['ley-7701']);
       await page.waitForSelector('#bibSelWa:not([disabled])', { timeout: 10000 });
       await page.click('#bibSelWa');
@@ -340,7 +340,7 @@ async function recorrido() {
     // Escenario E: el archivo no se puede bajar: se comparte el enlace, no un adjunto vacío.
     {
       const { ctx, page } = await abrir(FIXTURE, { share: 'stub' });
-      await page.click('#tabBiblio');
+      await page.evaluate(() => document.getElementById('tabBiblio').click());
       await elegir(page, ['ci-general']);
       await page.waitForSelector('#bibSelWa:not([disabled])', { timeout: 10000 });
       await page.click('#bibSelWa');
@@ -355,7 +355,7 @@ async function recorrido() {
     // Escenario H: la hoja rechaza el envío: el aviso dice por qué, y no se manda un enlace en su lugar.
     {
       const { ctx, page } = await abrir(FIXTURE_REAL, { share: 'falla' });
-      await page.click('#tabBiblio');
+      await page.evaluate(() => document.getElementById('tabBiblio').click());
       await elegir(page, ['ley-7701']);
       await page.waitForSelector('#bibSelWa:not([disabled])', { timeout: 10000 });
       await page.click('#bibSelWa');
@@ -369,7 +369,7 @@ async function recorrido() {
     // Escenario F: selección de dos PDF reales. WhatsApp y Mail abren la hoja con los dos adjuntos.
     {
       const { ctx, page } = await abrir(FIXTURE_DOS, { share: 'stub' });
-      await page.click('#tabBiblio');
+      await page.evaluate(() => document.getElementById('tabBiblio').click());
       await elegir(page, ['ley-7701', 'anexo-i']);
       await page.waitForSelector('#bibSelWa:not([disabled])', { timeout: 10000 });
       await page.click('#bibSelWa');

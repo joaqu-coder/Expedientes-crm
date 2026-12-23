@@ -37,6 +37,7 @@ const ESTATICOS = {
   '/proyectos.html': ['text/html; charset=utf-8', 'public/proyectos.html'],
   '/header.js': ['application/javascript; charset=utf-8', 'public/header.js'],
   '/calendario.js': ['application/javascript; charset=utf-8', 'public/calendario.js'],
+  '/plazos.js': ['application/javascript; charset=utf-8', 'public/plazos.js'],
   '/modal-foco.js': ['application/javascript; charset=utf-8', 'public/modal-foco.js'],
   '/confirmar-cambios.js': ['application/javascript; charset=utf-8', 'public/confirmar-cambios.js'],
   '/design-system.css': ['text/css; charset=utf-8', 'public/design-system.css'],
@@ -119,6 +120,7 @@ try {
   await esperar(600);
 
   // A da de baja c1 y espera a que la baja salga al servidor.
+  await page.click('[data-sit=""]'); // la lista abre en «En tratamiento»; c1 está sin tratamiento
   await page.click('[data-open="c1"]');
   await page.click('#btnDeleteView');
   await esperar(2800);

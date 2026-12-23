@@ -88,7 +88,7 @@ for (const { id, archivo } of entradas) {
 
 // 5. Marcado válido: la baldosa de empresa es un <button>, cuyo contenido debe
 //    ser fraseante (sin <div>). Un <div> dentro se renderiza, pero es HTML inválido.
-const baldosa = html.match(/var resumen = [\s\S]*?<\/button>'/);
+const baldosa = html.match(/return '<button class="emp-tile[\s\S]*?<\/button>'/);
 if (!baldosa) falla('no se encontró la plantilla de baldosa .emp-tile en parques.html');
 else if (/<div[\s>]/.test(baldosa[0])) falla('la baldosa .emp-tile (un <button>) contiene <div>: usar <span>');
 

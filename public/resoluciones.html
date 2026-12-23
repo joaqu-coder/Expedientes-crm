@@ -55,25 +55,24 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 /* El campo de búsqueda lo dibuja .search-bar de ui-kit.css: acá quedan
    solo los desplegables de filtro. */
 .toolbar-card select{background:var(--surface-2);border:1px solid var(--border);color:var(--fg);border-radius:8px;padding:8px 10px;font-size:13px}
-#btnFiltros{margin-bottom:8px}
 #filtrosPanel[hidden]{display:none}
 .toolbar-filters{display:flex;gap:8px;flex-wrap:wrap}
 .toolbar-filters select{flex:1 1 160px}
 
 /* ---- Listado de tarjetas ---- */
-.res-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media (min-width:860px){.res-list{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}}
-.res-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 14px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;cursor:pointer;text-align:left;width:100%}
-.res-card:hover{border-color:var(--accent)}
-.res-card-main{min-width:0}
-.res-card-title{font-size:15px;font-weight:700}
-.res-card-snippet{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.res-card-sub{font-size:11.5px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Una fila por resolución: el número a la izquierda y qué resuelve al lado. */
+.res-list{display:flex;flex-direction:column}
+.res-card{background:none;border:0;border-bottom:1px solid var(--border);padding:13px 0;display:flex;align-items:flex-start;gap:14px;cursor:pointer;text-align:left;width:100%;color:var(--fg)}
+@media (hover:hover){.res-card:hover .res-estado{text-decoration:underline;text-underline-offset:3px}}
+.res-card-main{min-width:0;flex:1 1 0}
+.res-card-snippet{font-size:14px;line-height:19px;margin-top:2px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.res-card-sub{display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:16px;color:var(--muted);margin-top:5px}
+.res-card-sub span:last-child{white-space:nowrap}
 .res-count{font-size:12px;color:var(--muted);margin-bottom:12px;font-variant-numeric:tabular-nums}
-.res-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.res-barra{flex:1 1 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .res-barra:empty{display:none}
 .res-barra-txt{font-size:12.5px;color:var(--muted);margin-right:auto;font-variant-numeric:tabular-nums}
-.res-card.is-sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.res-card.is-sel{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px;padding-inline:10px}
 #printArea{display:none;font-family:var(--ds-font-sans);color:#000}
 #printArea section{break-inside:avoid;margin-bottom:18pt}
 #printArea h2{font-size:12pt;font-weight:700;margin:0 0 6pt}
@@ -83,15 +82,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 #printArea .print-rotulo{margin:10pt 0 2pt}
 #printArea p{font-size:10.5pt;line-height:1.4;white-space:pre-wrap;margin:4pt 0;text-align:justify}
 .res-more{display:flex;justify-content:center;margin-top:12px}
-.res-card-aside{flex:0 0 auto;display:flex;align-items:center;gap:6px}
 /* Línea de tema con punto de color, igual que .exp-estado de Proyectos. */
-.res-estado{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;margin-top:6px}
+.res-estado{display:flex;align-items:center;gap:7px;font-size:15px;line-height:20px;font-weight:600}
 .res-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto}
-@media (max-width:480px){
-  .res-card{flex-direction:column;align-items:flex-start}
-  .res-card-main{width:100%}
-  .res-card-sub{white-space:normal;overflow:visible;text-overflow:clip;text-align:justify}
-}
 .empty-state{padding:30px 14px;text-align:center;color:var(--muted);font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
 
 .badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;white-space:nowrap}
@@ -183,13 +176,17 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 <div class="app-search">
   <div class="search-bar"><input type="search" id="search" placeholder="Buscar por N° de resolución, expediente, autoridad o texto de la resolución…"></div>
 </div>
-<div class="app-tabs" role="tablist" aria-label="Vistas">
+<div class="app-tabs app-tabs--num" id="anioTabs" role="group" aria-label="Año"></div>
+<div class="app-tabs" id="filaVistas" role="tablist" aria-label="Vistas" hidden>
   <button class="app-tab tab" id="tabList" role="tab" aria-selected="true" aria-controls="viewList">Listado</button>
   <button class="app-tab tab" id="tabDash" role="tab" aria-selected="false" aria-controls="viewDash">Análisis</button>
 </div>
 </div>
 <section class="view" id="viewList" role="tabpanel" aria-labelledby="tabList">
-<button type="button" class="app-tab filtros-toggle" id="btnFiltros" aria-expanded="false" aria-controls="filtrosPanel">Filtros</button>
+<div class="barra-lista">
+  <button type="button" class="app-tab filtros-toggle" id="btnFiltros" aria-expanded="false" aria-controls="filtrosPanel">Filtros</button>
+  <div class="res-barra" id="resBarra"></div>
+</div>
 <div class="toolbar-card" id="filtrosPanel" hidden>
   <div class="toolbar-filters">
     <select id="filterTema"><option value="">Todos los temas</option></select>
@@ -197,7 +194,6 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   </div>
 </div>
 
-<div class="res-barra" id="resBarra"></div>
 <div class="res-count" id="resCount"></div>
 <div class="res-list" id="resList"></div>
 <div class="res-more" id="resMore"></div>
@@ -578,18 +574,28 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   var selTema = document.getElementById("filterTema");
   var selAnio = document.getElementById("filterAnio");
   function renderFiltros(){
-    var temaActual = selTema.value, anioActual = selAnio.value;
+    var temaActual = selTema.value;
     selTema.innerHTML = '<option value="">Todos los temas</option>'+
       TEMAS.map(function(t){ return '<option value="'+esc(t)+'">'+esc(t)+'</option>'; }).join("");
-    var anios = Array.from(new Set(state.resoluciones.map(function(r){return r.anio;}).filter(Boolean))).sort().reverse();
-    selAnio.innerHTML = '<option value="">Todos los años</option>'+
+    var anios = aniosCargados();
+    aniosRecientes = anios.slice(0,3);
+    // Se abre en el año más reciente; si llega un año nuevo del servidor y nadie eligió, lo sigue.
+    if(!state.anioElegido && !state.search) state.filterAnio = anios[0] || "";
+    selAnio.innerHTML = '<option value="">Todos los años</option>'+(anios.length>3 ? '<option value="anteriores">Anteriores a '+esc(anios[2])+'</option>' : '')+
       anios.map(function(a){ return '<option value="'+esc(a)+'">'+esc(a)+'</option>'; }).join("");
-    selTema.value = temaActual; selAnio.value = anioActual;
+    selTema.value = temaActual; selAnio.value = state.filterAnio;
   }
   function cambioFiltro(){ state.limite = PAGINA; renderList(); }
   selTema.addEventListener("change", function(){ state.filterTema=this.value; cambioFiltro(); });
-  selAnio.addEventListener("change", function(){ state.filterAnio=this.value; cambioFiltro(); });
-  document.getElementById("search").addEventListener("input", function(){ state.search=this.value.toLowerCase(); cambioFiltro(); });
+  selAnio.addEventListener("change", function(){ elegirAnio(this.value); });
+  document.getElementById("search").addEventListener("input", function(){
+    state.search=this.value.toLowerCase();
+    // Buscar mira todos los años; al borrar la búsqueda vuelve el año de antes.
+    if(state.search && anioAntesDeBuscar===null){ anioAntesDeBuscar = state.filterAnio; state.filterAnio = ""; }
+    else if(!state.search && anioAntesDeBuscar!==null){ state.filterAnio = anioAntesDeBuscar; anioAntesDeBuscar = null; }
+    selAnio.value = state.filterAnio;
+    cambioFiltro();
+  });
   // «Filtros» despliega los desplegables de tema y año; no cambian el filtro por sí solos.
   var btnFiltros = document.getElementById("btnFiltros"), panelFiltros = document.getElementById("filtrosPanel");
   btnFiltros.addEventListener("click", function(){
@@ -601,7 +607,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   function resolucionesFiltradas(){
     return state.resoluciones.filter(function(r){
       if(state.filterTema && r.tema!==state.filterTema) return false;
-      if(state.filterAnio && r.anio!==state.filterAnio) return false;
+      if(!anioCoincide(r, state.filterAnio)) return false;
       if(state.search){
         var blob = [r.nro_resolucion,r.anio,r.tema,r.nro_expediente,r.autoridad,r.observaciones,r.contenido].join(" ").toLowerCase();
         if(blob.indexOf(state.search)===-1) return false;
@@ -610,11 +616,52 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     });
   }
 
+  // Lo que resuelve, sin los saltos de línea del original. Se recorta acá porque hay
+  // textos de miles de letras y a la vista entran dos renglones.
+  function extracto(r){ return String(r.contenido||"").replace(/\s+/g," ").trim().slice(0,220); }
+
+  // ---- Pestañas por año ----
+  // Los tres años más recientes con resoluciones; lo anterior va junto. Un año viejo
+  // elegido en Filtros deja marcada la pestaña que lo contiene.
+  var anioAntesDeBuscar = null;
+  function aniosCargados(){
+    return Array.from(new Set(state.resoluciones.map(function(r){ return r.anio; }).filter(Boolean))).sort().reverse();
+  }
+  function anioCoincide(r, f){
+    if(!f) return true;
+    if(f!=="anteriores") return r.anio===f;
+    return aniosRecientes.indexOf(r.anio)===-1;
+  }
+  var aniosRecientes = [];
+  function pintarAnioTabs(){
+    var fila = document.getElementById("anioTabs"), anios = aniosCargados();
+    var viejos = anios.slice(3), f = state.filterAnio;
+    var foco = document.activeElement && fila.contains(document.activeElement) ? document.activeElement.getAttribute("data-anio") : null;
+    var tabs = aniosRecientes.map(function(a){ return [a,a]; });
+    if(viejos.length) tabs.push(["anteriores", viejos.length===1 ? viejos[0] : viejos[viejos.length-1]+" a "+viejos[0]]);
+    tabs.push(["","Todas"]);
+    fila.innerHTML = tabs.map(function(t){
+      var on = t[0]===f || (t[0]==="anteriores" && viejos.indexOf(f)!==-1);
+      var n = state.resoluciones.filter(function(r){ return anioCoincide(r, t[0]); }).length;
+      return '<button type="button" class="app-tab tab'+(on?' active':'')+'" data-anio="'+esc(t[0])+'" aria-pressed="'+on+'">'+esc(t[1])+'<span class="count">'+n+'</span></button>';
+    }).join("");
+    if(foco!==null) Array.from(fila.children).forEach(function(b){ if(b.getAttribute("data-anio")===foco) b.focus(); });
+  }
+  document.getElementById("anioTabs").addEventListener("click", function(ev){
+    var b = ev.target.closest("[data-anio]");
+    if(b) elegirAnio(b.getAttribute("data-anio"));
+  });
+  function elegirAnio(a){
+    anioAntesDeBuscar = null; state.anioElegido = true;
+    state.filterAnio = a; selAnio.value = a; cambioFiltro();
+  }
+
   // ---- Listado (tarjetas) ----
   function renderList(){
     // Todo cambio de datos pasa por acá (alta, edición, baja, descarga del
     // servidor, filtros), así que el análisis se recalcula en el mismo lugar.
     renderAnalisis();
+    pintarAnioTabs();
     var cont = document.getElementById("resList");
     var cuenta = document.getElementById("resCount");
     var mas = document.getElementById("resMore");
@@ -631,7 +678,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       mas.innerHTML = "";
       cont.innerHTML = '<div class="empty-state">'+
         (total ? 'Sin resoluciones que coincidan con el filtro.'
-               : 'Todavía no hay resoluciones cargadas. Usá “+ Nueva resolución”.')+
+               : 'Todavía no hay resoluciones cargadas. Tocá Nueva para cargar la primera.')+
         '</div>';
       return;
     }
@@ -640,10 +687,11 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       var firma = (r.autoridad || "").trim();
       var sel = state.seleccion.indexOf(r.id) !== -1;
       return '<button class="res-card'+(sel?' is-sel':'')+'" data-open="'+esc(r.id)+'"'+(state.seleccionando?' aria-pressed="'+sel+'"':'')+'>'+
+        '<span class="fila-cifra res-card-title"><span class="sr-solo">N° </span><b>'+esc(r.nro_resolucion||"s/n")+'</b><span>'+(r.anio?'<span class="sr-solo">/</span>'+esc(r.anio):'')+'</span></span>'+
         '<div class="res-card-main">'+
-          '<div class="res-card-title">N° '+esc(r.nro_resolucion||"s/n")+(r.anio?('/'+esc(r.anio)):'')+'</div>'+
-          (r.tema?'<div class="res-estado" style="color:var(--'+claseTema(r.tema)+')"><i class="res-dot"></i>'+esc(r.tema)+'</div>':'')+
-          (firma?'<div class="res-card-sub">'+esc(firma)+'</div>':'')+
+          '<div class="res-estado"><i class="res-dot" style="color:var(--'+claseTema(r.tema)+')"></i>'+esc(r.tema||"Sin tema")+'</div>'+
+          (extracto(r)?'<div class="res-card-snippet">'+esc(extracto(r))+'</div>':'')+
+          '<div class="res-card-sub"><span>'+esc(firma)+'</span><span>'+esc(r.fecha||"")+'</span></div>'+
         '</div>'+
         '</button>';
     }).join("");
@@ -841,7 +889,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     save();
     closeModal();
     renderFiltros();
-    renderList();
+    // Se guardó en otro año del que se mira: la pestaña la sigue.
+    if(!anioCoincide(res, state.filterAnio)) elegirAnio(res.anio); else renderList();
   }
   function onDelete(){
     if(!state.editingId) return;
@@ -856,6 +905,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   function showView(name){
     var isDash = name === "analisis";
     viewList.hidden = isDash; viewDash.hidden = !isDash;
+    document.getElementById("anioTabs").hidden = isDash;
+    document.getElementById("filaVistas").hidden = !isDash;
     tabList.classList.toggle("active", !isDash); tabDash.classList.toggle("active", isDash);
     tabList.setAttribute("aria-selected", String(!isDash)); tabDash.setAttribute("aria-selected", String(isDash));
     // El hash refleja la pestaña, así que recargar o volver con «atrás» queda
@@ -1004,8 +1055,9 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   // Header común a las 4 apps (título + ⋮) y botón flotante de alta.
   HeaderGlobal.init({
     titulo: "Resoluciones",
-    accion: { etiqueta: "Nueva resolución", onClick: function(){ openModal(null); } },
+    accion: { etiqueta: "Nueva resolución", corta: "Nueva", onClick: function(){ openModal(null); } },
     menu: [
+      { etiqueta: "Análisis", onClick: function(){ showView("analisis"); } },
       { etiqueta: "Imprimir...", icono: "imprimir", atajo: "Ctrl+P", onClick: function(){ window.print(); } },
       { etiqueta: "Actualizar datos", onClick: function(){ bajarCambiosIniciales(); } }
     ]
@@ -1035,6 +1087,15 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 </script>
 
 <nav class="bottom-nav" aria-label="Aplicaciones">
+    <a href="/" class="nav-item">
+      <span class="nav-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+      </span>
+      <span class="nav-label">Hoy</span>
+    </a>
   <a href="/seguimiento.html" class="nav-item">
     <span class="nav-icon">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
