@@ -212,6 +212,33 @@ try {
   ok(sueltos.length === 0, `ningún archivo de logos/ quedó sin empresa${sueltos.length ? ': ' + sueltos.join(', ') : ''}`);
   console.log(`  (con logo pero sin lote, y por eso fuera del listado: ${sinLote.join(', ') || 'ninguna'})`);
 
+  console.log('\n=== Parques: grilla en 3D ===');
+  const giros = (pg) => pg.evaluate(() => [...document.querySelectorAll('#empresasList .emp-tile')].map((b) => {
+    const m = new DOMMatrixReadOnly(getComputedStyle(b).transform);
+    return { en3d: !m.is2D, rx: parseFloat(b.style.getPropertyValue('--rx') || '0'), canto: getComputedStyle(b).boxShadow.split('rgb').length - 1 };
+  }));
+  const cuadro = (pg) => pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  for (const ancho of [390, 1280]) {
+    reset();
+    p = await abrir('/parques.html', { ancho });
+    await cuadro(p);
+    let g = await giros(p);
+    ok(g.length > 0 && g.every((b) => b.canto >= 3), `${ancho}px: cada baldosa tiene canto`);
+    ok(g.some((b) => b.en3d), `${ancho}px: las baldosas están inclinadas en 3D`);
+    const antes = g.map((b) => b.rx).join();
+    await p.evaluate(() => window.scrollTo(0, 600));
+    await cuadro(p);
+    ok((await giros(p)).map((b) => b.rx).join() !== antes, `${ancho}px: al desplazar cambia la inclinación`);
+    await p.locator('#empresasList .emp-tile').nth(20).click();
+    ok(await p.locator('#veil').isVisible(), `${ancho}px: tocar una baldosa abre la ficha`);
+    await p.context().close();
+  }
+  const quieto = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  p = await abrir('/parques.html', { ctx: quieto });
+  await cuadro(p);
+  ok((await giros(p)).every((b) => !b.en3d), 'con «reducir movimiento» la grilla queda plana');
+  await quieto.close();
+
   console.log('\n=== Nada se sale de la pantalla ===');
   for (const ancho of [360, 390, 768, 1280]) for (const r of ['/', '/seguimiento.html', '/proyectos.html', '/resoluciones.html', '/parques.html']) {
     p = await abrir(r, { ancho });

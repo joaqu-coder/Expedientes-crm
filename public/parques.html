@@ -99,6 +99,17 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 @media(min-width:860px){#empresasList.lista{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
 #empresasList .emp-tile{width:100%;min-height:0;aspect-ratio:1;margin:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);display:flex;align-items:center;justify-content:center;gap:0}
 #empresasList .emp-tile.is-sel{outline:2px solid var(--accent);outline-offset:2px;padding:10px}
+/* Grilla en 3D: cada baldosa es una ficha con canto. La inclinación (--rx, --ry,
+   --z) la pone inclinarGrilla() según dónde está la baldosa en la pantalla: plana
+   al centro, inclinada hacia los bordes. */
+#empresasList .emp-tile{transform:perspective(650px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(var(--z,0px));
+  box-shadow:0 1px 0 var(--ds-border-strong),0 2px 0 var(--ds-border-strong),0 3px 0 var(--ds-border-strong),0 4px 0 var(--ds-border-strong),0 12px 16px -6px color-mix(in srgb,var(--fg) 35%,transparent)}
+#empresasList .emp-tile:active{translate:0 3px;box-shadow:0 1px 0 var(--ds-border-strong),0 4px 8px -4px color-mix(in srgb,var(--fg) 35%,transparent)}
+#empresasList.lista{padding-bottom:8px}
+/* Una baldosa inclinada sobresale unos píxeles de la columna: la cabecera fija
+   tiene que tapar también los márgenes laterales. */
+.sticky-top{box-shadow:-16px 0 0 var(--ds-bg),16px 0 0 var(--ds-bg)}
+@media (prefers-reduced-motion:reduce){#empresasList .emp-tile{transform:none}}
 #empresasList .emp-logo-caja{flex:0 0 auto;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 #empresasList .emp-logo{max-width:100%;max-height:100%}
 #empresasList .emp-tile-nombre{font-size:12.5px;font-weight:600;line-height:1.25;text-align:center;overflow-wrap:anywhere;color:var(--fg)}
@@ -1631,6 +1642,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
         '<span class="emp-tile-nombre">'+esc(e.nombre_empresa)+'</span>'+
         '</button>';
     }).join("");
+    inclinarGrilla();
     cont.querySelectorAll("[data-open-empresa]").forEach(function(btn){
       btn.addEventListener("click", function(){
         var id = btn.getAttribute("data-open-empresa");
@@ -1638,6 +1650,45 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       });
     });
   }
+
+  // ---- Inclinación 3D de la grilla de Empresas ----
+  // Se mide con offsetTop (la posición sin transformar) y no con el rect de cada
+  // baldosa, que ya viene deformado por su propia inclinación.
+  var sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var inclinacionPedida = false;
+  function inclinarGrilla(){
+    inclinacionPedida = false;
+    var cont = document.getElementById("empresasList");
+    var baldosas = cont.querySelectorAll(".emp-tile");
+    if(!baldosas.length || !cont.offsetParent) return;
+    var cabecera = document.querySelector(".sticky-top");
+    var arriba = cabecera ? cabecera.getBoundingClientRect().bottom : 0;
+    var alto = window.innerHeight - arriba;
+    var caja = cont.getBoundingClientRect();
+    var centro = arriba + alto/2;
+    var medidas = Array.prototype.map.call(baldosas, function(b){
+      return { y: caja.top + (b.offsetTop - cont.offsetTop) + b.offsetHeight/2,
+               x: (b.offsetLeft - cont.offsetLeft + b.offsetWidth/2) / caja.width - 0.5 };
+    });
+    medidas.forEach(function(m, i){
+      var s = baldosas[i].style;
+      if(sinMovimiento.matches){ s.removeProperty("--rx"); s.removeProperty("--ry"); s.removeProperty("--z"); return; }
+      var k = Math.max(-0.6, Math.min(0.6, (m.y - centro) / alto));
+      s.setProperty("--rx", (-k*40).toFixed(2)+"deg");
+      s.setProperty("--ry", (-m.x*18).toFixed(2)+"deg");
+      s.setProperty("--z", (-k*k*60).toFixed(1)+"px");
+    });
+  }
+  function pedirInclinacion(){
+    if(inclinacionPedida) return;
+    inclinacionPedida = true;
+    requestAnimationFrame(inclinarGrilla);
+  }
+  window.addEventListener("scroll", pedirInclinacion, { passive:true });
+  window.addEventListener("resize", pedirInclinacion);
+  sinMovimiento.addEventListener("change", pedirInclinacion);
+  // La grilla puede volverse visible sin volver a dibujarse (cambio de pestaña).
+  new ResizeObserver(pedirInclinacion).observe(document.getElementById("empresasList"));
 
   // ---- Enviar contactos por WhatsApp o mail (2026-12-01; figura de Resoluciones 2026-12-02) ----
   // Igual que «Seleccionar para imprimir» en Resoluciones: la barra de Empresas tiene el

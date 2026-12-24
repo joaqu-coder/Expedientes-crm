@@ -226,6 +226,9 @@ documento dicen sobre la landing, las grillas de dos tarjetas, la grilla de logo
 - **Parques**: selector de parque siempre a la vista, y Empresas en grilla de logos (3 columnas en celular, 4 en escritorio): una baldosa por empresa con solo el logo; si no tiene logo, la baldosa lleva el nombre. El nombre con logo queda para lectores de pantalla (`sr-solo`). Lotes libres sigue en filas. Los m² y la situación ya no aparecen en el listado (sí en la ficha).
   «Comercial» se lee «Lotes libres» (los ids no cambiaron). Una empresa sin lote sigue fuera del listado
   aunque tenga logo (hoy, LLALLANA NEUMATICOS).
+- **Grilla en 3D** (2026-12-23, pedido del usuario): las baldosas de Empresas tienen canto y se inclinan según
+  su lugar en la pantalla (`inclinarGrilla()` en `parques.html`). Con «reducir movimiento» quedan planas. Solo
+  la grilla: el carrusel y el mapa de la maqueta no se implementaron. Test: `tests/rediseno.test.mjs`.
 - **Componentes** en `ui-kit.css`: `.app-tabs--num`, `.fila-cifra`, `.lista-filtros`, `.barra-lista`.
 - **El alta** va en la cabecera; sigue siendo `.app-fab` / `#fabNuevo`, con `accion.corta` como texto.
 - **Test**: `tests/rediseno.test.mjs`. Exige que **todos** los logos de empresas con lote se vean y carguen,
