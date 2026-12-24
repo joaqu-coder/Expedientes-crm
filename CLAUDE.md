@@ -230,8 +230,8 @@ documento dicen sobre la landing, las grillas de dos tarjetas, la grilla de logo
   su lugar en la pantalla (`inclinarGrilla()` en `parques.html`). Con «reducir movimiento» quedan planas. Solo
   la grilla: el carrusel y el mapa de la maqueta no se implementaron. Test: `tests/rediseno.test.mjs`.
 - **Análisis en 3D** (2026-12-23, pedido del usuario): reemplaza tarjetas, tortas y barras planas. Motor propio
-  en canvas dentro de `parques.html` (`crearEscena`: prismas, giro con el dedo, sin librerías). Canchas de fútbol
-  (105×68 = 7.140 m², reparto por mayor resto), ciudad de lotes (altura = raíz de los m²; no es un plano),
+  en canvas dentro de `parques.html` (`crearEscena`: prismas, giro con el dedo, sin librerías). El parque en bloques de 1 ha
+  (reparto por mayor resto; pedido 2026-12-24: todo en ha/m², las canchas solo como referencia en el encabezado), ciudad de lotes (altura = raíz de los m²; no es un plano),
   10 gigantes, «Dónde actuar», donas, columnas y Güemes vs Salta. Cada escena conserva su tabla con las cifras
   exactas. Test: `tests/rediseno.test.mjs`.
 - **Componentes** en `ui-kit.css`: `.app-tabs--num`, `.fila-cifra`, `.lista-filtros`, `.barra-lista`.

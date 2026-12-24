@@ -184,10 +184,10 @@ try {
     await p.click(`[data-parque="${parque}"]:visible`);
     const ls = PQ.lotes.filter((l) => (l.id_parque || 'guemes') === parque);
     const total = ls.reduce((a, l) => a + (Number(l.superficie_m2) || 0), 0);
-    const nC = Math.round(total / 7140);
-    ok(Number((await p.textContent('#anHeroNum')).replace(/\./g, '')) === nC, `${parque}: el número grande son las canchas del archivo (${nC})`);
-    const suma = await p.$$eval('#anCanchasLey b', (bs) => bs.reduce((a, b) => a + Number(b.textContent), 0));
-    ok(suma === nC, `${parque}: las canchas por color suman el total (${suma})`);
+    const nH = Math.round(total / 10000);
+    ok(Number((await p.textContent('#anHeroNum')).replace(/\./g, '')) === nH, `${parque}: el número grande son las hectáreas del archivo (${nH})`);
+    const suma = await p.$$eval('#anHectareasLey b', (bs) => bs.reduce((a, b) => a + parseFloat(b.textContent.replace(/\./g, '').replace(',', '.')), 0));
+    ok(Math.abs(suma - total / 10000) < 0.5, `${parque}: las hectáreas por color suman el total (${suma})`);
     const vacios = await p.evaluate(async () => {
       const r = [];
       for (const c of document.querySelectorAll('#viewDash canvas')) {
