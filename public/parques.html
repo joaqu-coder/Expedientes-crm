@@ -240,18 +240,40 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .contact-label{font-size:var(--ds-text-info);line-height:var(--ds-text-info-lh);font-weight:700;color:var(--fg)}
 .contact-value{font-size:var(--ds-text-info);line-height:var(--ds-text-info-lh);font-weight:400;color:var(--muted);overflow-wrap:anywhere}
 
-/* ---- Dashboard ---- */
-.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:22px}
-.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px}
-.kpi-card .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
-.kpi-card .l{font-size:12px;color:var(--muted);margin-top:2px}
-.dash-section{margin-bottom:22px}
-.dash-section h3{font-size:13px;font-weight:700;margin-bottom:10px}
-.barra-row{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:12.5px}
-.barra-label{flex:0 0 120px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.barra-track{flex:1;height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden}
-.barra-fill{height:100%;border-radius:4px}
-.barra-val{flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+/* ---- Análisis en 3D ---- */
+#viewDash{padding-bottom:8px}
+.an-card{margin:0 0 22px}
+.an-card h3{font-size:17px;font-weight:700;margin:0 0 2px}
+.an-sub{font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 8px}
+.an-titular{font-size:14px;line-height:1.45;margin:6px 0 0}
+.an-hero-num{font-size:64px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.an-hero-uni{font-size:19px;font-weight:700;margin-top:2px}
+.an-3d{position:relative;border:1px solid var(--border);border-radius:var(--ds-radius-card);background:linear-gradient(var(--surface),var(--surface-2));overflow:hidden}
+.an-3d canvas{display:block;width:100%;touch-action:pan-y;cursor:grab}
+.an-vista{position:absolute;top:8px;right:8px;min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--fg);font:600 12px var(--ds-font-sans);cursor:pointer}
+.an-globo{margin:8px 0 0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--ds-radius-card);font-size:13px;line-height:1.45;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.an-globo[hidden]{display:none}
+.an-globo button,.an-fila{font:inherit;color:inherit;cursor:pointer}
+.an-globo button{flex:0 0 auto;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-weight:600}
+.an-leyenda{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.an-leyenda button,.an-leyenda li{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font:500 12.5px var(--ds-font-sans);color:var(--fg)}
+.an-leyenda button{cursor:pointer}
+.an-leyenda button[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.an-leyenda i{width:11px;height:11px;border-radius:3px;flex:0 0 11px}
+.an-leyenda b{font-variant-numeric:tabular-nums}
+.an-comp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.an-comp div{border:1px solid var(--border);border-radius:var(--ds-radius-card);padding:10px 12px;font-size:12.5px;color:var(--muted);line-height:1.4}
+.an-comp b{display:block;font-size:19px;color:var(--fg);font-variant-numeric:tabular-nums}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px;perspective:800px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--ds-radius-card);padding:13px 13px 12px;transform:rotateX(9deg);transform-origin:50% 100%;box-shadow:0 1px 0 var(--ds-border-strong),0 2px 0 var(--ds-border-strong),0 3px 0 var(--ds-border-strong),0 4px 0 var(--ds-border-strong),0 12px 16px -8px var(--ds-border-strong);animation:an-pop .5s ease both}
+.kpi-card .n{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi-card .l{font-size:12.5px;font-weight:600;margin-top:1px}
+.kpi-card .d{font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px}
+@keyframes an-pop{from{opacity:0;transform:rotateX(70deg) translateY(10px)}}
+.an-fila{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);padding:7px 0;font-size:13px}
+.an-fila span:last-child{flex:0 0 auto;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.an-grupo{margin:12px 0 0;font-size:13px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.kpi-card{animation:none;transform:none}}
 .tabla-wrap{overflow-x:auto}
 .tabla-analisis{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
 .tabla-analisis th,.tabla-analisis td{padding:7px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
@@ -380,30 +402,67 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
 <!-- ===== VISTA DASHBOARD ===== -->
 <section class="view" id="viewDash" role="tabpanel" aria-labelledby="tabDash" hidden>
+  <div class="an-card">
+    <div class="an-hero-num" id="anHeroNum"></div>
+    <div class="an-hero-uni">canchas de fútbol</div>
+    <p class="an-titular" id="anHeroTxt"></p>
+  </div>
+  <div class="an-card dash-section">
+    <h3>El parque, cancha por cancha</h3>
+    <p class="an-sub" id="anCanchasSub"></p>
+    <div class="an-3d"><canvas id="anCanchas" role="img" aria-label="El parque, cancha por cancha, en 3D"></canvas><button type="button" class="an-vista" data-vista="anCanchas">Desde arriba</button></div>
+    <ul class="an-leyenda" id="anCanchasLey"></ul>
+    <div class="an-comp" id="anComp"></div>
+  </div>
   <div class="kpi-grid" id="kpiGrid"></div>
-  <div class="dash-section">
+  <div class="an-card dash-section">
+    <h3>La ciudad de lotes</h3>
+    <p class="an-sub" id="anCiudadSub"></p>
+    <div class="an-3d"><canvas id="anCiudad" role="img" aria-label="La ciudad de lotes, en 3D"></canvas><button type="button" class="an-vista" data-vista="anCiudad">Desde arriba</button></div>
+    <div class="an-globo" id="anCiudadGlobo" aria-live="polite" hidden></div>
+  </div>
+  <div class="an-card dash-section">
+    <h3>Los 10 gigantes</h3>
+    <p class="an-sub" id="anTopSub"></p>
+    <div class="an-3d"><canvas id="anTop" role="img" aria-label="Los 10 gigantes, en 3D"></canvas><button type="button" class="an-vista" data-vista="anTop">Desde arriba</button></div>
+    <div class="an-globo" id="anTopGlobo" aria-live="polite" hidden></div>
+    <div id="dashRankingEmpresas"></div>
+  </div>
+  <div class="an-card dash-section">
+    <h3>Dónde actuar</h3>
+    <p class="an-sub">Ordenado por superficie. Tocá una fila para abrir la ficha.</p>
+    <div id="anActuar"></div>
+  </div>
+  <div class="an-card dash-section">
     <h3>Situación de las empresas</h3>
+    <p class="an-sub" id="anSitSub"></p>
+    <div class="an-3d"><canvas id="anSit" role="img" aria-label="Situación de las empresas, en 3D"></canvas><button type="button" class="an-vista" data-vista="anSit">Desde arriba</button></div>
     <div id="dashSituacion"></div>
   </div>
-  <div class="dash-section">
+  <div class="an-card dash-section">
     <h3>Alquileres</h3>
+    <p class="an-sub" id="anAlqSub"></p>
+    <div class="an-3d"><canvas id="anAlq" role="img" aria-label="Alquileres, en 3D"></canvas><button type="button" class="an-vista" data-vista="anAlq">Desde arriba</button></div>
     <div id="dashAlquiler"></div>
   </div>
-  <div class="dash-section">
-    <h3>Superficie según la situación de su titular</h3>
-    <div id="dashSuperficie"></div>
-  </div>
-  <div class="dash-section">
-    <h3>Lotes por estado</h3>
-    <div id="dashEstados"></div>
-  </div>
-  <div class="dash-section">
-    <h3>Escrituración</h3>
+  <div class="an-card dash-section">
+    <h3>Escrituración del suelo</h3>
+    <p class="an-sub" id="anEscSub"></p>
+    <div class="an-3d"><canvas id="anEsc" role="img" aria-label="Escrituración del suelo, en 3D"></canvas><button type="button" class="an-vista" data-vista="anEsc">Desde arriba</button></div>
     <div id="dashEscrituracion"></div>
   </div>
-  <div class="dash-section">
-    <h3>Empresas por superficie ocupada</h3>
-    <div id="dashRankingEmpresas"></div>
+  <div class="an-card dash-section">
+    <h3>Suelo según su titular</h3>
+    <p class="an-sub" id="anSupSub"></p>
+    <div class="an-3d"><canvas id="anSup" role="img" aria-label="Suelo según su titular, en 3D"></canvas><button type="button" class="an-vista" data-vista="anSup">Desde arriba</button></div>
+    <div id="dashSuperficie"></div>
+  </div>
+  <div class="an-card dash-section">
+    <h3>Güemes frente a Salta</h3>
+    <p class="an-sub" id="anVsSub"></p>
+    <div class="an-3d"><canvas id="anVs" role="img" aria-label="Güemes frente a Salta, en 3D"></canvas><button type="button" class="an-vista" data-vista="anVs">Desde arriba</button></div>
+    <ul class="an-leyenda" id="anVsLey"></ul>
+    <div id="anVsTabla"></div>
   </div>
 </section>
 
@@ -2573,17 +2632,248 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       '<input id="f_'+name+'" name="'+name+'" type="'+type+'" value="'+esc(val)+'" placeholder="'+esc(placeholder||"")+'"></div>';
   }
 
-  // ---- Dashboard ----
+  // ---- Motor 3D (canvas propio, sin librerías) ----
+  // Todo es un prisma: una planta convexa [[x,z],…] levantada de y0 a y0+h.
+  // Se pinta de atrás hacia adelante; arrastrar gira la escena.
+  var escenas = {};
+  function colorCss(v){
+    var s = getComputedStyle(document.documentElement);
+    var m, i = 0;
+    while((m = /^var\((--[\w-]+)\)$/.exec(v)) && i++ < 6) v = s.getPropertyValue(m[1]).trim();
+    return v;
+  }
+  function rgbDe(v){
+    var h = colorCss(v).replace("#","");
+    if(h.length===3) h = h.replace(/./g,"$&$&");
+    var n = parseInt(h,16);
+    return [n>>16&255, n>>8&255, n&255];
+  }
+  function sombra(c, k){
+    return "rgb("+c.map(function(x){ return Math.round(k>1 ? x+(255-x)*(k-1) : x*k); }).join(",")+")";
+  }
+  function caja(x,z,w,d){ return [[x,z],[x+w,z],[x+w,z+d],[x,z+d]]; }
+  function crearEscena(id){
+    var cv = document.getElementById(id), ctx = cv.getContext("2d");
+    var E = { piezas:[], yaw:-0.55, pitch:0.66, arriba:false, t:1, paso:0, visto:false, caras:[], alto:300, sel:null, alza:0, onPick:null, firma:"" };
+    var raf = 0, inicio = 0;
+    E.pintar = function(){
+      var W = cv.clientWidth, H = E.alto;
+      if(!W) return;
+      var dpr = Math.min(2, window.devicePixelRatio||1);
+      if(cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){
+        cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.height = H+"px";
+      }
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.clearRect(0,0,W,H);
+      E.caras = [];
+      if(!E.piezas.length) return;
+      var R = 1, maxH = 0;
+      E.piezas.forEach(function(p){
+        p.pl.forEach(function(q){ R = Math.max(R, Math.hypot(q[0],q[1])); });
+        maxH = Math.max(maxH, p.h);
+      });
+      var yaw = E.yaw - (1-E.t)*0.7, pitch = E.arriba ? 1.53 : E.pitch;
+      var cy = Math.cos(yaw), sy = Math.sin(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), f = R*5;
+      function proy(x,y,z){
+        var X = x*cy - z*sy, Z = x*sy + z*cy;
+        var k = f/(f - (Z*cp + y*sp));
+        return [X*k, (Z*sp - y*cp)*k];
+      }
+      // Encuadre: la caja de todo lo dibujado, con las piezas ya crecidas.
+      var mnX=1e9, mxX=-1e9, mnY=1e9, mxY=-1e9;
+      E.piezas.forEach(function(p){
+        p.pl.forEach(function(q){
+          [proy(q[0],0,q[1]), proy(q[0],p.h+(p.y0||0)+E.paso,q[1])].forEach(function(a){
+            mnX=Math.min(mnX,a[0]); mxX=Math.max(mxX,a[0]); mnY=Math.min(mnY,a[1]); mxY=Math.max(mxY,a[1]);
+          });
+        });
+      });
+      var esc3 = Math.min((W-24)/(mxX-mnX), (H-52)/(mxY-mnY));
+      var ox = W/2 - (mnX+mxX)/2*esc3, oy = (H+22)/2 - (mnY+mxY)/2*esc3;
+      function P(x,y,z){ var a = proy(x,y,z); return [ox+a[0]*esc3, oy+a[1]*esc3]; }
+      function poli(pts, relleno, trazo){
+        ctx.beginPath();
+        pts.forEach(function(a,i){ if(i) ctx.lineTo(a[0],a[1]); else ctx.moveTo(a[0],a[1]); });
+        ctx.closePath();
+        ctx.fillStyle = relleno; ctx.fill();
+        ctx.strokeStyle = trazo; ctx.lineWidth = 0.6; ctx.stroke();
+      }
+      var n = E.piezas.length, rotulos = [];
+      E.piezas.map(function(p,i){
+        var mx=0, mz=0;
+        p.pl.forEach(function(q){ mx+=q[0]; mz+=q[1]; });
+        mx/=p.pl.length; mz/=p.pl.length;
+        return { p:p, i:i, mx:mx, mz:mz, prof: mx*sy + mz*cy };
+      }).sort(function(a,b){ return a.prof-b.prof; }).forEach(function(o){
+        var p = o.p;
+        // Entrada escalonada: cada pieza cae y crece a su turno.
+        var t = Math.max(0, Math.min(1, E.t*1.8 - (o.i/n)*0.8));
+        if(!t) return;
+        var e = 1-Math.pow(1-t,3);
+        var elegido = E.sel && p.cat===E.sel;
+        var base = (p.y0||0) + (1-e)*R*0.35 + (elegido ? E.alza : 0);
+        var techo = base + p.h*e;
+        var c = rgbDe(p.color);
+        ctx.globalAlpha = E.sel && !elegido ? 0.22 : Math.min(1, t*2);
+        var L = p.pl.length;
+        for(var k=0;k<L;k++){
+          var a = p.pl[k], b = p.pl[(k+1)%L];
+          var nx = b[1]-a[1], nz = a[0]-b[0];
+          var largo = Math.hypot(nx,nz); if(!largo) continue;
+          if(nx*(a[0]-o.mx) + nz*(a[1]-o.mz) < 0){ nx=-nx; nz=-nz; }
+          var rx = (nx*cy - nz*sy)/largo, rz = (nx*sy + nz*cy)/largo;
+          if(rz <= 0.001) continue;
+          var lado = [P(a[0],base,a[1]), P(b[0],base,b[1]), P(b[0],techo,b[1]), P(a[0],techo,a[1])];
+          var tono = sombra(c, 0.56 + 0.22*rz - 0.1*rx);
+          poli(lado, tono, tono);
+          E.caras.push({ pts:lado, p:p });
+        }
+        var top = p.pl.map(function(q){ return P(q[0],techo,q[1]); });
+        poli(top, sombra(c,1.04), p.sinBorde ? sombra(c,1.04) : sombra(c,1.35));
+        E.caras.push({ pts:top, p:p });
+        if(p.cancha) lineasDeCancha(p.pl, techo);
+        if(p.rotulo && t===1) rotulos.push({ a:P(o.mx,techo,o.mz), txt:p.rotulo });
+        ctx.globalAlpha = 1;
+      });
+      function lineasDeCancha(pl, y){
+        var x0=pl[0][0], z0=pl[0][1], w=pl[1][0]-x0, d=pl[2][1]-z0;
+        function T(u,v){ return P(x0+w*u, y, z0+d*v); }
+        ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        [[.09,.1],[.91,.1],[.91,.9],[.09,.9],[.09,.1]].forEach(function(q,i){ var a=T(q[0],q[1]); if(i) ctx.lineTo(a[0],a[1]); else ctx.moveTo(a[0],a[1]); });
+        var m1=T(.5,.1), m2=T(.5,.9); ctx.moveTo(m1[0],m1[1]); ctx.lineTo(m2[0],m2[1]);
+        for(var i=0;i<=8;i++){ var a=T(.5+.12*Math.cos(i*Math.PI/4), .5+.18*Math.sin(i*Math.PI/4)); if(i) ctx.lineTo(a[0],a[1]); else ctx.moveTo(a[0],a[1]); }
+        ctx.stroke();
+      }
+      ctx.font = "700 11.5px "+getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.lineJoin = "round"; ctx.lineWidth = 3.5;
+      ctx.strokeStyle = colorCss("var(--surface)"); ctx.fillStyle = colorCss("var(--fg)");
+      rotulos.forEach(function(r){
+        ctx.strokeText(r.txt, r.a[0], r.a[1]-4); ctx.fillText(r.txt, r.a[0], r.a[1]-4);
+      });
+    };
+    E.animar = function(){
+      cancelAnimationFrame(raf);
+      if(sinMovimiento.matches){ E.t = 1; E.alza = E.sel ? E.paso : 0; E.pintar(); return; }
+      inicio = 0;
+      var t0 = E.t, a0 = E.alza;
+      raf = requestAnimationFrame(function cuadro(ahora){
+        if(!inicio) inicio = ahora;
+        var k = (ahora-inicio)/1400;
+        E.t = Math.min(1, t0 + k);
+        E.alza = a0 + ((E.sel ? E.paso : 0) - a0) * Math.min(1, k*4);
+        E.pintar();
+        if(E.t < 1 || k*4 < 1) raf = requestAnimationFrame(cuadro);
+      });
+    };
+    // Recibe piezas nuevas. La entrada se repite solo si cambió el contenido.
+    E.cargar = function(piezas, alto, firma){
+      E.piezas = piezas; E.alto = alto; E.sel = null; E.alza = 0;
+      if(firma !== E.firma){ E.firma = firma; E.t = sinMovimiento.matches ? 1 : 0; if(E.visto) E.animar(); else E.pintar(); }
+      else E.pintar();
+    };
+    function dentro(x,y,pts){
+      var r = false;
+      for(var i=0,j=pts.length-1;i<pts.length;j=i++){
+        if((pts[i][1]>y)!==(pts[j][1]>y) && x < (pts[j][0]-pts[i][0])*(y-pts[i][1])/(pts[j][1]-pts[i][1])+pts[i][0]) r = !r;
+      }
+      return r;
+    }
+    var toque = null;
+    cv.addEventListener("pointerdown", function(ev){ toque = { x:ev.clientX, y:ev.clientY, x0:ev.clientX, y0:ev.clientY, giro:false }; });
+    cv.addEventListener("pointermove", function(ev){
+      if(!toque) return;
+      if(!toque.giro && Math.abs(ev.clientX-toque.x0) > 6){ toque.giro = true; cv.setPointerCapture(ev.pointerId); }
+      if(toque.giro){
+        E.yaw += (ev.clientX-toque.x)*0.011;
+        if(ev.pointerType==="mouse") E.pitch = Math.max(0.3, Math.min(1.3, E.pitch + (ev.clientY-toque.y)*0.006));
+        E.t = 1; E.pintar();
+      }
+      toque.x = ev.clientX; toque.y = ev.clientY;
+    });
+    cv.addEventListener("pointercancel", function(){ toque = null; });
+    cv.addEventListener("pointerup", function(ev){
+      var fue = toque; toque = null;
+      if(!fue || fue.giro || !E.onPick) return;
+      var r = cv.getBoundingClientRect(), x = ev.clientX-r.left, y = ev.clientY-r.top;
+      for(var i=E.caras.length-1;i>=0;i--){
+        if(dentro(x,y,E.caras[i].pts)){ E.onPick(E.caras[i].p); return; }
+      }
+    });
+    document.querySelector('[data-vista="'+id+'"]').addEventListener("click", function(){
+      E.arriba = !E.arriba;
+      this.textContent = E.arriba ? "En ángulo" : "Desde arriba";
+      E.pintar();
+    });
+    new IntersectionObserver(function(es){
+      if(es[0].isIntersecting && !E.visto){ E.visto = true; E.animar(); }
+    }, { threshold:0.25 }).observe(cv);
+    new ResizeObserver(function(){ E.pintar(); }).observe(cv.parentNode);
+    return E;
+  }
+  function escena(id){ return escenas[id] || (escenas[id] = crearEscena(id)); }
+
+  // Dona 3D: cada porción se arma con gajos chicos (convexos) para que el
+  // orden de pintado sea correcto al girar.
+  function dona3d(id, filas){
+    var total = filas.reduce(function(s,f){ return s+f.n; }, 0), piezas = [], ang = -Math.PI/2;
+    filas.forEach(function(f){
+      if(!f.n || !total) return;
+      var fin = ang + f.n/total*2*Math.PI, pasos = Math.max(1, Math.ceil((fin-ang)/0.11));
+      var paso = (fin-ang)/pasos, medio = Math.floor(pasos/2);
+      for(var i=0;i<pasos;i++){
+        var a = ang+i*paso, b = a+paso;
+        piezas.push({ pl:[[44*Math.cos(a),44*Math.sin(a)],[100*Math.cos(a),100*Math.sin(a)],[100*Math.cos(b),100*Math.sin(b)],[44*Math.cos(b),44*Math.sin(b)]],
+          h:26, color:f.color, sinBorde:true, rotulo: i===medio && f.n/total>0.04 ? pctTxt(f.n,total) : "" });
+      }
+      ang = fin;
+    });
+    escena(id).cargar(piezas, 240, state.parqueActivo+":"+filas.map(function(f){return f.n;}).join(","));
+  }
+  // Columnas 3D: altura proporcional al valor (lineal, desde cero).
+  function columnas3d(id, filas, alto){
+    var max = Math.max.apply(null, filas.map(function(f){return f.n;}).concat([1]));
+    var n = filas.length, x = 0, piezas = [];
+    filas.forEach(function(f){
+      piezas.push({ pl:caja(x + (f.hueco||0), -11, 22, 22), h: Math.max(0.8, f.n/max*(alto||110)), color:f.color, rotulo:f.rotulo, dato:f.dato });
+      x += 31 + (f.hueco||0);
+    });
+    piezas.forEach(function(p){ p.pl.forEach(function(q){ q[0] -= (x-9)/2; }); });
+    escena(id).cargar(piezas, 260, state.parqueActivo+":"+filas.map(function(f){return f.n;}).join(","));
+  }
+
   // ---- Análisis ----
-  // Todo sale del parque activo. Base de los porcentajes de empresas: las
-  // empresas vinculadas (titulares o que alquilan), la misma cifra que el
-  // contador de Empresas. Los porcentajes de alquiler se cuentan aparte porque
-  // una empresa puede estar en las dos categorías a la vez.
+  // Todo sale del parque activo (salvo la comparación entre parques). Las cifras
+  // exactas van en tablas debajo de cada escena.
+  var CANCHA_M2 = 105*68;
+  var USOS = [
+    { k:"Activa", t:"Activa", color:"var(--s6)" },
+    { k:"Alquilada", t:"Alquilada", color:"var(--s7)" },
+    { k:"En construcción", t:"En construcción", color:"var(--s4)" },
+    { k:"Libre", t:"Disponible", color:"var(--s1)" },
+    { k:"Sin actividad", t:"Sin actividad", color:"var(--s2)" },
+    { k:"Sin dato", t:"Sin estado cargado", color:"var(--ds-border-strong)" }
+  ];
   var SIT_ORDEN = ["Activa","En construcción","Sin actividad","Sin dato"];
-  var SIT_COLOR = {"Activa":"var(--ok)","En construcción":"var(--c3)","Sin actividad":"var(--danger)","Sin dato":"var(--muted)"};
+  var SIT_COLOR = {"Activa":"var(--s6)","En construcción":"var(--s4)","Sin actividad":"var(--s2)","Sin dato":"var(--ds-border-strong)"};
   function pctTxt(n, base){
     if(!base) return "0 %";
     return (Math.round(n/base*1000)/10).toLocaleString("es-AR",{maximumFractionDigits:1})+" %";
+  }
+  function num(n, dec){ return Number(n).toLocaleString("es-AR",{maximumFractionDigits:dec||0}); }
+  function canchas(m2){ var c = m2/CANCHA_M2; return num(c, c<10?1:0)+(Math.round(c*10)===10?" cancha":" canchas"); }
+  function supDe(ls){ return ls.reduce(function(s,l){ return s+(Number(l.superficie_m2)||0); }, 0); }
+  function usoDe(l){
+    if(l.disponible) return "Libre";
+    if(l.estado) return l.estado;
+    return ocupacionDeLote(l.id_lote) ? "Alquilada" : "Sin dato";
+  }
+  function claseEscritura(v){
+    var s = String(v||"").trim().toLowerCase();
+    if(s.charAt(0)==="s") return "Escriturada";
+    if(s.charAt(0)==="n") return "No escriturada";
+    return "Sin dato";
   }
   // cabeceras: textos; filas: celdas ya escapadas; total: fila opcional.
   function tablaAnalisis(cabeceras, filas, total){
@@ -2595,27 +2885,192 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     if(total) h += '<tr class="total">'+celdas(total,"td")+"</tr>";
     return h + "</tbody></table></div>";
   }
-  // Torta con SVG. filas: {label, n}. Los trozos de 0 no se dibujan.
-  function tortaAnalisis(filas, colorFn, titulo){
-    var total = filas.reduce(function(s,f){ return s+f.n; }, 0);
-    if(!total) return '<div class="view-empty">Sin datos.</div>';
-    var cx = 60, cy = 60, r = 56, ang = -Math.PI/2, trozos = "", leyenda = "";
-    filas.forEach(function(f){
-      if(!f.n) return;
-      var frac = f.n/total, color = colorFn(f.label), a2 = ang + frac*2*Math.PI;
-      if(f.n===total){
-        trozos += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" style="fill:'+color+'"/>';
-      } else {
-        var x1 = cx + r*Math.cos(ang), y1 = cy + r*Math.sin(ang);
-        var x2 = cx + r*Math.cos(a2),  y2 = cy + r*Math.sin(a2);
-        trozos += '<path d="M'+cx+' '+cy+' L'+x1.toFixed(2)+' '+y1.toFixed(2)+' A'+r+' '+r+' 0 '+(frac>0.5?1:0)+' 1 '+x2.toFixed(2)+' '+y2.toFixed(2)+' Z" style="fill:'+color+'"/>';
-      }
-      ang = a2;
-      leyenda += '<li><span class="sw" style="background:'+color+'"></span><span class="lab">'+esc(f.label)+'</span>'+
-        '<b>'+f.n+'</b><span class="pc">'+pctTxt(f.n,total)+'</span></li>';
+  function el(id){ return document.getElementById(id); }
+  function punto(color){ return '<i style="background:'+color+'"></i>'; }
+  function globo(id, html, loteId){
+    var g = el(id);
+    g.hidden = false;
+    g.innerHTML = '<span>'+html+'</span><button type="button">Ver ficha</button>';
+    g.querySelector("button").addEventListener("click", function(){
+      openModal(loteId.tipo, loteId.id);
     });
-    return '<div class="torta-wrap"><svg class="torta" viewBox="0 0 120 120" role="img" aria-label="'+esc(titulo)+'">'+trozos+'</svg>'+
-      '<ul class="torta-leyenda">'+leyenda+'</ul></div>';
+  }
+  function nombreDe(id){ var e = empresaPorId(id); return e ? e.nombre_empresa : "Sin titular"; }
+
+  function renderCanchas(lotes, total){
+    var m2 = {};
+    lotes.forEach(function(l){ var u = usoDe(l); m2[u] = (m2[u]||0) + (Number(l.superficie_m2)||0); });
+    var nC = Math.round(total/CANCHA_M2);
+    // Reparto proporcional por mayor resto: las canchas suman exactamente nC.
+    var partes = USOS.map(function(u){
+      var q = total ? (m2[u.k]||0)/total*nC : 0;
+      return { u:u, m2:m2[u.k]||0, n:Math.floor(q), resto:q-Math.floor(q) };
+    });
+    var faltan = nC - partes.reduce(function(s,p){ return s+p.n; }, 0);
+    partes.slice().sort(function(a,b){ return b.resto-a.resto; }).slice(0,faltan).forEach(function(p){ p.n++; });
+    var cols = Math.max(1, Math.ceil(Math.sqrt(nC*0.5))), filas = Math.ceil(nC/cols);
+    var piezas = [], i = 0;
+    partes.forEach(function(p){
+      for(var k=0;k<p.n;k++,i++){
+        piezas.push({ pl:caja((i%cols)*11 - cols*11/2, Math.floor(i/cols)*7.6 - filas*7.6/2, 10, 6.6),
+          h:3.6, color:p.u.color, cat:p.u.k, cancha:true });
+      }
+    });
+    var sc = escena("anCanchas");
+    sc.paso = 14; sc.pitch = sc.pitch===0.66 ? 0.82 : sc.pitch; sc.yaw = sc.yaw===-0.55 ? -0.36 : sc.yaw;
+    sc.cargar(piezas, 430, state.parqueActivo+":"+partes.map(function(p){return p.n;}).join(","));
+    el("anCanchasSub").textContent = "Cada cancha son 7.140 m² (105 × 68). Girala con el dedo y tocá un color para levantarlo.";
+    var ley = el("anCanchasLey");
+    ley.innerHTML = partes.filter(function(p){ return p.m2; }).map(function(p){
+      return '<li style="padding:0;border:0"><button type="button" aria-pressed="false" data-uso="'+esc(p.u.k)+'">'+punto(p.u.color)+esc(p.u.t)+' <b>'+p.n+'</b></button></li>';
+    }).join("");
+    function elegir(k){
+      sc.sel = sc.sel===k ? null : k;
+      ley.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-uso")===sc.sel)); });
+      sc.animar();
+    }
+    ley.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){ elegir(b.getAttribute("data-uso")); });
+    });
+    sc.onPick = function(p){ elegir(p.cat); };
+    return { m2:m2, nC:nC };
+  }
+
+  function renderComparaciones(total, nC){
+    var km2 = total/1e6, lado = Math.sqrt(total);
+    var pais = km2>=1.8 && km2<=2.3 ? ["≈ Mónaco","un país entero mide unos 2 km²"]
+      : [num(km2/0.49,1)+" × Vaticano","el Vaticano mide 0,49 km²"];
+    el("anComp").innerHTML = [
+      [num(total/10000)+" ha", num(total)+" m² en lotes"],
+      pais,
+      [num(nC*105/1000,1)+" km", "de canchas puestas una tras otra"],
+      [num(lado*4/5000*60)+" min", "caminando el borde de un cuadrado de ese tamaño, a 5 km/h"]
+    ].map(function(c){ return '<div><b>'+esc(c[0])+'</b>'+esc(c[1])+'</div>'; }).join("");
+  }
+
+  function renderCiudad(lotes){
+    var con = lotes.filter(function(l){ return Number(l.superficie_m2)>0; });
+    var porManzana = con.filter(function(l){ return l.manzana; }).length > con.length/2;
+    var grupos = {}, orden = [];
+    con.forEach(function(l){
+      var k = porManzana ? String(l.manzana||"—") : usoDe(l);
+      if(!grupos[k]){ grupos[k] = []; orden.push(k); }
+      grupos[k].push(l);
+    });
+    orden.sort(porManzana ? function(a,b){ return a.localeCompare(b,"es",{numeric:true}); }
+      : function(a,b){ return grupos[b].length-grupos[a].length; });
+    // Las manzanas se acomodan en estantes hasta un ancho parejo.
+    var anchoMax = Math.sqrt(con.length)*13, x = 0, z = 0, altoFila = 0, piezas = [], maxX = 0;
+    var mayor = Math.max.apply(null, con.map(function(l){ return Number(l.superficie_m2); }).concat([1]));
+    var color = {}; USOS.forEach(function(u){ color[u.k] = u.color; });
+    orden.forEach(function(k){
+      var ls = grupos[k], cols = Math.ceil(Math.sqrt(ls.length)), w = cols*10, d = Math.ceil(ls.length/cols)*10;
+      if(x && x+w > anchoMax){ x = 0; z += altoFila+8; altoFila = 0; }
+      ls.forEach(function(l,i){
+        piezas.push({ pl:caja(x+(i%cols)*10, z+Math.floor(i/cols)*10, 8, 8),
+          h: Math.sqrt(Number(l.superficie_m2)/mayor)*62, color:color[usoDe(l)]||color["Sin dato"], dato:l });
+      });
+      x += w+8; maxX = Math.max(maxX, x-8); altoFila = Math.max(altoFila, d);
+    });
+    piezas.forEach(function(p){ p.pl.forEach(function(q){ q[0]-=maxX/2; q[1]-=(z+altoFila)/2; }); });
+    var sc = escena("anCiudad");
+    sc.cargar(piezas, 320, state.parqueActivo+":"+con.length+":"+supDe(con));
+    el("anCiudadGlobo").hidden = true;
+    sc.onPick = function(p){
+      var l = p.dato;
+      globo("anCiudadGlobo", '<b>Lote '+esc(l.id_lote)+'</b> · '+esc(nombreDe(l.id_empresa))+'<br>'+esc(fmtM2(l.superficie_m2))+
+        ' = '+esc(canchas(l.superficie_m2))+' · '+esc(l.disponible?"Disponible":(l.estado||"Sin estado")), { tipo:"lote", id:l.id_lote });
+    };
+    var sin = lotes.length - con.length;
+    el("anCiudadSub").textContent = "Cada torre es un lote, "+(porManzana?"agrupado por manzana":"agrupado por uso")+
+      " (no es el plano real). La altura crece con la raíz de los m², para que los chicos también se vean."+
+      (sin ? " "+sin+" lotes sin superficie cargada no figuran." : "")+" Tocá una torre.";
+  }
+
+  function renderTop(empresas, total){
+    var ranking = empresas.map(function(e){ return { e:e, n:supDe(lotesDeEmpresa(e.id_empresa)) }; })
+      .filter(function(r){ return r.n>0; }).sort(function(a,b){ return b.n-a.n; }).slice(0,10);
+    columnas3d("anTop", ranking.map(function(r,i){
+      return { n:r.n, color:"var(--s1)", rotulo:String(i+1), dato:{ r:r, i:i } };
+    }));
+    var suma = ranking.reduce(function(s,r){ return s+r.n; }, 0);
+    el("anTopSub").textContent = "Las "+ranking.length+" empresas con más suelo tienen "+pctTxt(suma,total)+" de la superficie del parque.";
+    el("anTopGlobo").hidden = true;
+    escena("anTop").onPick = function(p){
+      var r = p.dato.r;
+      globo("anTopGlobo", '<b>'+(p.dato.i+1)+'. '+esc(r.e.nombre_empresa)+'</b><br>'+esc(fmtM2(r.n))+' = '+esc(canchas(r.n)), { tipo:"empresa", id:r.e.id_empresa });
+    };
+    el("dashRankingEmpresas").innerHTML = tablaAnalisis(["Empresa","m²","Canchas"],
+      ranking.map(function(r,i){ return [(i+1)+". "+esc(r.e.nombre_empresa), num(r.n), num(r.n/CANCHA_M2,1)]; }));
+    return suma;
+  }
+
+  function renderActuar(lotes, empresas){
+    var porSup = function(a,b){ return (Number(b.superficie_m2)||0)-(Number(a.superficie_m2)||0); };
+    var grupos = [
+      ["Disponibles para adjudicar", lotes.filter(function(l){ return l.disponible; })],
+      ["Con titular y sin actividad", lotes.filter(function(l){ return !l.disponible && l.id_empresa && l.estado==="Sin actividad"; })],
+      ["Sin estado cargado", lotes.filter(function(l){ return usoDe(l)==="Sin dato"; })]
+    ];
+    var h = "";
+    grupos.forEach(function(g){
+      if(!g[1].length) return;
+      var sup = supDe(g[1]);
+      h += '<div class="an-grupo">'+esc(g[0])+' · '+g[1].length+(g[1].length===1?' lote':' lotes')+' · '+esc(canchas(sup))+'</div>';
+      g[1].slice().sort(porSup).slice(0,4).forEach(function(l){
+        h += '<button type="button" class="an-fila" data-tipo="lote" data-id="'+esc(l.id_lote)+'"><span>'+esc(l.id_lote)+' · '+esc(nombreDe(l.id_empresa))+'</span><span>'+esc(fmtM2(l.superficie_m2))+'</span></button>';
+      });
+    });
+    var mudas = empresas.filter(function(e){ return !String(e.telefono||"").trim() && !String(e.mail||"").trim(); });
+    if(mudas.length){
+      h += '<div class="an-grupo">Sin teléfono ni mail · '+mudas.length+(mudas.length===1?' empresa':' empresas')+'</div>';
+      mudas.map(function(e){ return { e:e, n:supDe(lotesDeEmpresa(e.id_empresa)) }; }).sort(function(a,b){ return b.n-a.n; }).slice(0,4).forEach(function(r){
+        h += '<button type="button" class="an-fila" data-tipo="empresa" data-id="'+esc(r.e.id_empresa)+'"><span>'+esc(r.e.nombre_empresa)+'</span><span>'+(r.n?esc(fmtM2(r.n)):"alquila")+'</span></button>';
+      });
+    }
+    el("anActuar").innerHTML = h || '<div class="view-empty">Nada pendiente.</div>';
+    el("anActuar").querySelectorAll(".an-fila").forEach(function(b){
+      b.addEventListener("click", function(){ openModal(b.getAttribute("data-tipo"), b.getAttribute("data-id")); });
+    });
+    return mudas.length;
+  }
+
+  function renderVersus(){
+    var ps = state.parques.slice(0,2), card = el("anVs").closest(".an-card");
+    card.hidden = ps.length < 2;
+    if(ps.length < 2) return;
+    var colores = ["var(--s1)","var(--s2)"];
+    var datos = ps.map(function(p){
+      var ls = state.lotes.filter(function(l){ return parqueDe(l)===p.id; });
+      var t = supDe(ls);
+      return { p:p, sup:t, lotes:ls.length,
+        prod: t ? supDe(ls.filter(function(l){ var u=usoDe(l); return u==="Activa"||u==="Alquilada"; }))/t*100 : 0,
+        med: mediana(ls) };
+    });
+    var metricas = [
+      ["Superficie (ha)", function(d){ return d.sup/10000; }, function(v){ return num(v); }],
+      ["Lotes", function(d){ return d.lotes; }, function(v){ return num(v); }],
+      ["Suelo produciendo", function(d){ return d.prod; }, function(v){ return num(v)+" %"; }],
+      ["Lote típico (m²)", function(d){ return d.med; }, function(v){ return num(v); }]
+    ];
+    var piezas = [];
+    metricas.forEach(function(m,i){
+      var max = Math.max(m[1](datos[0]), m[1](datos[1])) || 1;
+      datos.forEach(function(d,j){
+        piezas.push({ n:m[1](d)/max, color:colores[j], rotulo:m[2](m[1](d)), hueco: j===0 && i ? 20 : 0 });
+      });
+    });
+    columnas3d("anVs", piezas, 90);
+    el("anVsSub").textContent = "De izquierda a derecha: superficie (ha), lotes, % del suelo produciendo y lote típico (m²). Cada par se mide contra su propio máximo.";
+    el("anVsLey").innerHTML = datos.map(function(d,j){ return '<li>'+punto(colores[j])+esc(d.p.nombre)+'</li>'; }).join("");
+    el("anVsTabla").innerHTML = tablaAnalisis(["Indicador"].concat(datos.map(function(d){ return esc(d.p.nombre); })),
+      metricas.map(function(m){ return [m[0]].concat(datos.map(function(d){ return m[2](m[1](d)); })); }));
+  }
+  function mediana(ls){
+    var a = ls.map(function(l){ return Number(l.superficie_m2)||0; }).filter(Boolean).sort(function(x,y){ return x-y; });
+    if(!a.length) return 0;
+    var m = a.length>>1;
+    return a.length%2 ? a[m] : (a[m-1]+a[m])/2;
   }
 
   function renderDashboard(){
@@ -2624,17 +3079,16 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     var nE = empresas.length;
     var idsLote = {};
     lotes.forEach(function(l){ idsLote[l.id_lote] = true; });
-    var totalSup = lotes.reduce(function(s,l){ return s + (Number(l.superficie_m2)||0); }, 0);
+    var totalSup = supDe(lotes);
     var disponibles = lotes.filter(function(l){ return l.disponible; });
-    var supDisponible = disponibles.reduce(function(s,l){ return s + (Number(l.superficie_m2)||0); }, 0);
+    var supDisponible = supDe(disponibles);
 
     // Situación de cada empresa (declarada o deducida de sus lotes).
     var sitDe = {};
     empresas.forEach(function(e){ sitDe[e.id_empresa] = situacionDe(e) || "Sin dato"; });
     var conSit = SIT_ORDEN.map(function(k){
-      return { label:k, n: empresas.filter(function(e){ return sitDe[e.id_empresa]===k; }).length };
+      return { label:k, n: empresas.filter(function(e){ return sitDe[e.id_empresa]===k; }).length, color:SIT_COLOR[k] };
     });
-    var nActiva = conSit[0].n;
 
     // Alquileres.
     var titularesAlq = empresas.filter(empresaTieneLoteAlquilado);
@@ -2645,38 +3099,61 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     var alquiladosConOcup = alquilados.filter(function(l){ return !!ocupacionDeLote(l.id_lote); });
     var alquiladosSinOcup = alquilados.length - alquiladosConOcup.length;
 
-    // KPIs de cabecera.
-    var escrituradas = lotes.filter(function(l){ return claseEscritura(l.escritura)==="Escriturada"; }).length;
+    var uso = renderCanchas(lotes, totalSup);
+    var produce = (uso.m2["Activa"]||0) + (uso.m2["Alquilada"]||0);
+    var parados = lotes.filter(function(l){ return !l.disponible && l.id_empresa && l.estado==="Sin actividad"; });
+    var sinDato = uso.m2["Sin dato"]||0;
+    el("anHeroNum").textContent = num(uso.nC);
+    el("anHeroTxt").innerHTML = 'Eso miden los lotes de <b>'+esc(nombreParqueActivo())+'</b>. '+
+      'Producen (activos o alquilados) '+esc(canchas(produce))+', el '+esc(pctTxt(produce,totalSup))+'.'+
+      (supDisponible ? ' Hay '+esc(canchas(supDisponible))+' disponibles.' : '')+
+      (sinDato/totalSup > 0.1 ? ' Y de '+esc(canchas(sinDato))+' todavía no hay estado cargado.' : '');
+    renderComparaciones(totalSup, uso.nC);
+    renderCiudad(lotes);
+    var supTop = renderTop(empresas, totalSup);
+    var nMudas = renderActuar(lotes, empresas);
+
+    var porEsc = {};
+    lotes.forEach(function(l){ var k=claseEscritura(l.escritura); (porEsc[k]=porEsc[k]||[]).push(l); });
+    var escr = [["Escriturada","var(--s6)"],["No escriturada","var(--s2)"],["Sin dato","var(--ds-border-strong)"]].map(function(c){
+      var ls = porEsc[c[0]]||[];
+      return { label:c[0], color:c[1], lotes:ls.length, n:supDe(ls) };
+    });
+
+    // Indicadores.
     document.getElementById("kpiGrid").innerHTML = [
-      ["Empresas", nE, ""],
-      ["Activas", nActiva, pctTxt(nActiva, nE)],
-      ["En construcción", conSit[1].n, pctTxt(conSit[1].n, nE)],
-      ["Sin actividad", conSit[2].n, pctTxt(conSit[2].n, nE)],
-      ["Titulares con lote alquilado", titularesAlq.length, pctTxt(titularesAlq.length, nE)],
-      ["Lotes", lotes.length, ""],
-      ["Superficie total", fmtM2(totalSup), ""],
-      ["Disponibles", disponibles.length, fmtM2(supDisponible)],
-      ["Lotes escriturados", escrituradas, pctTxt(escrituradas, lotes.length)],
-      ["Sin situación declarada", conSit[3].n, pctTxt(conSit[3].n, nE)]
-    ].map(function(kv){
-      return '<div class="kpi-card"><div class="n">'+esc(kv[1])+'</div><div class="l">'+esc(kv[0])+
-        (kv[2] ? ' · '+esc(kv[2]) : '')+'</div></div>';
+      [pctTxt(produce,totalSup), "Suelo produciendo", canchas(produce)+" · según el estado de cada lote"],
+      [num(supDe(parados)/10000,1)+" ha", "Parado con titular", parados.length+" lotes · "+canchas(supDe(parados))],
+      [String(disponibles.length), "Lotes disponibles", num(supDisponible)+" m²"],
+      [pctTxt(escr[0].n,totalSup), "Suelo escriturado", escr[0].lotes+" de "+lotes.length+" lotes"],
+      [String(nE), "Empresas", conSit[0].n+" activas · "+conSit[2].n+" sin actividad"],
+      [pctTxt(supTop,totalSup), "En manos de las 10 mayores", "concentración del suelo"],
+      [num(mediana(lotes))+" m²", "Lote típico", "mediana: la mitad mide menos"],
+      [num(totalSup)+" m²", "Superficie total", lotes.length+" lotes"],
+      [pctTxt(nE-nMudas,nE), "Empresas contactables", "con teléfono o mail"],
+      [pctTxt(totalSup-sinDato,totalSup), "Suelo con estado cargado", "cuánto se puede confiar en el resto"]
+    ].map(function(kv,i){
+      return '<div class="kpi-card" style="animation-delay:'+(i*60)+'ms"><div class="n">'+esc(kv[0])+'</div><div class="l">'+esc(kv[1])+'</div><div class="d">'+esc(kv[2])+'</div></div>';
     }).join("");
 
-    // Situación: torta + tabla.
-    document.getElementById("dashSituacion").innerHTML =
-      tortaAnalisis(conSit, function(k){ return SIT_COLOR[k]; }, "Empresas por situación") +
+    function leyenda(filas){
+      return '<ul class="an-leyenda">'+filas.filter(function(f){ return f.n; }).map(function(f){ return '<li>'+punto(f.color)+esc(f.label)+'</li>'; }).join("")+'</ul>';
+    }
+
+    dona3d("anSit", conSit);
+    el("anSitSub").textContent = conSit[0].n+" de "+nE+" empresas están activas.";
+    el("dashSituacion").innerHTML = leyenda(conSit) +
       tablaAnalisis(["Situación","Empresas","%"],
         conSit.map(function(f){ return [esc(f.label), f.n, pctTxt(f.n,nE)]; }),
         ["Total", nE, pctTxt(nE,nE)]);
 
-    // Alquileres: torta (titulares con lote alquilado) + tabla.
     var alqFilas = [
-      {label:"Titular con lote alquilado", n:titularesAlq.length},
-      {label:"Sin lote alquilado", n:nE - titularesAlq.length}
+      {label:"Titular con lote alquilado", n:titularesAlq.length, color:"var(--s7)"},
+      {label:"Sin lote alquilado", n:nE - titularesAlq.length, color:"var(--ds-border-strong)"}
     ];
-    document.getElementById("dashAlquiler").innerHTML =
-      tortaAnalisis(alqFilas, function(k){ return k.indexOf("Sin")===0 ? "var(--muted)" : "var(--c4)"; }, "Empresas con lote alquilado") +
+    dona3d("anAlq", alqFilas);
+    el("anAlqSub").textContent = titularesAlq.length+" titulares alquilan suelo a un tercero.";
+    el("dashAlquiler").innerHTML = leyenda(alqFilas) +
       tablaAnalisis(["Indicador","Cantidad","%"], [
         ["Titulares con lote alquilado a un tercero", titularesAlq.length, pctTxt(titularesAlq.length, nE)],
         ["Empresas que alquilan un lote (ocupantes vigentes)", nOcupantes, pctTxt(nOcupantes, nE)],
@@ -2685,63 +3162,21 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
         ["  · sin ocupante cargado", alquiladosSinOcup, pctTxt(alquiladosSinOcup, alquilados.length)]
       ].map(function(f){ return [esc(f[0]), f[1], f[2]]; }));
 
-    // Superficie por situación del titular (lotes con titular en el parque).
+    dona3d("anEsc", escr);
+    el("anEscSub").textContent = "Por superficie, no por cantidad de lotes.";
+    el("dashEscrituracion").innerHTML = leyenda(escr) +
+      tablaAnalisis(["Escritura","Lotes","Superficie"], escr.map(function(f){ return [esc(f.label), f.lotes, fmtM2(f.n)]; }));
+
     var supPorSit = SIT_ORDEN.map(function(k){
-      var sup = lotes.filter(function(l){ return l.id_empresa && sitDe[l.id_empresa]===k; })
-        .reduce(function(s,l){ return s+(Number(l.superficie_m2)||0); }, 0);
-      return { label:k, n:sup };
-    });
-    var supCartera = lotes.filter(function(l){ return !l.id_empresa; })
-      .reduce(function(s,l){ return s+(Number(l.superficie_m2)||0); }, 0);
-    document.getElementById("dashSuperficie").innerHTML = tablaAnalisis(["Situación del titular","Superficie","%"],
-      supPorSit.map(function(f){ return [esc(f.label), fmtM2(f.n), pctTxt(f.n,totalSup)]; }).concat([
-        ["Sin titular (cartera comercial)", fmtM2(supCartera), pctTxt(supCartera,totalSup)]
-      ]),
+      return { label:k, color:SIT_COLOR[k], n:supDe(lotes.filter(function(l){ return l.id_empresa && sitDe[l.id_empresa]===k; })) };
+    }).concat([{ label:"Sin titular", color:"var(--s1)", n:supDe(lotes.filter(function(l){ return !l.id_empresa; })) }]);
+    columnas3d("anSup", supPorSit.map(function(f){ return { n:f.n, color:f.color, rotulo:num(f.n/10000)+" ha" }; }));
+    el("anSupSub").textContent = "Hectáreas según la situación de la empresa dueña de cada lote.";
+    el("dashSuperficie").innerHTML = leyenda(supPorSit) + tablaAnalisis(["Situación del titular","Superficie","%"],
+      supPorSit.map(function(f){ return [esc(f.label), fmtM2(f.n), pctTxt(f.n,totalSup)]; }),
       ["Total", fmtM2(totalSup), pctTxt(totalSup,totalSup)]);
 
-    renderBarras("dashEstados", lotesPorEstado(lotes), function(k){
-      return k==="Sin dato" ? "var(--muted)" : "var(--"+claseEstado(k)+")";
-    });
-    renderBarras("dashEscrituracion", lotesPorEscritura(lotes), function(k){
-      return k==="Escriturada" ? "var(--c2)" : k==="No escriturada" ? "var(--warn)" : "var(--muted)";
-    });
-
-    var ranking = empresas.map(function(e){
-      var sup = lotesDeEmpresa(e.id_empresa).reduce(function(s,l){ return s+(Number(l.superficie_m2)||0); }, 0);
-      return { label: e.nombre_empresa, n: sup };
-    }).filter(function(r){ return r.n>0; }).sort(function(a,b){ return b.n-a.n; }).slice(0,8);
-    renderBarras("dashRankingEmpresas", ranking, function(){ return "var(--c1)"; }, fmtM2);
-  }
-
-
-  // {label,n} -> fila con barra proporcional al máximo del propio grupo.
-  // fmt formatea el valor mostrado (por defecto el número tal cual); color
-  // recibe la etiqueta y devuelve el color de la barra.
-  function lotesPorEstado(lotes){
-    var porEstado = {};
-    lotes.forEach(function(l){ var k=l.estado||"Sin dato"; porEstado[k]=(porEstado[k]||0)+1; });
-    return Object.keys(porEstado).map(function(k){ return {label:k, n:porEstado[k]}; });
-  }
-  function claseEscritura(v){
-    var s = String(v||"").trim().toLowerCase();
-    if(!s) return "Sin dato";
-    if(s.charAt(0)==="s") return "Escriturada";
-    if(s.charAt(0)==="n") return "No escriturada";
-    return "Sin dato";
-  }
-  function lotesPorEscritura(lotes){
-    var porEsc = {};
-    lotes.forEach(function(l){ var k=claseEscritura(l.escritura); porEsc[k]=(porEsc[k]||0)+1; });
-    return Object.keys(porEsc).map(function(k){ return {label:k, n:porEsc[k]}; });
-  }
-  function renderBarras(elId, filas, colorFn, fmtFn){
-    filas = filas.slice().sort(function(a,b){ return b.n-a.n; });
-    var max = Math.max.apply(null, filas.map(function(f){return f.n;}).concat([1]));
-    document.getElementById(elId).innerHTML = filas.length ? filas.map(function(f){
-      return '<div class="barra-row"><div class="barra-label">'+esc(f.label)+'</div>'+
-        '<div class="barra-track"><div class="barra-fill" style="width:'+Math.round(f.n/max*100)+'%;background:'+colorFn(f.label)+'"></div></div>'+
-        '<div class="barra-val">'+esc(fmtFn ? fmtFn(f.n) : f.n)+'</div></div>';
-    }).join("") : '<div class="view-empty">Sin datos.</div>';
+    renderVersus();
   }
 
   // ---- Tabs / routing ----

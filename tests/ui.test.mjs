@@ -3240,9 +3240,9 @@ async function testParques(viewport, puerto) {
   ok(Math.abs(sumaPct - 100) < 0.5, `Análisis: los porcentajes de situación suman 100 (${sumaPct.toFixed(1)})`);
   ok(filasSit.map((f) => f[0]).join('|') === 'Activa|En construcción|Sin actividad|Sin dato',
      'Análisis: la tabla de situación tiene las cuatro categorías en orden');
-  const trozos = await page.locator('#dashSituacion svg.torta path, #dashSituacion svg.torta circle').count();
+  const trozos = await page.locator('#dashSituacion .an-leyenda li').count();
   const presentes = filasSit.filter((f) => f[1] > 0).length;
-  ok(trozos === presentes, `Análisis: la torta dibuja un trozo por situación presente (${trozos} de ${presentes})`);
+  ok(trozos === presentes, `Análisis: la leyenda 3D tiene una entrada por situación presente (${trozos} de ${presentes})`);
   // Alquiler contra el archivo: titulares con lote alquilado (estado Alquilada u ocupación vigente).
   const alqEsperados = datos.empresas.filter((e) => datos.lotes.some((l) =>
     l.id_empresa === e.id_empresa && (l.estado === 'Alquilada' || datos.ocupaciones.some((o) => o.vigente && o.id_lote === l.id_lote)))

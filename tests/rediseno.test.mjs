@@ -176,6 +176,37 @@ try {
   ok(suma, 'las pestañas de año suman el total: ninguna resolución queda afuera');
   await p.context().close();
 
+  console.log('\n=== Parques: Análisis en 3D ===');
+  reset();
+  p = await abrir('/parques.html#dashboard');
+  const PQ = REALES['/api/sync-parques'];
+  for (const parque of ['guemes', 'salta']) {
+    await p.click(`[data-parque="${parque}"]:visible`);
+    const ls = PQ.lotes.filter((l) => (l.id_parque || 'guemes') === parque);
+    const total = ls.reduce((a, l) => a + (Number(l.superficie_m2) || 0), 0);
+    const nC = Math.round(total / 7140);
+    ok(Number((await p.textContent('#anHeroNum')).replace(/\./g, '')) === nC, `${parque}: el número grande son las canchas del archivo (${nC})`);
+    const suma = await p.$$eval('#anCanchasLey b', (bs) => bs.reduce((a, b) => a + Number(b.textContent), 0));
+    ok(suma === nC, `${parque}: las canchas por color suman el total (${suma})`);
+    const vacios = await p.evaluate(async () => {
+      const r = [];
+      for (const c of document.querySelectorAll('#viewDash canvas')) {
+        c.scrollIntoView({ block: 'center' });
+        await new Promise((k) => setTimeout(k, 1700));
+        const d = c.width ? c.getContext('2d').getImageData(0, 0, c.width, c.height).data : [];
+        let pintados = 0;
+        for (let i = 3; i < d.length; i += 4) if (d[i] > 200) pintados++;
+        if (pintados < 500) r.push(c.id);
+      }
+      return r;
+    });
+    ok(!vacios.length, `${parque}: todas las escenas 3D pintan (${vacios.join(', ') || 'ninguna vacía'})`);
+  }
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Análisis no desborda a 390px');
+  await p.locator('#anActuar .an-fila').first().click();
+  ok(await p.locator('#modal').isVisible(), 'una fila de «Dónde actuar» abre la ficha');
+  await p.context().close();
+
   console.log('\n=== Logos: todos a la vista ===');
   // Se cuenta contra el mapa LOGOS del código y contra los datos, no contra lo que pinta
   // la pantalla: un logo que falte, no cargue o quede sin tamaño se nombra.
