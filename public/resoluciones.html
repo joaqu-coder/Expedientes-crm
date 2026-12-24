@@ -158,11 +158,37 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   #viewDash, #viewDash *{visibility:visible}
   #viewDash{position:absolute;left:0;top:0;width:100%;padding:0;margin:0}
   .app-tabs,#resImprimir,.bottom-nav,.veil{display:none !important}
-  .kpi-card{break-inside:avoid;border:1px solid #999}
+  .an-card{break-inside:avoid}
+  .an-vista,.an-globo{display:none !important}
+  .an-3d{border:0}
   body.imprimiendo-res > *:not(#printArea){display:none !important}
   body.imprimiendo-res #printArea{display:block !important}
   body.imprimiendo-res #printArea, body.imprimiendo-res #printArea *{visibility:visible}
 }
+
+/* ---- Análisis en 3D: escenas sobre canvas (public/escena-3d.js) + su tabla ---- */
+.an-card{margin:0 0 22px}
+.an-card h3{font-size:17px;font-weight:700;margin:0 0 2px}
+.an-sub{font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 8px}
+.an-sub label{display:inline-flex;align-items:center;gap:6px}
+.an-sub select{background:var(--surface-2);border:1px solid var(--border);color:var(--fg);border-radius:8px;padding:6px 8px;font-size:13px}
+.an-hero-num{font-size:64px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.an-hero-uni{font-size:19px;font-weight:700;margin-top:2px}
+.an-puntos{margin:10px 0 0;padding:0 0 0 18px;font-size:14px;line-height:1.5}
+.an-puntos li{margin:2px 0}
+.an-3d{position:relative;border:1px solid var(--border);border-radius:var(--ds-radius-card);background:linear-gradient(var(--surface),var(--surface-2));overflow:hidden}
+.an-3d canvas{display:block;width:100%;touch-action:pan-y;cursor:grab}
+.an-vista{position:absolute;top:8px;right:8px;min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--fg);font:600 12px var(--ds-font-sans);cursor:pointer}
+.an-globo{margin:8px 0 0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--ds-radius-card);font-size:13px;line-height:1.45;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.an-globo[hidden]{display:none}
+.an-globo button{flex:0 0 auto;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font:600 13px var(--ds-font-sans);color:var(--fg);cursor:pointer}
+.an-leyenda{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.an-leyenda button{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font:500 12.5px var(--ds-font-sans);color:var(--fg);cursor:pointer}
+.an-leyenda button[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.an-leyenda i{width:11px;height:11px;border-radius:3px;flex:0 0 11px}
+.an-leyenda b{font-variant-numeric:tabular-nums}
+.an-card .kpi-rows{margin-top:12px}
+.kpi-per{display:block;font-size:11.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -199,32 +225,60 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 <div class="res-more" id="resMore"></div>
 </section>
 <section class="view" id="viewDash" role="tabpanel" aria-labelledby="tabDash" hidden>
-  <div class="kpi-card wide res-resumen">
-    <div class="res-resumen-head">
-      <div class="kpi-title">Resumen del archivo</div>
-    </div>
+  <div class="an-card an-hero">
+    <div class="an-hero-num" id="resTotal">0</div>
+    <div class="an-hero-uni" id="resHeroUni">resoluciones en el archivo</div>
+    <ul class="an-puntos" id="resPuntos"></ul>
     <div class="kpi-tiles">
-      <div class="kpi-tile"><div class="kpi-num" id="resTotal">0</div><div class="kpi-lbl">Resoluciones</div></div>
       <div class="kpi-tile"><div class="kpi-num kpi-num-sm" id="resAnios">—</div><div class="kpi-lbl">Período</div></div>
       <div class="kpi-tile"><div class="kpi-num" id="resFirmantesN">0</div><div class="kpi-lbl">Firmantes</div></div>
       <div class="kpi-tile"><div class="kpi-num" id="resExpedientes">0</div><div class="kpi-lbl">Expedientes distintos</div></div>
       <div class="kpi-tile"><div class="kpi-num" id="resFaltantes">0</div><div class="kpi-lbl">Documento faltante</div></div>
     </div>
     <div class="kpi-hint" id="resNotas"></div>
-    <div class="kpi-title res-sub">Quién firma</div>
+  </div>
+
+  <div class="an-card dash-section">
+    <h3>Resoluciones por año</h3>
+    <p class="an-sub" id="kpiAnioTotal"></p>
+    <div class="an-3d"><canvas id="anAnio" role="img" aria-label="Resoluciones por año, apiladas por firmante, en 3D"></canvas><button type="button" class="an-vista" data-vista="anAnio">Desde arriba</button></div>
+    <ul class="an-leyenda" id="anAnioLey" data-leyenda="anAnio"></ul>
+    <div class="an-globo" id="anAnioGlobo" aria-live="polite" hidden></div>
+    <div class="kpi-rows" id="kpiAnio" data-kpi="anio"></div>
+  </div>
+
+  <div class="an-card dash-section">
+    <h3>Quién firma</h3>
+    <p class="an-sub" id="anFirmaSub"></p>
+    <div class="an-3d"><canvas id="anFirma" role="img" aria-label="Quién firma las resoluciones, en 3D"></canvas><button type="button" class="an-vista" data-vista="anFirma">Desde arriba</button></div>
+    <ul class="an-leyenda" id="anFirmaLey" data-leyenda="anFirma"></ul>
+    <div class="an-globo" id="anFirmaGlobo" aria-live="polite" hidden></div>
     <div class="kpi-rows" id="resFirmantes" data-kpi="firmantes"></div>
   </div>
-  <div class="kpi-grid">
-    <div class="kpi-card wide">
-      <div class="kpi-title">Resoluciones por año</div>
-      <div class="kpi-hint" id="kpiAnioTotal"></div>
-      <div class="kpi-cols" id="kpiAnio" data-kpi="anio"></div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-title">Temas principales</div>
-      <div class="kpi-hint"><label>Año <select id="kpiTemaAnio"><option value="">Todos los años</option></select></label></div>
-      <div class="kpi-rows" id="kpiTema" data-kpi="tema"></div>
-    </div>
+
+  <div class="an-card dash-section">
+    <h3>Temas principales</h3>
+    <p class="an-sub"><label>Año <select id="kpiTemaAnio"><option value="">Todos los años</option></select></label></p>
+    <div class="an-3d"><canvas id="anTemas" role="img" aria-label="Temas principales, en 3D"></canvas><button type="button" class="an-vista" data-vista="anTemas">Desde arriba</button></div>
+    <div class="an-globo" id="anTemasGlobo" aria-live="polite" hidden></div>
+    <div class="kpi-rows" id="kpiTema" data-kpi="tema"></div>
+  </div>
+
+  <div class="an-card dash-section">
+    <h3>Cuándo se firma</h3>
+    <p class="an-sub" id="anMesSub"></p>
+    <div class="an-3d"><canvas id="anMes" role="img" aria-label="Firmas por mes y año, en 3D"></canvas><button type="button" class="an-vista" data-vista="anMes">Desde arriba</button></div>
+    <div class="an-globo" id="anMesGlobo" aria-live="polite" hidden></div>
+    <div class="kpi-rows" id="kpiMes" data-kpi="mes"></div>
+  </div>
+
+  <div class="an-card dash-section">
+    <h3>Completitud del archivo</h3>
+    <p class="an-sub" id="anComplSub"></p>
+    <div class="an-3d"><canvas id="anCompl" role="img" aria-label="Completitud del archivo, en 3D"></canvas><button type="button" class="an-vista" data-vista="anCompl">Desde arriba</button></div>
+    <ul class="an-leyenda" id="anComplLey" data-leyenda="anCompl"></ul>
+    <div class="an-globo" id="anComplGlobo" aria-live="polite" hidden></div>
+    <div class="kpi-rows" id="resCompl" data-kpi="compl"></div>
   </div>
 </section>
 
@@ -232,6 +286,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
 <script src="/header.js"></script>
 <script src="/modal-foco.js"></script>
+<script src="/escena-3d.js"></script>
 <script>
 (function(){
   "use strict";
@@ -660,7 +715,8 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   function renderList(){
     // Todo cambio de datos pasa por acá (alta, edición, baja, descarga del
     // servidor, filtros), así que el análisis se recalcula en el mismo lugar.
-    renderAnalisis();
+    // Un fallo en el análisis no puede dejar el listado vacío.
+    try { renderAnalisis(); } catch(e){ console.error("Análisis:", e); }
     pintarAnioTabs();
     var cont = document.getElementById("resList");
     var cuenta = document.getElementById("resCount");
@@ -920,11 +976,43 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     showView(location.hash === "#analisis" ? "analisis" : "listado");
   });
 
-  // ---- Análisis: tres KPIs de lectura sobre el archivo ----
-  // Solo leen state.resoluciones: no escriben nada. Se recalculan desde
-  // renderList(); el único estado propio es el año del ranking de temas.
+  // ---- Análisis en 3D ----
+  // Solo lee state.resoluciones: no escribe nada. Se recalcula en renderList()
+  // (todo cambio de datos o de filtro pasa por ahí). Cada escena lleva su tabla
+  // con las cifras exactas debajo: la escena muestra la forma, la tabla el número.
   var kpiAnioTema = "";
   var TOP_N = 10;
+  // Sin el motor (escena-3d.js no cargó) la página sigue: el análisis no dibuja escenas.
+  var ESC3 = window.Escena3D || null;
+  var caja = ESC3 ? ESC3.caja : null;
+  var escenasRes = {};
+  var seleccionAn = {};
+  var SERIE = ["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)","var(--s6)"];
+  var OTROS = "var(--ds-border-strong)";
+  var MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  var MES_LETRA = ["E","F","M","A","M","J","J","A","S","O","N","D"];
+  var PASO_COL = 24, ANCHO_COL = 19;   // columnas por año (unidades de escena)
+  var PASO_MES = 14, TAM_CELDA = 11;   // celdas del mapa mes × año
+
+  function escena3d(id, opc){
+    if(!escenasRes[id]) escenasRes[id] = ESC3.crear(id, opc || {});
+    return escenasRes[id];
+  }
+  function pct(n, base){
+    return base ? (Math.round(n/base*1000)/10).toLocaleString("es-AR",{maximumFractionDigits:1})+" %" : "0 %";
+  }
+  function capital(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+  function firmanteDe(r){ return (r.autoridad || "").trim() || "(sin firma)"; }
+  // Mes de firma, solo si la fecha dd/mm/aaaa tiene un mes real. 0 = no utilizable.
+  function mesDe(fecha){
+    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(fecha || "");
+    if(!m) return 0;
+    var mes = Number(m[2]);
+    return mes >= 1 && mes <= 12 ? mes : 0;
+  }
+  // «Sn expediente» (109) y «Falta» (15) son marcadores del archivo, no un
+  // número de expediente: no cuentan como expediente distinto.
+  function esMarcadorExpte(e){ return /^(sn\b|s\/n|falta$)/i.test(e); }
   function conteoPor(arr, fn){
     var o = {};
     arr.forEach(function(r){ var k = fn(r); if(k) o[k] = (o[k] || 0) + 1; });
@@ -947,16 +1035,119 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
       '<span class="kpi-bar"><span style="width:'+Math.round(n/max*100)+'%"></span></span>'+
     '</div>';
   }
-  // Resumen: totales, período, firmantes con su cantidad y años, y las notas
-  // de calidad del archivo (fechas mal formadas, documentos faltantes).
-  // «Quién firma» sale de `autoridad`; sin firma se cuenta aparte.
+  function filaCifra(etiqueta, n, base){
+    return '<div class="kpi-row" data-n="'+n+'">'+
+      '<span class="kpi-label">'+esc(etiqueta)+'</span>'+
+      '<span class="kpi-val">'+n+' · '+esc(pct(n, base))+'</span>'+
+      '<span class="kpi-bar"><span style="width:'+Math.round(n/Math.max(1,base)*100)+'%"></span></span>'+
+    '</div>';
+  }
+  // Años desde el primero hasta el último, sin huecos: el eje del tiempo es continuo.
+  function rangoAnios(res){
+    var ys = res.map(function(r){ return Number(r.anio); }).filter(function(y){ return y > 0; });
+    if(!ys.length) return [];
+    var out = [];
+    for(var y = Math.min.apply(null, ys); y <= Math.max.apply(null, ys); y++) out.push(String(y));
+    return out;
+  }
+  // Firmantes con color propio, en orden fijo por cantidad en TODO el archivo:
+  // el color de cada uno no cambia al filtrar. Con más de seis, los demás van a «Otros».
+  function firmantesFijos(){
+    var n = conteoPor(state.resoluciones, firmanteDe);
+    var ks = Object.keys(n).sort(function(a, b){ return n[b] - n[a] || (a < b ? -1 : a > b ? 1 : 0); });
+    var hayOtros = ks.length > SERIE.length;
+    var principales = hayOtros ? ks.slice(0, SERIE.length - 1) : ks;
+    var color = {};
+    principales.forEach(function(k, i){ color[k] = SERIE[i]; });
+    return {
+      principales: principales,
+      orden: principales.concat(hayOtros ? ["Otros"] : []),
+      colorDe: function(g){ return color[g] || OTROS; },
+      grupoDe: function(r){ var k = firmanteDe(r); return color[k] ? k : "Otros"; }
+    };
+  }
+
+  // Dibuja la escena con su selección vigente (la leyenda sobrevive a un repintado).
+  function pintarEscena(sc, piezas, etiquetas, firma, id){
+    sc.cargar(piezas, sc.alto, firma, etiquetas);
+    if(seleccionAn[id]){ sc.sel = seleccionAn[id]; sc.alza = sc.elevar; sc.pintar(); }
+  }
+  // Leyenda: tocar una categoría la aísla en la escena; tocarla de nuevo la suelta.
+  function leyenda(id, items){
+    var ul = document.getElementById(id);
+    var escId = ul.getAttribute("data-leyenda");
+    ul.innerHTML = items.map(function(it){
+      var on = seleccionAn[escId] === it.key;
+      return '<li><button type="button" data-key="'+esc(it.key)+'" aria-pressed="'+on+'">'+
+        '<i style="background:'+it.color+'"></i>'+esc(it.label)+' <b>'+it.n+'</b></button></li>';
+    }).join("");
+  }
+  document.querySelectorAll("[data-leyenda]").forEach(function(ul){
+    ul.addEventListener("click", function(ev){
+      var b = ev.target.closest("[data-key]");
+      if(!b) return;
+      var escId = ul.getAttribute("data-leyenda"), k = b.getAttribute("data-key");
+      seleccionAn[escId] = seleccionAn[escId] === k ? null : k;
+      if(escenasRes[escId]) escenasRes[escId].resaltar(seleccionAn[escId]);
+      Array.from(ul.querySelectorAll("[data-key]")).forEach(function(x){
+        x.setAttribute("aria-pressed", String(x.getAttribute("data-key") === seleccionAn[escId]));
+      });
+    });
+  });
+  // Globo bajo la escena: lo que se tocó, con una acción opcional.
+  function globo(id, html, accion){
+    var g = document.getElementById(id);
+    g.hidden = false;
+    g.innerHTML = '<span>'+html+'</span>'+(accion ? '<button type="button">'+esc(accion.texto)+'</button>' : '');
+    var b = g.querySelector("button");
+    if(b && accion) b.addEventListener("click", accion.fn);
+  }
+  // Lleva al listado con los filtros del análisis. Año, tema y búsqueda, cada uno opcional.
+  function verEnListado(f){
+    anioAntesDeBuscar = null; state.anioElegido = true;
+    state.filterAnio = f.anio || ""; selAnio.value = state.filterAnio;
+    state.filterTema = f.tema || ""; selTema.value = state.filterTema;
+    state.search = (f.buscar || "").toLowerCase();
+    document.getElementById("search").value = f.buscar || "";
+    cambioFiltro();
+    showView("listado");
+    window.scrollTo(0, 0);
+  }
+
+  // Donut 3D: filas [{key,label,n,color}]. `accion(fila)` devuelve la acción del globo o null.
+  function dona(id, filas, globoId, accion){
+    var total = filas.reduce(function(s, f){ return s + f.n; }, 0), piezas = [], ang = -Math.PI/2;
+    filas.forEach(function(f){
+      if(!f.n || !total) return;
+      var fin = ang + f.n/total*2*Math.PI, pasos = Math.max(1, Math.ceil((fin-ang)/0.11));
+      var paso = (fin-ang)/pasos, medio = Math.floor(pasos/2);
+      for(var i = 0; i < pasos; i++){
+        var a = ang + i*paso, b = a + paso;
+        piezas.push({ pl:[[44*Math.cos(a),44*Math.sin(a)],[100*Math.cos(a),100*Math.sin(a)],[100*Math.cos(b),100*Math.sin(b)],[44*Math.cos(b),44*Math.sin(b)]],
+          h:26, color:f.color, cat:f.key, sinBorde:true, dato:f,
+          rotulo: i === medio && f.n/total > 0.04 ? pct(f.n, total) : "" });
+      }
+      ang = fin;
+    });
+    var sc = escena3d(id, { alto:250, yaw:-0.4, pitch:0.85 });
+    pintarEscena(sc, piezas, [{ p:[0,26,0], t:String(total), f:"grande" }], id+":"+filas.map(function(f){ return f.key+f.n; }).join(","), id);
+    sc.onPick = function(p){
+      var f = p.dato;
+      globo(globoId, "<b>"+esc(f.label)+"</b><br>"+f.n+" de "+total+" · "+esc(pct(f.n, total)), accion ? accion(f) : null);
+    };
+    return total;
+  }
+
+  // Resumen: cifras, lectura del archivo en tres frases y las notas de calidad.
+  // «Quién firma» (tabla con período por firmante) sale de `autoridad`.
   function renderResumen(){
-    var res = state.resoluciones;
-    var anios = Array.from(new Set(res.map(function(r){ return r.anio; }).filter(Boolean))).sort();
+    var res = state.resoluciones, total = res.length;
+    var anios = rangoAnios(res);
+    var porAnio = conteoPor(res, function(r){ return r.anio; });
     var firmantes = {};
     res.forEach(function(r){
-      var k = (r.autoridad || "").trim() || "(sin firma)";
-      var f = firmantes[k] || (firmantes[k] = { n: 0, desde: r.anio, hasta: r.anio });
+      var k = firmanteDe(r);
+      var f = firmantes[k] || (firmantes[k] = { n:0, desde:r.anio, hasta:r.anio });
       f.n++;
       if(r.anio < f.desde) f.desde = r.anio;
       if(r.anio > f.hasta) f.hasta = r.anio;
@@ -968,9 +1159,26 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
     var conExpte = res.filter(function(r){ return r.nro_expediente && !esMarcadorExpte(r.nro_expediente); });
     var expDistintos = Object.keys(conteoPor(conExpte, function(r){ return r.nro_expediente; })).length;
     var faltantes = res.filter(function(r){ return r.tema === "Falta"; }).length;
-    var fechasMal = res.filter(function(r){ return !/^\d{2}\/\d{2}\/\d{4}$/.test(r.fecha || ""); }).length;
+    var fechasMal = res.filter(function(r){ return !mesDe(r.fecha); }).length;
 
-    document.getElementById("resTotal").textContent = res.length;
+    // Pico y último año: la frase que dice si el archivo sube o baja.
+    var pico = anios.reduce(function(m, a){ return (porAnio[a]||0) >= (porAnio[m]||0) ? a : m; }, anios[0]);
+    var ult = anios[anios.length - 1], prev = anios[anios.length - 2];
+    var puntos = [];
+    if(total){
+      if(pico) puntos.push("Pico de firmas en "+esc(pico)+": "+porAnio[pico]+" resoluciones.");
+      if(ult && prev) puntos.push(esc(ult)+" cerró con "+(porAnio[ult]||0)+" resoluciones, frente a "+(porAnio[prev]||0)+" en "+esc(prev)+".");
+      var temas = rankear(conteoPor(res, function(r){ return r.tema; }));
+      if(temas.length > 1) puntos.push(esc(temas[0].clave)+" y "+esc(temas[1].clave)+" suman el "+pct(temas[0].n+temas[1].n, total)+" de las resoluciones.");
+      if(ranking.length){
+        var top = firmantes[ranking[0]];
+        var per = top.desde === top.hasta ? top.desde : top.desde+"–"+top.hasta;
+        puntos.push(esc(ranking[0])+" firmó el "+pct(top.n, total)+" del archivo ("+esc(per)+").");
+      }
+    }
+    document.getElementById("resPuntos").innerHTML = puntos.map(function(p){ return "<li>"+p+"</li>"; }).join("");
+
+    document.getElementById("resTotal").textContent = total;
     document.getElementById("resAnios").textContent = anios.length
       ? (anios[0] === anios[anios.length - 1] ? anios[0] : anios[0]+"–"+anios[anios.length - 1]) : "—";
     document.getElementById("resFirmantesN").textContent = ranking.length;
@@ -979,7 +1187,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 
     var notas = [];
     if(faltantes) notas.push(faltantes+" resoluciones tienen el documento faltante en el archivo (tema «Falta»): su número y año se conocen, el texto no.");
-    if(fechasMal) notas.push(fechasMal+" fechas no tienen formato dd/mm/aaaa y se muestran tal como vinieron.");
+    if(fechasMal) notas.push(fechasMal+" fechas no tienen formato dd/mm/aaaa con mes válido y no entran en el mapa por mes.");
     document.getElementById("resNotas").innerHTML = notas.map(function(n){ return "<div>"+esc(n)+"</div>"; }).join("");
 
     var max = ranking.length ? firmantes[ranking[0]].n : 1;
@@ -989,67 +1197,203 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
           var per = f.desde === f.hasta ? f.desde : f.desde+"–"+f.hasta;
           return '<div class="kpi-row" data-firma="'+esc(k)+'" data-n="'+f.n+'" data-desde="'+esc(f.desde)+'" data-hasta="'+esc(f.hasta)+'">'+
             '<span class="kpi-label">'+esc(k)+'<span class="kpi-per">'+esc(per)+'</span></span>'+
-            '<span class="kpi-val">'+f.n+' ('+Math.round(f.n/res.length*100)+'%)</span>'+
+            '<span class="kpi-val">'+f.n+' ('+esc(pct(f.n, res.length))+')</span>'+
             '<span class="kpi-bar"><span style="width:'+Math.round(f.n/max*100)+'%"></span></span>'+
           '</div>';
         }).join("")
       : '<div class="empty-state">Sin resoluciones cargadas.</div>';
   }
+
+  // Columnas 3D por año, apiladas por firmante (cada color es una persona que firmó).
+  function renderAnio(){
+    var res = state.resoluciones, F = firmantesFijos(), anios = rangoAnios(res);
+    var porAnio = conteoPor(res, function(r){ return r.anio; });
+    var grupos = {};
+    res.forEach(function(r){
+      if(!r.anio) return;
+      var g = F.grupoDe(r), m = grupos[r.anio] || (grupos[r.anio] = {});
+      m[g] = (m[g] || 0) + 1;
+    });
+    var max = Math.max.apply(null, anios.map(function(a){ return porAnio[a] || 0; }).concat([1]));
+    var K = 150/max;   // altura de una resolución, en unidades de escena
+    var piezas = [], etiquetas = [], x0 = -(anios.length-1)*PASO_COL/2 - ANCHO_COL/2;
+    anios.forEach(function(a, i){
+      var x = x0 + i*PASO_COL, acum = 0, ultima = null;
+      F.orden.forEach(function(g){
+        var n = (grupos[a] || {})[g] || 0;
+        if(!n) return;
+        ultima = { pl: caja(x, -ANCHO_COL/2, ANCHO_COL, ANCHO_COL), y0: acum, h: Math.max(0.8, n*K - 0.8),
+          color: F.colorDe(g), cat: g, dato: { anio:a, grupo:g, n:n, total:porAnio[a] || 0 } };
+        piezas.push(ultima);
+        acum += n*K;
+      });
+      if(ultima) ultima.rotulo = String(porAnio[a]);
+      etiquetas.push({ p:[x+ANCHO_COL/2, 0, ANCHO_COL/2+5], t:"’"+a.slice(-2), f:"suave", bl:"top" });
+    });
+    var sc = escena3d("anAnio", { alto:300, suelo:true });
+    pintarEscena(sc, piezas, etiquetas, "anio:"+JSON.stringify(grupos), "anAnio");
+    sc.onPick = function(p){
+      var d = p.dato, nombrado = d.grupo !== "Otros" && d.grupo !== "(sin firma)";
+      globo("anAnioGlobo",
+        "<b>"+esc(d.anio)+" · "+esc(d.grupo)+"</b><br>"+d.n+" de "+d.total+" resoluciones de ese año",
+        { texto: nombrado ? "Ver en el listado" : "Ver el año en el listado",
+          fn: function(){ verEnListado(nombrado ? { anio:d.anio, buscar:d.grupo } : { anio:d.anio }); } });
+    };
+    var totG = conteoPor(res, F.grupoDe);
+    leyenda("anAnioLey", F.orden.filter(function(g){ return totG[g]; }).map(function(g){
+      return { key:g, label:g, color:F.colorDe(g), n:totG[g] };
+    }));
+    var conDatos = anios.filter(function(a){ return porAnio[a]; });
+    var ultimo = conDatos[conDatos.length-1];
+    document.getElementById("kpiAnioTotal").textContent = !res.length ? "Sin resoluciones cargadas"
+      : res.length+" resoluciones en "+conDatos.length+" años · último año "+ultimo+": "+porAnio[ultimo];
+    var maxA = Math.max.apply(null, conDatos.map(function(a){ return porAnio[a]; }).concat([1]));
+    document.getElementById("kpiAnio").innerHTML = conDatos.map(function(a){
+      return filaBarra(a, a, porAnio[a], maxA);
+    }).join("");
+  }
+
+  // Donut 3D: quién firma (cantidad y porcentaje; el listado se abre con su nombre).
+  function renderFirmas(){
+    var res = state.resoluciones, F = firmantesFijos(), total = res.length;
+    var cuenta = conteoPor(res, F.grupoDe);
+    var filas = F.orden.filter(function(g){ return cuenta[g]; }).map(function(g){
+      return { key:g, label:g, n:cuenta[g], color:F.colorDe(g) };
+    });
+    dona("anFirma", filas, "anFirmaGlobo", function(f){
+      if(f.key === "Otros" || f.key === "(sin firma)") return null;
+      return { texto:"Ver en el listado", fn:function(){ verEnListado({ buscar:f.key }); } };
+    });
+    leyenda("anFirmaLey", filas);
+    document.getElementById("anFirmaSub").textContent = total
+      ? "Firmaron "+filas.length+(filas.length===1?" persona":" personas")+" distintas. Tocá una porción para ver sus resoluciones."
+      : "Sin resoluciones cargadas.";
+  }
+
+  // Barras 3D horizontales: los diez temas principales, con filtro por año.
+  function renderTemas(){
+    var selAnioTema = document.getElementById("kpiTemaAnio");
+    var anios = Array.from(new Set(state.resoluciones.map(function(r){ return r.anio; }).filter(Boolean))).sort().reverse();
+    if(kpiAnioTema && anios.indexOf(kpiAnioTema) === -1) kpiAnioTema = "";
+    selAnioTema.innerHTML = '<option value="">Todos los años</option>'+
+      anios.map(function(a){ return '<option value="'+esc(a)+'">'+esc(a)+'</option>'; }).join("");
+    selAnioTema.value = kpiAnioTema;
+    var base = state.resoluciones.filter(function(r){ return !kpiAnioTema || r.anio === kpiAnioTema; });
+    var ranking = rankear(conteoPor(base, function(r){ return r.tema; }));
+    var max = ranking.length ? ranking[0].n : 1, K = 150/max;
+    var paso = 12, z0 = -(ranking.length-1)*paso/2, piezas = [], etiquetas = [];
+    ranking.forEach(function(f, i){
+      var z = z0 + i*paso, len = f.n*K;
+      piezas.push({ pl: caja(0, z-4, len, 8), h: 6, color: "var(--s1)", cat: f.clave, dato: f });
+      etiquetas.push({ p:[-3, 0, z], t:f.clave, al:"right", bl:"middle", f:"normal" });
+      etiquetas.push({ p:[len+3, 0, z], t:String(f.n), al:"left", bl:"middle", f:"normal" });
+    });
+    var sc = escena3d("anTemas", { alto:280, yaw:-0.12, pitch:0.8,
+      margenIzq: function(W){ return Math.min(170, Math.round(W*0.46)); } });
+    pintarEscena(sc, piezas, etiquetas, "tema:"+kpiAnioTema+":"+JSON.stringify(ranking), "anTemas");
+    sc.onPick = function(p){
+      var f = p.dato;
+      globo("anTemasGlobo", "<b>"+esc(f.clave)+"</b><br>"+f.n+" de "+base.length+" resoluciones"+(kpiAnioTema ? " en "+esc(kpiAnioTema) : ""),
+        { texto:"Ver en el listado", fn:function(){ verEnListado({ tema:f.clave, anio:kpiAnioTema }); } });
+    };
+    document.getElementById("kpiTema").innerHTML = ranking.length
+      ? ranking.map(function(f){ return filaBarra(f.clave, f.clave, f.n, max); }).join("")
+      : '<div class="empty-state">Sin resoluciones en este año.</div>';
+  }
+
+  // Mapa 3D mes × año: cuántas firmas hubo en cada mes. Solo cuentan fechas con mes válido.
+  function renderMes(){
+    var res = state.resoluciones, anios = rangoAnios(res);
+    var celdas = {}, porMes = [0,0,0,0,0,0,0,0,0,0,0,0], max = 0, sinFecha = 0;
+    res.forEach(function(r){
+      var m = mesDe(r.fecha);
+      if(!m || !r.anio){ sinFecha++; return; }
+      var k = r.anio+"-"+m;
+      celdas[k] = (celdas[k] || 0) + 1;
+      porMes[m-1]++;
+      max = Math.max(max, celdas[k]);
+    });
+    var piezas = [], etiquetas = [];
+    if(anios.length){
+      var ancho = 11*PASO_MES + TAM_CELDA, alto = (anios.length-1)*PASO_MES + TAM_CELDA;
+      var x0 = -ancho/2, z0 = -alto/2;
+      anios.forEach(function(a, yi){
+        for(var m = 1; m <= 12; m++){
+          var n = celdas[a+"-"+m] || 0;
+          piezas.push({ pl: caja(x0+(m-1)*PASO_MES, z0+yi*PASO_MES, TAM_CELDA, TAM_CELDA),
+            h: n ? 0.8 + n/max*44 : 0.4,
+            color: n ? ESC3.mezcla("var(--surface-2)", "var(--s1)", 0.2 + 0.8*n/max) : "var(--surface-2)",
+            dato: { anio:a, mes:m, n:n } });
+        }
+        etiquetas.push({ p:[x0-5, 0, z0+yi*PASO_MES+TAM_CELDA/2], t:a, al:"right", bl:"middle", f:"suave" });
+      });
+      for(var mm = 1; mm <= 12; mm++){
+        etiquetas.push({ p:[x0+(mm-1)*PASO_MES+TAM_CELDA/2, 0, z0+(anios.length-1)*PASO_MES+TAM_CELDA+4], t:MES_LETRA[mm-1], f:"suave", bl:"top" });
+      }
+    }
+    var sc = escena3d("anMes", { alto:300, suelo:true, yaw:-0.35, pitch:0.7 });
+    pintarEscena(sc, piezas, etiquetas, "mes:"+JSON.stringify(celdas), "anMes");
+    sc.onPick = function(p){
+      var d = p.dato, nombre = capital(MESES[d.mes-1])+" "+d.anio;
+      globo("anMesGlobo", "<b>"+esc(nombre)+"</b><br>"+(d.n ? d.n+(d.n===1?" resolución":" resoluciones") : "Ninguna resolución con fecha en ese mes"),
+        d.n ? { texto:"Ver el año en el listado", fn:function(){ verEnListado({ anio:d.anio }); } } : null);
+    };
+    var maxM = Math.max.apply(null, porMes.concat([1]));
+    document.getElementById("anMesSub").textContent = "Cada celda es un mes de un año: más alta, más firmas."+
+      (sinFecha ? " "+sinFecha+" sin fecha utilizable no entran en el mapa." : "");
+    document.getElementById("kpiMes").innerHTML = porMes.map(function(n, i){
+      return filaBarra(MESES[i], capital(MESES[i]), n, maxM);
+    }).join("");
+  }
+
+  // Donut 3D: qué tan completo está el archivo. Lo que falta se cuenta aparte.
+  function renderCompl(){
+    var res = state.resoluciones, total = res.length;
+    var faltan = res.filter(function(r){ return r.tema === "Falta"; }).length;
+    var fechasOk = res.filter(function(r){ return mesDe(r.fecha); }).length;
+    var filas = [
+      { key:"texto", label:"Con texto resolutivo", n:total-faltan, color:"var(--s1)" },
+      { key:"falta", label:"Documento faltante", n:faltan, color:OTROS }
+    ];
+    dona("anCompl", filas, "anComplGlobo", function(f){
+      return f.key === "falta" ? { texto:"Ver en el listado", fn:function(){ verEnListado({ tema:"Falta" }); } } : null;
+    });
+    leyenda("anComplLey", filas);
+    document.getElementById("anComplSub").textContent = total
+      ? "Qué tan completo está cada registro. Lo que falta se cuenta aparte, no se reemplaza."
+      : "Sin resoluciones cargadas.";
+    document.getElementById("resCompl").innerHTML = total ? [
+      filaCifra("Con texto resolutivo", total-faltan, total),
+      filaCifra("Documento faltante", faltan, total),
+      filaCifra("Fecha de firma legible (dd/mm/aaaa)", fechasOk, total),
+      filaCifra("Fecha ilegible o ausente", total-fechasOk, total)
+    ].join("") : '<div class="empty-state">Sin resoluciones cargadas.</div>';
+  }
+
+  function renderAnalisis(){
+    if(!ESC3 || !document.getElementById("anAnio")) return;
+    renderResumen();
+    renderAnio();
+    renderFirmas();
+    renderTemas();
+    renderMes();
+    renderCompl();
+  }
+  document.getElementById("kpiTemaAnio").addEventListener("change", function(){
+    kpiAnioTema = this.value;
+    renderTemas();
+  });
   // Imprimir (menú ⋮ o Ctrl+P) siempre saca el análisis: si está abierto el
-  // listado, se muestra el análisis mientras dura la impresión y después se
-  // vuelve a la pestaña que había.
+  // listado, se muestra el análisis solo para el papel y después vuelve.
   var vistaAntesDeImprimir = null;
   window.addEventListener("beforeprint", function(){
     vistaAntesDeImprimir = viewDash.hidden ? "listado" : "analisis";
     showView("analisis");
+    Object.keys(escenasRes).forEach(function(k){ escenasRes[k].pintarFinal(); });
   });
   window.addEventListener("afterprint", function(){
     if(vistaAntesDeImprimir) showView(vistaAntesDeImprimir);
     vistaAntesDeImprimir = null;
-  });
-  function renderAnalisis(){
-    if(!document.getElementById("kpiAnio")) return;
-    renderResumen();
-    renderKpiAnio();
-    renderKpiTemas();
-  }
-  function renderKpiAnio(){
-    var res = state.resoluciones;
-    var porAnio = conteoPor(res, function(r){ return r.anio; });
-    var anios = Object.keys(porAnio).sort();
-    var max = anios.reduce(function(m, a){ return Math.max(m, porAnio[a]); }, 0) || 1;
-    var ultimo = anios[anios.length - 1];
-    document.getElementById("kpiAnioTotal").textContent = !res.length ? "Sin resoluciones cargadas"
-      : res.length+" resoluciones en "+anios.length+" años · último año "+ultimo+": "+porAnio[ultimo];
-    document.getElementById("kpiAnio").innerHTML = anios.map(function(a){
-      var n = porAnio[a], h = Math.max(2, Math.round(n/max*100));
-      // El año va como ’NN en la barra (cabe en 390px) y completo en el tooltip.
-      return '<div class="kpi-row kpi-col" data-clave="'+esc(a)+'" data-n="'+n+'" title="'+esc(a)+': '+n+'">'+
-        '<span class="kpi-col-val">'+n+'</span>'+
-        '<span class="kpi-col-area"><span class="kpi-col-bar" style="height:'+h+'px"></span></span>'+
-        '<span class="kpi-col-lbl">’'+esc(a.slice(-2))+'</span>'+
-      '</div>';
-    }).join("");
-  }
-  function renderKpiTemas(){
-    var selAnio = document.getElementById("kpiTemaAnio");
-    var anios = Array.from(new Set(state.resoluciones.map(function(r){ return r.anio; }).filter(Boolean))).sort().reverse();
-    if(kpiAnioTema && anios.indexOf(kpiAnioTema) === -1) kpiAnioTema = "";
-    selAnio.innerHTML = '<option value="">Todos los años</option>'+
-      anios.map(function(a){ return '<option value="'+esc(a)+'">'+esc(a)+'</option>'; }).join("");
-    selAnio.value = kpiAnioTema;
-    var base = state.resoluciones.filter(function(r){ return !kpiAnioTema || r.anio === kpiAnioTema; });
-    var ranking = rankear(conteoPor(base, function(r){ return r.tema; }));
-    document.getElementById("kpiTema").innerHTML = ranking.length
-      ? ranking.map(function(f){ return filaBarra(f.clave, f.clave, f.n, ranking[0].n); }).join("")
-      : '<div class="empty-state">Sin resoluciones en este año.</div>';
-  }
-  // «Sn expediente» (109) y «Falta» (15) son marcadores del archivo, no un
-  // número de expediente: no cuentan como expediente distinto.
-  function esMarcadorExpte(e){ return /^(sn\b|s\/n|falta$)/i.test(e); }
-  document.getElementById("kpiTemaAnio").addEventListener("change", function(){
-    kpiAnioTema = this.value;
-    renderKpiTemas();
   });
 
   // Header común a las 4 apps (título + ⋮) y botón flotante de alta.

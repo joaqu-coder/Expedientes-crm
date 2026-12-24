@@ -42,6 +42,14 @@ const CONFIRMAR_JS = fs.readFileSync(path.join(RAIZ, 'public/confirmar-cambios.j
 // los sirve, esa pantalla corre sin header, sin botones con estilo y sin la
 // lupa de la búsqueda — y el test falla por una razón que no es la que
 // estaba probando.
+function servirJsPublico(req, res) {
+  if (!req.url.endsWith('.js')) return false;
+  const ruta = path.join(RAIZ, 'public', req.url.split('?')[0]);
+  if (!fs.existsSync(ruta)) return false;
+  res.writeHead(200, { 'Content-Type': 'text/javascript' });
+  res.end(fs.readFileSync(ruta));
+  return true;
+}
 function servirHeaderJs(req, res) {
   // calendario.js (feriados de Seguimiento y Proyectos) y modal-foco.js (foco de
   // los modales de Parques y Resoluciones) también son compartidos: si no se sirven,
@@ -122,6 +130,7 @@ function levantarServer(puerto) {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(HTML);
   });
@@ -1340,6 +1349,7 @@ async function testResoluciones(viewport, puerto) {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -1519,6 +1529,93 @@ async function testResoluciones(viewport, puerto) {
   ok(await page.locator('#viewDash').isHidden(), 'volver a Listado oculta el análisis');
   ok((await page.locator('.res-card').count()) > 0, 'el listado vuelve con sus tarjetas');
 
+  // ---- Análisis en 3D: escenas pintadas, tablas que suman el total y clics que llevan al listado ----
+  await page.evaluate(() => document.getElementById('tabDash').click());
+  await page.waitForSelector('#viewDash:not([hidden])');
+  const ESCENAS = ['anAnio', 'anFirma', 'anTemas', 'anMes', 'anCompl'];
+  const vacias3d = await page.evaluate(async (ids) => {
+    const r = [];
+    for (const id of ids) {
+      const c = document.getElementById(id);
+      c.scrollIntoView({ block: 'center' });
+      await new Promise((k) => setTimeout(k, 1700));
+      const d = c.width ? c.getContext('2d').getImageData(0, 0, c.width, c.height).data : [];
+      let pintados = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 200) pintados++;
+      if (pintados < 300) r.push(id);
+    }
+    return r;
+  }, ESCENAS);
+  ok(!vacias3d.length, `las 5 escenas 3D pintan (${vacias3d.join(', ') || 'ninguna vacía'})`);
+
+  const sumaData = (sel) => page.locator(sel).evaluateAll((els) => els.reduce((a, e) => a + Number(e.dataset.n), 0));
+  ok((await sumaData('[data-kpi="anio"] .kpi-row')) === total, `la tabla por año suma el total (${total})`);
+  ok((await sumaData('[data-firma]')) === total, 'la tabla de firmantes suma el total');
+  const conMes = datos.resoluciones.filter((r) => r.anio && /^\d{2}\/(0[1-9]|1[0-2])\/\d{4}$/.test(r.fecha || '')).length;
+  ok((await sumaData('[data-kpi="mes"] .kpi-row')) === conMes,
+     `el mapa por mes cuenta solo fechas con mes válido (${conMes} de ${total})`);
+  const faltanN = datos.resoluciones.filter((r) => r.tema === 'Falta').length;
+  ok(Number(await page.locator('#resCompl .kpi-row').first().getAttribute('data-n')) === total - faltanN,
+     `la completitud dice cuántas resoluciones tienen texto (${total - faltanN})`);
+  ok((await page.locator('#anFirmaLey [data-key]').count()) === nFirmantes,
+     `la leyenda de firmantes tiene un color por firmante (${nFirmantes})`);
+
+  // Leyenda: tocar un firmante lo aísla en la escena; tocarlo de nuevo lo suelta.
+  const botonFirm = page.locator('#anFirmaLey [data-key]').first();
+  await botonFirm.click();
+  ok((await botonFirm.getAttribute('aria-pressed')) === 'true', 'tocar un firmante en la leyenda lo marca');
+  await botonFirm.click();
+  ok((await botonFirm.getAttribute('aria-pressed')) === 'false', 'tocarlo de nuevo lo suelta');
+
+  // Tocar la escena abre el globo. Como el canvas no tiene elementos del DOM, se
+  // recorre una rejilla de puntos hasta que una pieza responda.
+  const tocarHasta = async (globoId, canvasId) => {
+    const c = page.locator('#' + canvasId);
+    await c.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1600);
+    const box = await c.boundingBox();
+    for (let fy = 0.2; fy <= 0.9; fy += 0.1) {
+      for (let fx = 0.05; fx <= 0.95; fx += 0.1) {
+        await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+        if (await page.locator('#' + globoId).isVisible()) return true;
+      }
+    }
+    return false;
+  };
+
+  ok(await tocarHasta('anFirmaGlobo', 'anFirma'), 'tocar una porción de «Quién firma» abre el globo');
+  const nombreFirma = (await page.locator('#anFirmaGlobo b').first().textContent()).trim();
+  await page.click('#anFirmaGlobo button');
+  await page.waitForSelector('#viewList:not([hidden])');
+  ok((await page.inputValue('#search')) === nombreFirma,
+     `«Ver en el listado» busca a «${nombreFirma}» en el listado`);
+  ok((await page.locator('.res-card').count()) > 0, 'el listado filtrado por firmante tiene resoluciones');
+
+  await page.evaluate(() => document.getElementById('tabDash').click());
+  await page.waitForSelector('#viewDash:not([hidden])');
+  await page.evaluate(() => document.getElementById('search').value = '');
+  ok(await tocarHasta('anAnioGlobo', 'anAnio'), 'tocar una columna por año abre el globo');
+  const cabeAnio = (await page.locator('#anAnioGlobo b').first().textContent()).trim();
+  const anioTocado = cabeAnio.split(' · ')[0];
+  await page.click('#anAnioGlobo button');
+  await page.waitForSelector('#viewList:not([hidden])');
+  ok((await page.inputValue('#filterAnio')) === anioTocado, `«Ver en el listado» filtra por el año ${anioTocado}`);
+  await page.evaluate(() => document.getElementById('anioTabs').querySelector('[data-anio=""]').click());
+
+  await page.evaluate(() => document.getElementById('tabDash').click());
+  await page.waitForSelector('#viewDash:not([hidden])');
+  ok(await tocarHasta('anTemasGlobo', 'anTemas'), 'tocar una barra de temas abre el globo');
+  const temaTocado = (await page.locator('#anTemasGlobo b').first().textContent()).trim();
+  await page.click('#anTemasGlobo button');
+  await page.waitForSelector('#viewList:not([hidden])');
+  ok((await page.inputValue('#filterTema')) === temaTocado, `«Ver en el listado» filtra por el tema «${temaTocado}»`);
+  await page.evaluate(() => { document.getElementById('filterTema').value = ''; document.getElementById('filterTema').dispatchEvent(new Event('change')); });
+
+  // Restablece el listado para el resto de la prueba.
+  await page.evaluate(() => document.getElementById('anioTabs').querySelector('[data-anio=""]').click());
+  await page.evaluate(() => { document.getElementById('search').value = ''; document.getElementById('search').dispatchEvent(new Event('input')); });
+  await page.waitForTimeout(150);
+
   // Ficha: el contenido es el dato principal de una resolución.
   await page.locator('.res-card').first().click();
   await page.waitForSelector('.view-texto');
@@ -1595,6 +1692,7 @@ async function testProyectos(viewport, puerto) {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -1827,6 +1925,7 @@ async function testProyectosCargaSolapada() {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -1935,6 +2034,7 @@ async function testProyectosArranqueYArchivo() {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -2034,6 +2134,7 @@ async function testProyectosSalidasYDeshacer() {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -2181,6 +2282,7 @@ async function testProyectosValidacionYOrden() {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -2291,6 +2393,7 @@ async function testProyectosGrillaTarjetas(viewport, puerto) {
     if (req.url.startsWith('/api/sync-cartas')) return json(Object.assign({}, store, { _meta: { existe: true, sha: 'sha-grilla' } }));
     if (req.url.startsWith('/api/')) return json({});
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -2342,6 +2445,7 @@ async function testProyectosLayoutYFiltros() {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -2430,6 +2534,7 @@ async function testProyectosEscalaFicha(viewport) {
     if (req.url.startsWith('/api/version-cartas')) return json(200, { version: sha });
     if (req.url.startsWith('/api/sync-cartas')) return json(200, Object.assign({}, store, { _meta: { existe: true, sha } }));
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -2580,6 +2685,7 @@ async function testEscalaOtrasFichas() {
     const server = http.createServer((req, res) => {
       if (req.url.startsWith('/api/')) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(datos)); }
       if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);
     });
@@ -2611,6 +2717,7 @@ async function testEscalaOtrasFichas() {
         res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(datos));
       }
       if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);
     });
@@ -2732,6 +2839,7 @@ async function testParques(viewport, puerto) {
       return res.end();
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
@@ -3524,6 +3632,7 @@ async function testUniformidad(puerto) {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     const cual = paginas.find((p) => req.url.startsWith('/' + p)) || 'seguimiento';
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(htmls[cual]);
@@ -3892,6 +4001,7 @@ async function testReintentoSyncNoSeDesboca() {
         return res.end(JSON.stringify(cfg.vacio));
       }
       if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);
     });
@@ -3978,6 +4088,7 @@ async function testClaveCompartidaEnElNavegador() {
       }));
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     const cual = paginas.find((p) => req.url.startsWith('/' + p)) || 'seguimiento';
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(htmls[cual]);
@@ -4055,6 +4166,7 @@ async function testTransiciones() {
       return res.end('{}');
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     const cual = paginas.find((p) => req.url.startsWith('/' + p)) || 'index';
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(htmls[cual]);
@@ -4173,6 +4285,7 @@ async function testResolverArchivar() {
     if (ruta === '/api/sync-cartas') return json(res, 200, { expedientes: [carta, cartaNueva, cartaFria], plazoDias: 90, umbrales: {}, eliminados: [], _meta: { existe: true, sha: 'c' } });
     if (ruta === '/api/version-cartas') return json(res, 200, { version: 'c' });
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(ruta === '/proyectos' ? HTML_PROY : HTML);
   });
@@ -4379,6 +4492,7 @@ async function testEspaciadoYAncho(puerto) {
       return;
     }
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     const cual = paginas.find((p) => u.pathname.startsWith('/' + p)) || 'seguimiento';
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(htmls[cual]);
@@ -4495,6 +4609,7 @@ async function testNotasYEtiquetas(puerto) {
     if (u.pathname === '/api/version-cartas') return json({ version: sha });
     if (u.pathname.startsWith('/api/')) return json({});
     if (servirHeaderJs(req, res)) return;
+    if (servirJsPublico(req, res)) return;
     const cual = u.pathname.startsWith('/proyectos') ? 'proyectos' : 'seguimiento';
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(htmls[cual]);

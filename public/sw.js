@@ -7,6 +7,7 @@
  *
  * Cambiar CACHE_VERSION cuando hay cambios incompatibles.
  */
+// v14: el Análisis de Resoluciones pasa a 3D: motor compartido public/escena-3d.js (network-first).
 // v12: la Biblioteca (pestaña de Proyectos) pasa a network-first.
 // v11: los logos pasan a network-first y el cache con copias viejas de logos
 // se borra en el activate. Sin esto, un celular con v10 seguiría mostrando el
@@ -14,7 +15,7 @@
 // v10: fuerza que los celulares reemplacen el Service Worker instalado y
 // borren el cache viejo (el de v9 seguía sirviendo pantallas anteriores).
 // v13: rediseño (Hoy, filas y pestañas con número); plazos.js es nuevo.
-const CACHE_VERSION = 'expedientes-crm-v13';
+const CACHE_VERSION = 'expedientes-crm-v14';
 const ASSETS = ['/manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -73,7 +74,7 @@ self.addEventListener('fetch', (event) => {
   // (icon-192.png / icon-512.png), igual que los logos. Con stale-while-revalidate
   // el celular seguía mostrando el ícono anterior una visita más.
   const CRITICOS = ['/header.js', '/confirmar-cambios.js', '/calendario.js',
-    '/plazos.js', '/modal-foco.js', '/design-system.css', '/ui-kit.css', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+    '/plazos.js', '/modal-foco.js', '/escena-3d.js', '/design-system.css', '/ui-kit.css', '/manifest.json', '/icon-192.png', '/icon-512.png'];
   // Los logos (public/logos/*) también van network-first. Se reemplazan en el
   // mismo nombre de archivo (ken.png, funes.png…): con stale-while-revalidate
   // un dispositivo que ya los cacheó mostraba la versión anterior en la visita

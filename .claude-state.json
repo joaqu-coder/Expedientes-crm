@@ -1,8 +1,9 @@
 {
-  "sesion_fecha": "2026-12-23",
+  "sesion_fecha": "2026-12-24",
   "ultimo_commit": "26a8f56 Merge de la rama de Parques/ícono a main",
-  "estado": "2026-12-23: rediseño completo (Hoy, filas, pestañas con número, logos a la vista), mergeado a main con el visto del usuario.",
+  "estado": "2026-12-24: Análisis de Resoluciones en 3D (motor compartido public/escena-3d.js). Pendiente: visto del usuario y merge a main (deploy automático).",
   "resuelto": [
+    "2026-12-24 (Resoluciones, Análisis en 3D): cinco escenas sobre canvas (columnas por año apiladas por firmante, donut de quién firma, barras de temas con filtro por año, mapa mes × año, donut de completitud), cada una con su tabla de cifras exactas. Clics llevan al listado filtrado (año, firmante, tema, «Falta»). Motor en public/escena-3d.js (network-first en sw.js, caché v14); Parques sigue con su copia interna. renderList aísla el análisis con try/catch. Tests: testResoluciones (escenas pintan, tablas suman, globos) en tests/ui.test.mjs; servidores de test sirven los .js de public/. npm test en verde.",
     "2026-12-23 (Parques, Análisis en 3D): motor 3D en canvas, KPIs, canchas, ciudad de lotes, comparación entre parques. Mergeada a main (18f3392). El 2026-12-24, a pedido del usuario, se pasó todo a hectáreas/m²: canchas solo como referencia en el encabezado; fuera Mónaco, Vaticano y caminata.",
     "2026-12-23 (Parques, grilla 3D): baldosas de Empresas con canto e inclinación según la posición (inclinarGrilla en public/parques.html); planas con reducir movimiento. Solo la grilla. Test: tests/rediseno.test.mjs. npm test en verde. Mergeada a main (cb88179) con el visto del usuario.",
     "2026-12-23 (Parques, grilla de logos): Empresas pasa de filas a grilla de logos (3 columnas en celular, 4 en escritorio). Con logo, solo el logo; sin logo, el nombre. Código: CSS «Empresas en grilla de logos» y renderEmpresas en public/parques.html. Test: tests/ui.test.mjs (aserción de la baldosa de TRADELOG actualizada: la grilla ya no muestra «Ocupa N lote(s)»). ui, logos, rediseno, envio-contactos, impresion y cabecera-fija en verde. Rama claude/determined-tesla-ijh7s0, sin mergear a main.",

@@ -49,6 +49,7 @@ const ESTATICOS = {
   '/calendario.js': ['application/javascript; charset=utf-8', 'public/calendario.js'],
   '/plazos.js': ['application/javascript; charset=utf-8', 'public/plazos.js'],
   '/modal-foco.js': ['application/javascript; charset=utf-8', 'public/modal-foco.js'],
+  '/escena-3d.js': ['application/javascript; charset=utf-8', 'public/escena-3d.js'],
   '/confirmar-cambios.js': ['application/javascript; charset=utf-8', 'public/confirmar-cambios.js'],
   '/design-system.css': ['text/css; charset=utf-8', 'public/design-system.css'],
   '/ui-kit.css': ['text/css; charset=utf-8', 'public/ui-kit.css']
